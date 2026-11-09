@@ -104,7 +104,8 @@ the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 `PolicyLayout.tsx` · `Skeleton.tsx` (loading primitives shared by `loading.tsx`) ·
 `ToastProvider.tsx` + `useToast()` (monochrome toast layer wrapped in `app/layout.tsx`)
 
-**`scripts/`** — `download-photos.mjs`, `generate-art.mjs` (one-off asset tooling, not part of the app)
+**`scripts/`** — `download-photos.mjs`, `generate-art.mjs` (one-off asset tooling, not part of the app) ·
+`indexnow.mjs` (submits every sitemap URL to Bing/Yandex via IndexNow; key file in `public/`)
 
 ## Environment variables
 
