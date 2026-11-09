@@ -1,6 +1,7 @@
 import CheckoutForm from "@/components/CheckoutForm";
+import { bankEnabled } from "@/lib/site";
 
-export const metadata = { title: "Checkout" };
+export const metadata = { title: "Checkout", robots: { index: false, follow: false } };
 
 export default function CheckoutPage() {
   // Online-payment options only appear when a gateway is configured
@@ -9,5 +10,11 @@ export default function CheckoutPage() {
   const cardEnabled = Boolean(process.env.STRIPE_SECRET_KEY) || isDev;
   const payfastEnabled =
     Boolean(process.env.PAYFAST_MERCHANT_ID && process.env.PAYFAST_SECURED_KEY) || isDev;
-  return <CheckoutForm cardEnabled={cardEnabled} payfastEnabled={payfastEnabled} />;
+  return (
+    <CheckoutForm
+      cardEnabled={cardEnabled}
+      payfastEnabled={payfastEnabled}
+      bankEnabled={bankEnabled()}
+    />
+  );
 }

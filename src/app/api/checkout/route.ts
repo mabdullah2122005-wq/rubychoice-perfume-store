@@ -3,7 +3,7 @@ import Stripe from "stripe";
 import { db } from "@/lib/db";
 import { dispatchOrderEmails } from "@/lib/email";
 import { getCurrentUser } from "@/lib/auth";
-import { site, shippingCentsFor } from "@/lib/site";
+import { site, shippingCentsFor, bankEnabled } from "@/lib/site";
 import { payfastConfigured, createPayfastRedirect } from "@/lib/payfast";
 import { checkoutSchema } from "@/lib/validation";
 import { csrfGuard, getClientIp, jsonError, readJson, zodErrorResponse } from "@/lib/http";
@@ -124,6 +124,9 @@ export async function POST(request: NextRequest) {
     // COD and bank transfer: reserve stock now, no payment provider involved.
     // COD orders are CONFIRMED (payment collected by the rider); bank-transfer
     // orders stay PENDING until an admin marks them PAID.
+    if (paymentMethod === "BANK" && !bankEnabled()) {
+      return jsonError("Bank transfer isn't available yet. Please choose Cash on Delivery.", 400);
+    }
     if (paymentMethod === "COD" || paymentMethod === "BANK") {
       try {
         const order = await db.$transaction(async (tx) => {

@@ -55,7 +55,7 @@ export default function Footer() {
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-14 md:grid md:grid-cols-5 md:gap-10">
         {/* Brand + newsletter */}
         <div className="md:col-span-2">
-          <p className="font-serif text-2xl tracking-[0.18em] text-gradient-gold">
+          <p className="font-serif text-2xl tracking-[0.18em] text-gradient-ink">
             {site.name.toUpperCase()}
           </p>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-soft">

@@ -1,8 +1,9 @@
 import ContactForm from "@/components/ContactForm";
 
 export const metadata = {
-  title: "Contact",
-  description: "Questions about an order, a fragrance, or wholesale? Write to the maison.",
+  title: { absolute: "Contact Ruby Choice — WhatsApp & Email Support" },
+  description: "Questions about an order, a fragrance or wholesale perfume in Pakistan? Message Ruby Choice on WhatsApp or send us a note.",
+  alternates: { canonical: "/contact" },
 };
 
 export default function ContactPage() {

@@ -5,6 +5,7 @@ import PolicyLayout from "@/components/PolicyLayout";
 export const metadata = {
   title: "Terms of Service",
   description: `The terms that govern your use of ${site.name} and purchases from our store.`,
+  alternates: { canonical: "/terms" },
 };
 
 const H = ({ children }: { children: React.ReactNode }) => (

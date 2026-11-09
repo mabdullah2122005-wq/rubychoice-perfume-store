@@ -18,10 +18,53 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const product = await db.product.findUnique({
     where: { slug },
-    select: { name: true, tagline: true, published: true },
+    select: {
+      name: true,
+      tagline: true,
+      published: true,
+      productType: true,
+      gender: true,
+      scentFamily: true,
+      notesTop: true,
+      notesBase: true,
+      priceCents: true,
+      image: true,
+    },
   });
-  if (!product || !product.published) return { title: "Not found" };
-  return { title: product.name, description: product.tagline };
+  if (!product || !product.published) return { title: "Not found", robots: { index: false } };
+
+  // "Noir Oud Attar for Men — Price in Pakistan" style titles match how
+  // shoppers search ("<name> perfume price in Pakistan").
+  const kind = product.productType === "Attar Oil" ? "Attar" : "Perfume";
+  const audience =
+    product.gender === "Men" ? " for Men" : product.gender === "Women" ? " for Women" : " (Unisex)";
+  const title = `${product.name} ${kind}${audience} — Price in Pakistan`;
+  const description = `${product.name}: ${product.tagline}. ${product.scentFamily} ${kind.toLowerCase()} with ${product.notesTop} and ${product.notesBase}. From ${formatPrice(product.priceCents)}, Cash on Delivery across Pakistan.`.slice(0, 300);
+  const url = `/product/${slug}`;
+
+  return {
+    title,
+    description,
+    keywords: [
+      product.name,
+      `${product.name} ${kind.toLowerCase()}`,
+      `${product.name} price in Pakistan`,
+      `${product.scentFamily.toLowerCase()} ${kind.toLowerCase()}`,
+      `${kind.toLowerCase()}${audience.toLowerCase().replace(/[()]/g, "")} Pakistan`,
+      site.name,
+    ],
+    alternates: { canonical: url },
+    openGraph: {
+      siteName: site.name,
+      type: "website",
+      locale: "en_PK",
+      url,
+      title,
+      description,
+      images: [{ url: product.image, alt: `${product.name} ${kind.toLowerCase()} bottle` }],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [product.image] },
+  };
 }
 
 export default async function ProductPage({ params }: Props) {
@@ -58,36 +101,91 @@ export default async function ProductPage({ params }: Props) {
     { label: "Base notes", value: product.notesBase },
   ];
 
-  // Product rich-result markup (price, stock, star rating in search results).
+  // Product rich-result markup (price, stock, star rating, delivery and
+  // returns in search results) + breadcrumb trail.
+  const productUrl = `${site.url}/product/${product.slug}`;
+  const priceValidUntil = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.name,
-    description: product.tagline,
-    image: `${site.url}${product.image}`,
-    sku: product.slug,
-    category: `${product.productType} — ${product.scentFamily}`,
-    brand: { "@type": "Brand", name: site.name },
-    offers: {
-      "@type": "Offer",
-      url: `${site.url}/product/${product.slug}`,
-      priceCurrency: "PKR",
-      price: (product.priceCents / 100).toFixed(2),
-      availability:
-        product.stock > 0
-          ? "https://schema.org/InStock"
-          : "https://schema.org/OutOfStock",
-      itemCondition: "https://schema.org/NewCondition",
-    },
-    ...(avgRating !== null
-      ? {
-          aggregateRating: {
-            "@type": "AggregateRating",
-            ratingValue: Number(avgRating.toFixed(1)),
-            reviewCount: product.reviews.length,
+    "@graph": [
+      {
+        "@type": "Product",
+        name: product.name,
+        description: product.description.split("\n")[0] || product.tagline,
+        image: `${site.url}${product.image}`,
+        url: productUrl,
+        sku: product.slug,
+        category: `${product.productType} — ${product.scentFamily}`,
+        brand: { "@type": "Brand", name: site.name },
+        audience: { "@type": "PeopleAudience", suggestedGender: product.gender },
+        offers: {
+          "@type": "Offer",
+          url: productUrl,
+          priceCurrency: "PKR",
+          price: (product.priceCents / 100).toFixed(2),
+          priceValidUntil,
+          availability:
+            product.stock > 0
+              ? "https://schema.org/InStock"
+              : "https://schema.org/OutOfStock",
+          itemCondition: "https://schema.org/NewCondition",
+          seller: { "@id": `${site.url}/#organization` },
+          shippingDetails: {
+            "@type": "OfferShippingDetails",
+            shippingRate: {
+              "@type": "MonetaryAmount",
+              value: (site.shippingFlatCents / 100).toFixed(2),
+              currency: "PKR",
+            },
+            shippingDestination: { "@type": "DefinedRegion", addressCountry: "PK" },
+            deliveryTime: {
+              "@type": "ShippingDeliveryTime",
+              handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
+              transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 4, unitCode: "DAY" },
+            },
           },
-        }
-      : {}),
+          hasMerchantReturnPolicy: {
+            "@type": "MerchantReturnPolicy",
+            applicableCountry: "PK",
+            returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+            merchantReturnDays: 7,
+          },
+        },
+        ...(avgRating !== null
+          ? {
+              aggregateRating: {
+                "@type": "AggregateRating",
+                ratingValue: Number(avgRating.toFixed(1)),
+                reviewCount: product.reviews.length,
+              },
+              review: product.reviews.slice(0, 5).map((r) => ({
+                "@type": "Review",
+                reviewRating: { "@type": "Rating", ratingValue: r.rating },
+                author: { "@type": "Person", name: r.authorName || "Customer" },
+                name: r.title,
+                reviewBody: r.body,
+                datePublished: r.createdAt.toISOString().slice(0, 10),
+              })),
+            }
+          : {}),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: site.url },
+          { "@type": "ListItem", position: 2, name: "Shop", item: `${site.url}/shop` },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: product.scentFamily,
+            item: `${site.url}/shop?family=${encodeURIComponent(product.scentFamily)}`,
+          },
+          { "@type": "ListItem", position: 4, name: product.name, item: productUrl },
+        ],
+      },
+    ],
   };
 
   return (
@@ -112,7 +210,7 @@ export default async function ProductPage({ params }: Props) {
         <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border border-parchment bg-cream-dark md:sticky md:top-28 md:self-start">
           <Image
             src={product.image}
-            alt={`${product.name} bottle`}
+            alt={`${product.name} ${product.productType === "Attar Oil" ? "attar" : "perfume"} bottle — ${product.scentFamily} fragrance by ${site.name}`}
             fill
             preload
             sizes="(max-width: 768px) 92vw, 560px"

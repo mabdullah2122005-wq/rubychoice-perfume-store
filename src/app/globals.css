@@ -238,9 +238,23 @@ body {
   .animate-float {
     animation: none;
   }
+
+  /* Cart drawer + overlay: drop the slide/fade entirely for reduced motion.
+     Keeps the UX intact (drawer still appears, button still works), just
+     with no animation. */
+  [role="dialog"][aria-label="Shopping cart"] {
+    transition: none !important;
+  }
+  .fixed.inset-0 > div:first-child {
+    transition: none !important;
+  }
 }
 
-/* Display gradient text — deep monochrome */
+/* Animated gradient text — deep monochrome.
+   Renamed from `text-gradient-gold` to match what it actually renders
+   (black→gray, no gold). The old class is kept as an alias so older markup
+   still styles correctly. */
+.text-gradient-ink,
 .text-gradient-gold {
   background: linear-gradient(100deg, #121212 0%, #3a3a3a 60%, #6b6b6b 100%);
   -webkit-background-clip: text;

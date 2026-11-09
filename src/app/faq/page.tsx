@@ -3,9 +3,10 @@ import { site } from "@/lib/site";
 import { formatPrice } from "@/lib/format";
 
 export const metadata = {
-  title: "FAQ — Delivery, Payments & Returns",
+  title: "FAQ — Delivery, Cash on Delivery, Returns & Attars",
   description:
-    "Everything about Cash on Delivery, shipping times, bank transfer, returns and attars.",
+    "Everything about ordering perfume online in Pakistan from Ruby Choice: Cash on Delivery, shipping times, bank transfer, returns and how to wear attars.",
+  alternates: { canonical: "/faq" },
 };
 
 const faqs = [

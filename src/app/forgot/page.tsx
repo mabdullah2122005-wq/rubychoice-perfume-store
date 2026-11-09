@@ -1,6 +1,6 @@
 import ForgotPasswordForm from "@/components/ForgotPasswordForm";
 
-export const metadata = { title: "Forgot password" };
+export const metadata = { title: "Forgot password", robots: { index: false, follow: true } };
 
 export default function ForgotPage() {
   return (

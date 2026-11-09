@@ -6,6 +6,38 @@ export const site = {
   description:
     "Ruby Choice is a Pakistani perfume house crafting small-batch eaux de parfum and traditional attars. Cash on Delivery nationwide, free shipping over Rs 5,000.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  // Search-engine copy. Titles stay under ~60 chars and descriptions under
+  // ~160 so Google shows them in full. Keywords are the phrases Pakistani
+  // shoppers actually type; they're woven into visible copy too (Google
+  // ignores the keywords meta tag — the on-page text is what ranks).
+  seo: {
+    homeTitle: "Ruby Choice — Perfumes & Attars Online in Pakistan",
+    homeDescription:
+      "Shop long-lasting perfumes & pure attars online in Pakistan at Ruby Choice. Impression fragrances for men & women, Cash on Delivery nationwide, free shipping over Rs 5,000.",
+    keywords: [
+      "Ruby Choice",
+      "Ruby Choice perfume",
+      "rubychoice",
+      "perfume in Pakistan",
+      "online perfume shop Pakistan",
+      "buy perfume online Pakistan",
+      "long lasting perfume Pakistan",
+      "impression perfumes Pakistan",
+      "inspired perfumes Pakistan",
+      "attar in Pakistan",
+      "pure attar oil",
+      "oud perfume Pakistan",
+      "perfume for men Pakistan",
+      "perfume for women Pakistan",
+      "unisex perfume",
+      "perfume price in Pakistan",
+      "cash on delivery perfume",
+      "gift perfume Pakistan",
+    ],
+    // Add the brand's real profiles here (Instagram, Facebook, TikTok…) —
+    // they link the site to the brand in Google's Knowledge Graph.
+    sameAs: [] as string[],
+  },
   currency: "pkr",
   freeShippingThresholdCents: 500_000, // Rs 5,000 (stored in paisa)
   shippingFlatCents: 30_000, // Rs 300 nationwide (TCS / Leopards)
@@ -41,6 +73,12 @@ export const site = {
   ] as const,
   paymentMethods: ["COD", "BANK", "CARD", "PAYFAST"] as const,
 };
+
+// Bank transfer is only offered once a real IBAN replaces the placeholder
+// (all-zero account digits) — customers must never see fake details.
+export function bankEnabled(): boolean {
+  return !/^PK\d\d\s*\w{4}[\s0]*$/.test(site.bank.iban);
+}
 
 // Prepaid orders (bank transfer, card, PayFast) always ship free — the
 // standard Pakistani e-commerce incentive to prepay, which also cuts COD

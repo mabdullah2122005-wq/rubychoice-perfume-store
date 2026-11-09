@@ -11,7 +11,7 @@ function mask(email: string): string {
   return `${local.slice(0, 2)}•••@${domain}`;
 }
 
-export const metadata = { title: "Order confirmed" };
+export const metadata = { title: "Order confirmed", robots: { index: false, follow: false } };
 
 export default async function SuccessPage({
   searchParams,

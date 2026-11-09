@@ -103,9 +103,11 @@ function submitGatewayForm(action: string, fields: Record<string, string>) {
 export default function CheckoutForm({
   cardEnabled,
   payfastEnabled,
+  bankEnabled = true,
 }: {
   cardEnabled: boolean;
   payfastEnabled: boolean;
+  bankEnabled?: boolean;
 }) {
   const { items, subtotalCents, clear } = useCart();
   const router = useRouter();
@@ -259,6 +261,7 @@ export default function CheckoutForm({
 
   const visibleOptions = methodOptions.filter(
     (o) =>
+      (o.value !== "BANK" || bankEnabled) &&
       (o.value !== "CARD" || cardEnabled) &&
       (o.value !== "PAYFAST" || payfastEnabled)
   );

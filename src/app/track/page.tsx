@@ -5,6 +5,7 @@ import TrackOrderForm from "@/components/TrackOrderForm";
 export const metadata = {
   title: "Track your order",
   description: "Check the status of your Ruby Choice order — no account needed.",
+  alternates: { canonical: "/track" },
 };
 
 export default function TrackPage() {

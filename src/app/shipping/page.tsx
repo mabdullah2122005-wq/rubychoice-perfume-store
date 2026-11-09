@@ -6,6 +6,7 @@ import PolicyLayout from "@/components/PolicyLayout";
 export const metadata = {
   title: "Shipping & Delivery Policy",
   description: `How ${site.name} ships across Pakistan — timeframes, charges, and Cash on Delivery.`,
+  alternates: { canonical: "/shipping" },
 };
 
 const H = ({ children }: { children: React.ReactNode }) => (

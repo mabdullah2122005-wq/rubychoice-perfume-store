@@ -20,11 +20,17 @@ type Props = {
 export default function AddToCartButton({ product, showQuantity = false }: Props) {
   const { addItem } = useCart();
   const { toast } = useToast();
+  // Never offer more than what's in stock (cart also caps at 10, so this is
+  // the real ceiling). Avoids the "Added 10 to cart" lie when only 2 remain.
+  const maxQty = Math.max(1, Math.min(product.stock, 10));
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const soldOut = product.stock <= 0;
 
   function handleAdd() {
+    if (soldOut) return;
+    // Clamp to actual stock so we never promise more than the system can fulfil.
+    const finalQty = Math.min(quantity, product.stock);
     addItem(
       {
         id: product.id,
@@ -34,11 +40,18 @@ export default function AddToCartButton({ product, showQuantity = false }: Props
         image: product.image,
         sizeMl: product.sizeMl,
       },
-      quantity
+      finalQty
     );
     setAdded(true);
     setTimeout(() => setAdded(false), 1600);
-    toast("success", `Added ${product.name} to cart`);
+    if (finalQty < quantity) {
+      toast(
+        "info",
+        `Only ${product.stock} left — added ${finalQty} to cart`
+      );
+    } else {
+      toast("success", `Added ${product.name} to cart`);
+    }
   }
 
   return (
@@ -56,7 +69,7 @@ export default function AddToCartButton({ product, showQuantity = false }: Props
           <span className="w-8 text-center text-sm" aria-live="polite">{quantity}</span>
           <button
             type="button"
-            onClick={() => setQuantity((q) => Math.min(10, q + 1))}
+            onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
             className="px-4 py-2 text-lg leading-none transition hover:text-gold"
             aria-label="Increase quantity"
           >

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import { hash, compare } from "bcryptjs";
@@ -70,8 +71,9 @@ export type SessionUser = {
   createdAt: Date;
 };
 
-/** Returns the logged-in user (fresh from DB — role changes take effect immediately), or null. */
-export async function getCurrentUser(): Promise<SessionUser | null> {
+/** Returns the logged-in user (fresh from DB — role changes take effect immediately), or null.
+ *  Wrapped in React.cache so multiple consumers in the same render share one DB hit. */
+export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const userId = await verifySessionToken(token);
@@ -80,10 +82,10 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     where: { id: userId },
     select: { id: true, email: true, name: true, role: true, createdAt: true },
   });
-}
+});
 
 /** Authorization is always checked against the DB, never a JWT claim alone. */
-export async function getAdminUser(): Promise<SessionUser | null> {
+export const getAdminUser = cache(async (): Promise<SessionUser | null> => {
   const user = await getCurrentUser();
   return user?.role === "ADMIN" ? user : null;
-}
+});

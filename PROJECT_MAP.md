@@ -84,7 +84,9 @@ shipped, reset password, back-in-stock, contact + order alerts). Resend; no key 
 **`src/app/`** — storefront: `page.tsx` (304, homepage) · `shop` · `product/[slug]` · `cart` · `checkout` ·
 `favourites` · `account` · `track` (order tracking) · `login`/`register`/`forgot`/`reset` ·
 content pages: `about`, `contact`, `faq`, `shipping`, `returns`, `privacy`, `terms` ·
-SEO: `sitemap.ts`, `robots.ts` · `not-found.tsx` · `error.tsx` (root error boundary, added)
+SEO: `sitemap.ts`, `robots.ts`, `manifest.ts` (copy + keywords in `site.seo`; shop category
+landing pages defined by `landingFor()` in `shop/page.tsx` — keep the sitemap list in sync;
+while the store is closed only `/` is indexable) · `not-found.tsx` · `error.tsx` (root error boundary, added)
 · `loading.tsx` skeletons for `home`, `shop`, `product`, `checkout`, `favourites`, and
 the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 `globals.css` (250 lines, all custom CSS/theme) · `admin/not-found.tsx` for 404s inside admin

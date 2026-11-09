@@ -5,6 +5,7 @@ import PolicyLayout from "@/components/PolicyLayout";
 export const metadata = {
   title: "Return & Refund Policy",
   description: `${site.name}'s return, exchange and refund policy for perfumes and attars.`,
+  alternates: { canonical: "/returns" },
 };
 
 const H = ({ children }: { children: React.ReactNode }) => (

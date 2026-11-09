@@ -2,8 +2,9 @@ import Link from "next/link";
 import { site } from "@/lib/site";
 
 export const metadata = {
-  title: "Our story",
-  description: `The story of ${site.name} — a maison de parfum built on rare naturals and slow craft.`,
+  title: { absolute: "About Ruby Choice — Pakistani Perfume & Attar House" },
+  description: `The story of ${site.name}, a Pakistani perfume house making long-lasting eaux de parfum, impression fragrances and traditional attars with rare naturals and slow craft.`,
+  alternates: { canonical: "/about" },
 };
 
 export default function AboutPage() {

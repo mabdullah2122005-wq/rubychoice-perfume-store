@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { unstable_cache } from "next/cache";
@@ -10,6 +11,50 @@ import HeroSlider from "@/components/HeroSlider";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import FavouritesReminder from "@/components/FavouritesReminder";
 import StorySlider from "@/components/StorySlider";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: {
+    siteName: site.name,
+    type: "website",
+    locale: "en_PK",
+    url: "/",
+    title: site.seo.homeTitle,
+    description: site.seo.homeDescription,
+    images: [{ url: "/hero.jpg", alt: `${site.name} perfumes and attars` }],
+  },
+};
+
+// Plain-language answers to what shoppers search for. Rendered visibly on
+// the page and mirrored as FAQPage markup.
+const homeFaqs = [
+  {
+    q: "Where can I buy long-lasting perfume online in Pakistan?",
+    a: `${site.name} delivers long-lasting eaux de parfum and pure attars to every city in Pakistan, with Cash on Delivery and free shipping on orders over Rs 5,000.`,
+  },
+  {
+    q: "Do you sell impression (inspired) perfumes?",
+    a: "Yes. Alongside our own signature scents we make faithful impressions of the world's most-loved fragrances, at a fraction of designer prices.",
+  },
+  {
+    q: "What is the difference between a perfume and an attar?",
+    a: "A perfume (eau de parfum) is an alcohol-based spray. An attar is a concentrated, alcohol-free perfume oil applied by hand. It sits closer to the skin and lasts for hours.",
+  },
+  {
+    q: "How long does delivery take?",
+    a: `${site.deliveryNote}. You can pay in cash when your order arrives.`,
+  },
+];
+
+const homeFaqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: homeFaqs.map((f) => ({
+    "@type": "Question",
+    name: f.q,
+    acceptedAnswer: { "@type": "Answer", text: f.a },
+  })),
+};
 
 const heroSlides = [
   { src: "/hero.jpg", alt: "A collection of vintage perfume flacons" },
@@ -144,10 +189,10 @@ export default async function HomePage() {
 
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 md:gap-12 md:py-24">
           <div className="animate-fade-up">
-            <p className="chip">Maison de parfum · Pakistan</p>
+            <p className="chip">Perfumes &amp; Attars · Pakistan</p>
             <h1 className="mt-6 font-serif text-4xl leading-[1.1] sm:text-5xl md:text-6xl">
               Fragrances composed{" "}
-              <em className="text-gradient-gold">to be remembered</em>
+              <em className="text-gradient-ink">to be remembered</em>
             </h1>
             <p className="mt-5 max-w-md leading-relaxed text-ink-soft">
               Faithful impressions of the world&apos;s most-loved fragrances,
@@ -317,6 +362,77 @@ export default async function HomePage() {
           </Carousel>
         </section>
       )}
+
+      {/* About the store + FAQ — the descriptive text search engines rank on. */}
+      <section className="border-t border-parchment">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 sm:py-16 md:grid-cols-2">
+          <div>
+            <p className="text-xs uppercase tracking-[0.3em] text-gold">Ruby Choice</p>
+            <h2 className="mt-1 font-serif text-2xl sm:text-3xl">
+              Buy perfumes &amp; attars online in Pakistan
+            </h2>
+            <div className="mt-4 space-y-3 text-sm leading-relaxed text-ink-soft">
+              <p>
+                {site.name} is an online perfume shop in Pakistan for people who
+                want a fragrance that lasts all day without paying designer prices.
+                Our collection includes{" "}
+                <Link href="/shop?type=Eau+de+Parfum" className="text-gold-dark underline">
+                  long-lasting eaux de parfum
+                </Link>
+                ,{" "}
+                <Link href="/shop?type=Attar+Oil" className="text-gold-dark underline">
+                  pure alcohol-free attars
+                </Link>{" "}
+                and oud, rose, amber and musk compositions.
+              </p>
+              <p>
+                Browse{" "}
+                <Link href="/shop?gender=Men" className="text-gold-dark underline">
+                  perfumes for men
+                </Link>
+                ,{" "}
+                <Link href="/shop?gender=Women" className="text-gold-dark underline">
+                  perfumes for women
+                </Link>{" "}
+                and{" "}
+                <Link href="/shop?gender=Unisex" className="text-gold-dark underline">
+                  unisex scents
+                </Link>
+                . Each comes in several sizes, so you can try a fragrance before
+                buying a full bottle. They also make a thoughtful gift for Eid and
+                weddings.
+              </p>
+              <p>
+                We deliver to Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad,
+                Multan, Peshawar and every other city in Pakistan. You can pay with
+                Cash on Delivery, and orders over Rs 5,000 ship free.
+              </p>
+            </div>
+          </div>
+          <div>
+            <h2 className="font-serif text-2xl sm:text-3xl">Frequently asked</h2>
+            <div className="mt-4 divide-y divide-parchment border-y border-parchment">
+              {homeFaqs.map((f) => (
+                <details key={f.q} className="group py-3">
+                  <summary className="cursor-pointer list-none text-sm font-medium">
+                    {f.q}
+                  </summary>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-soft">{f.a}</p>
+                </details>
+              ))}
+            </div>
+            <Link href="/faq" className="nav-link mt-4 inline-block text-sm text-gold">
+              More questions →
+            </Link>
+          </div>
+        </div>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(homeFaqJsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
+      </section>
 
       {/* Only renders for shoppers who have browsed products before */}
       <RecentlyViewed />

@@ -16,10 +16,11 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 /**
  * Minimal toast layer used by client components.
- * - Fires a transient banner in the bottom-right.
+ * - Polite region for success/info (announces without interrupting screen readers).
+ * - Assertive region for errors (announced immediately on arrival).
  * - Auto-dismiss after 3.5s, also dismissible by click.
  *
- * Compared to a library this is ~70 lines, zero deps, and matches the
+ * Compared to a library this is ~80 lines, zero deps, and matches the
  * monochrome theme without extra CSS.
  */
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -39,16 +40,29 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     [remove]
   );
 
+  // Two separate live regions so errors actually break through to AT users
+  // (polite announcements can be drowned out by surrounding speech).
+  const polite = toasts.filter((t) => t.kind !== "error");
+  const assertive = toasts.filter((t) => t.kind === "error");
+
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div
-        aria-live="polite"
-        className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-full max-w-xs flex-col gap-2"
-      >
-        {toasts.map((t) => (
-          <ToastItem key={t.id} toast={t} onDismiss={() => remove(t.id)} />
-        ))}
+      <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-full max-w-xs flex-col gap-2">
+        {polite.length > 0 && (
+          <div aria-live="polite" aria-atomic="false" className="flex flex-col gap-2">
+            {polite.map((t) => (
+              <ToastItem key={t.id} toast={t} onDismiss={() => remove(t.id)} />
+            ))}
+          </div>
+        )}
+        {assertive.length > 0 && (
+          <div role="alert" aria-atomic="false" className="flex flex-col gap-2">
+            {assertive.map((t) => (
+              <ToastItem key={t.id} toast={t} onDismiss={() => remove(t.id)} />
+            ))}
+          </div>
+        )}
       </div>
     </ToastContext.Provider>
   );

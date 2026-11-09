@@ -20,8 +20,8 @@ export default function CoverPage({ settings }: { settings: StoreSettingsData })
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center px-6 py-16 text-center">
-      <p className="chip">Maison de parfum · Pakistan</p>
-      <p className="mt-8 font-serif text-3xl tracking-[0.22em] text-gradient-gold sm:text-4xl">
+      <p className="chip">Perfumes &amp; Attars · Pakistan</p>
+      <p className="mt-8 font-serif text-3xl tracking-[0.22em] text-gradient-ink sm:text-4xl">
         {site.name.toUpperCase()}
       </p>
 

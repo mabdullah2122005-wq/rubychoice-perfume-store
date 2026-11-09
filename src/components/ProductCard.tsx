@@ -29,7 +29,7 @@ export type ProductCardData = {
 };
 
 export default function ProductCard({ product }: { product: ProductCardData }) {
-  const { addItem } = useCart();
+  const { addItem, items } = useCart();
   const [added, setAdded] = useState(false);
 
   const sizeOptions = allSizes(product);
@@ -49,7 +49,15 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
       ? product.reviews!.reduce((s, r) => s + r.rating, 0) / reviewCount
       : null;
 
+  // Track the current cart line so quickAdd respects in-stock availability —
+  // rapid clicks otherwise let the cart exceed stock.
+  const existingQty = items.find(
+    (i) => i.id === product.id && i.sizeMl === selected.ml
+  )?.quantity ?? 0;
+  const atStockLimit = existingQty >= product.stock;
+
   function quickAdd() {
+    if (soldOut || atStockLimit) return;
     addItem({
       id: product.id,
       slug: product.slug,
@@ -164,14 +172,20 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
         <button
           type="button"
           onClick={quickAdd}
-          disabled={soldOut}
+          disabled={soldOut || atStockLimit}
           className={`mt-2.5 w-full rounded-full border py-2 text-[10px] font-medium uppercase tracking-[0.18em] transition active:scale-[0.98] sm:mt-3 sm:py-2.5 sm:text-[11px] ${
             added
               ? "border-gold bg-gold text-cream"
               : "border-ink/25 text-ink hover:border-gold hover:bg-gold hover:text-cream"
           } disabled:cursor-not-allowed disabled:opacity-40`}
         >
-          {soldOut ? "Sold out" : added ? "Added to cart ✓" : "Add to cart"}
+          {soldOut
+            ? "Sold out"
+            : atStockLimit
+              ? "In your cart"
+              : added
+                ? "Added to cart ✓"
+                : "Add to cart"}
         </button>
       </div>
     </article>

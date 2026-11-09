@@ -5,6 +5,7 @@ import PolicyLayout from "@/components/PolicyLayout";
 export const metadata = {
   title: "Privacy Policy",
   description: `How ${site.name} collects, uses and protects your personal information.`,
+  alternates: { canonical: "/privacy" },
 };
 
 const H = ({ children }: { children: React.ReactNode }) => (

@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { formatPrice, formatDate, formatOrderNumber } from "@/lib/format";
 import SignOutButton from "@/components/SignOutButton";
 
-export const metadata = { title: "My account" };
+export const metadata = { title: "My account", robots: { index: false, follow: false } };
 
 const statusStyles: Record<string, string> = {
   PENDING: "bg-parchment text-ink",

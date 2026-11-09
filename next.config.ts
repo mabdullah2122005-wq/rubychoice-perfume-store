@@ -24,6 +24,18 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 2_592_000, // 30 days
   },
+  // One canonical host: www.rubychoice.com permanently redirects to the bare
+  // domain so Google doesn't split ranking signals across two copies.
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.rubychoice.com" }],
+        destination: "https://rubychoice.com/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {
