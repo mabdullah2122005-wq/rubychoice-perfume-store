@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -8,6 +8,9 @@ import { useCart, cartLineId } from "@/components/CartProvider";
 import { formatPrice } from "@/lib/format";
 import { site, shippingCentsFor } from "@/lib/site";
 import { variantLabel } from "@/lib/catalog";
+import { useCartSavings, OfferHint } from "@/components/CartSavings";
+import { readAttribution } from "@/components/AttributionCapture";
+import { trackShopEvent } from "@/lib/track";
 
 const inputClass = "field";
 
@@ -85,6 +88,28 @@ function expiryValid(value: string): boolean {
   return endOfMonth.getTime() >= Date.now();
 }
 
+// Abandoned-checkout recovery: a random id for this checkout, kept until an
+// order is placed, so what the shopper types can be saved as a draft (once
+// they've given an email or phone) and linked to the order afterwards.
+const DRAFT_KEY = "rc-checkout-draft";
+
+function getDraftToken(create: boolean): string | undefined {
+  try {
+    const existing = localStorage.getItem(DRAFT_KEY);
+    if (existing && /^[A-Za-z0-9_-]{16,64}$/.test(existing)) return existing;
+    if (!create) return undefined;
+    const bytes = new Uint8Array(18);
+    crypto.getRandomValues(bytes);
+    const token = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    localStorage.setItem(DRAFT_KEY, token);
+    return token;
+  } catch {
+    return undefined;
+  }
+}
+
+const looksLikeEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
+
 // PayFast requires a form POST to its hosted page, not a plain redirect.
 function submitGatewayForm(action: string, fields: Record<string, string>) {
   const form = document.createElement("form");
@@ -110,7 +135,8 @@ export default function CheckoutForm({
   payfastEnabled: boolean;
   bankEnabled?: boolean;
 }) {
-  const { items, subtotalCents, clear } = useCart();
+  const { items, count, subtotalCents, clear } = useCart();
+  const { best, hint } = useCartSavings(subtotalCents, count);
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -119,7 +145,9 @@ export default function CheckoutForm({
   const [couponInput, setCouponInput] = useState("");
   const [couponBusy, setCouponBusy] = useState(false);
   const [couponError, setCouponError] = useState("");
-  const [coupon, setCoupon] = useState<{ code: string; discountCents: number } | null>(null);
+  // `auto` = the automatic discount that still applies alongside the code
+  // (null when the code replaced it, being the better deal).
+  const [coupon, setCoupon] = useState<{ code: string; discountCents: number; auto: { name: string; cents: number } | null } | null>(null);
   const [card, setCard] = useState({ name: "", number: "", expiry: "", cvc: "" });
   const [form, setForm] = useState({
     email: "",
@@ -131,7 +159,49 @@ export default function CheckoutForm({
     province: "Punjab",
     postalCode: "",
     country: "Pakistan",
+    note: "",
   });
+
+  // Tell the ad pixels a checkout started (once, after the cart loads).
+  const checkoutTracked = useRef(false);
+  useEffect(() => {
+    if (checkoutTracked.current || items.length === 0) return;
+    checkoutTracked.current = true;
+    trackShopEvent("InitiateCheckout", {
+      items: items.map((i) => ({ id: i.id, name: i.name, priceCents: i.priceCents, quantity: i.quantity })),
+      valueCents: subtotalCents,
+    });
+  }, [items, subtotalCents]);
+
+  // Autosave the checkout as a draft once there's a way to reach the shopper
+  // (shown to the shop as an abandoned checkout if no order follows).
+  const lastDraft = useRef("");
+  useEffect(() => {
+    const email = form.email.trim();
+    const phoneOk = form.phone.replace(/\D/g, "").length >= 10;
+    if (items.length === 0 || (!looksLikeEmail(email) && !phoneOk)) return;
+    const payload = {
+      email: looksLikeEmail(email) ? email : "",
+      phone: phoneOk ? form.phone.trim().slice(0, 17) : "",
+      name: form.name.trim().slice(0, 80),
+      city: form.city.trim().slice(0, 80),
+      items: items.map((i) => ({ id: i.id, size: i.size, color: i.color, quantity: i.quantity })),
+    };
+    const key = JSON.stringify(payload);
+    if (key === lastDraft.current) return;
+    const timer = setTimeout(() => {
+      const token = getDraftToken(true);
+      if (!token) return;
+      lastDraft.current = key;
+      fetch("/api/checkout/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, ...payload }),
+        keepalive: true,
+      }).catch(() => {});
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [form.email, form.phone, form.name, form.city, items]);
 
   useEffect(() => {
     // The PayFast return route sends failed payments back here.
@@ -144,7 +214,10 @@ export default function CheckoutForm({
   }, []);
 
   const shippingCents = shippingCentsFor(method, subtotalCents);
-  const discountCents = coupon?.discountCents ?? 0;
+  // With a code applied, the server said whether the automatic discount still
+  // applies; without one, it's the best automatic discount for this cart.
+  const autoLine = coupon ? coupon.auto : best ? { name: best.rule.name, cents: best.cents } : null;
+  const discountCents = (autoLine?.cents ?? 0) + (coupon?.discountCents ?? 0);
   const totalCents = subtotalCents - discountCents + shippingCents;
   const brand = cardBrand(card.number.replace(/\D/g, ""));
 
@@ -168,7 +241,7 @@ export default function CheckoutForm({
         setCouponError(data.error ?? "That code did not work.");
         return;
       }
-      setCoupon({ code: data.code, discountCents: data.discountCents });
+      setCoupon({ code: data.code, discountCents: data.discountCents, auto: data.auto ?? null });
       setCouponInput("");
     } catch {
       setCouponError("Network error — please try again.");
@@ -183,7 +256,7 @@ export default function CheckoutForm({
   }
 
   function set(field: keyof typeof form) {
-    return (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    return (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
       setForm((f) => ({ ...f, [field]: e.target.value }));
   }
 
@@ -219,6 +292,8 @@ export default function CheckoutForm({
           paymentMethod: method,
           customer: form,
           ...(coupon ? { couponCode: coupon.code } : {}),
+          attribution: readAttribution(),
+          draftToken: getDraftToken(false),
         }),
       });
       const data = await res.json();
@@ -226,6 +301,10 @@ export default function CheckoutForm({
         setError(data.error ?? "Checkout failed — please try again.");
         return;
       }
+      // Order created: the next checkout starts a fresh draft.
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {}
       if (data.payfast) {
         // Hand the customer to PayFast's hosted payment page.
         submitGatewayForm(data.payfast.action, data.payfast.fields);
@@ -317,6 +396,15 @@ export default function CheckoutForm({
             <input type="text" required minLength={2} maxLength={20} placeholder="Postal code" value={form.postalCode} onChange={set("postalCode")} className={inputClass} autoComplete="postal-code" />
             <input type="text" required minLength={2} maxLength={60} placeholder="Country" value={form.country} onChange={set("country")} className={inputClass} autoComplete="country-name" />
           </div>
+          <textarea
+            maxLength={300}
+            rows={2}
+            placeholder="Delivery instructions (optional): landmark, best time to call…"
+            value={form.note}
+            onChange={set("note")}
+            className={`${inputClass} min-h-[64px]`}
+            aria-label="Delivery instructions (optional)"
+          />
         </fieldset>
 
         <fieldset className="space-y-3">
@@ -519,10 +607,16 @@ export default function CheckoutForm({
             <span className="text-ink-soft">Subtotal</span>
             <span>{formatPrice(subtotalCents)}</span>
           </div>
-          {discountCents > 0 && (
+          {autoLine && autoLine.cents > 0 && (
+            <div className="flex justify-between gap-3 text-gold-dark">
+              <span>{autoLine.name}</span>
+              <span className="shrink-0">−{formatPrice(autoLine.cents)}</span>
+            </div>
+          )}
+          {coupon && coupon.discountCents > 0 && (
             <div className="flex justify-between">
-              <span className="text-ink-soft">Discount ({coupon!.code})</span>
-              <span>−{formatPrice(discountCents)}</span>
+              <span className="text-ink-soft">Discount ({coupon.code})</span>
+              <span>−{formatPrice(coupon.discountCents)}</span>
             </div>
           )}
           <div className="flex justify-between">
@@ -544,6 +638,7 @@ export default function CheckoutForm({
             <span>Total</span>
             <span>{formatPrice(totalCents)}</span>
           </div>
+          {!coupon && <OfferHint hint={hint} />}
         </div>
       </aside>
     </div>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { checkCoupon } from "@/lib/coupons";
+import { priceDiscounts } from "@/lib/pricing";
 import { couponPreviewSchema } from "@/lib/validation";
 import { csrfGuard, getClientIp, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 import { rateLimit } from "@/lib/rate-limit";
@@ -8,7 +8,8 @@ import { isValidVariant } from "@/lib/catalog";
 
 // "Apply code" preview for the checkout page. Computes the discount from
 // catalog prices; checkout revalidates everything again when the order is
-// actually placed.
+// actually placed. Also reports whether the code is beaten by (or stacks
+// with) an automatic discount.
 export async function POST(request: NextRequest) {
   try {
     const csrf = csrfGuard(request);
@@ -32,20 +33,24 @@ export async function POST(request: NextRequest) {
       return jsonError("Some items are no longer available. Please refresh your cart.", 409);
     }
     let subtotalCents = 0;
+    let quantity = 0;
     for (const item of parsed.data.items) {
       const product = productById.get(item.id);
       if (!product || !isValidVariant(product, item.size, item.color)) {
         return jsonError("Some items are no longer available. Please refresh your cart.", 409);
       }
       subtotalCents += product.priceCents * Math.min(10, item.quantity);
+      quantity += Math.min(10, item.quantity);
     }
 
-    const check = await checkCoupon(parsed.data.code, subtotalCents);
-    if (!check.ok) return jsonError(check.reason, 404);
+    const priced = await priceDiscounts({ subtotalCents, quantity, couponCode: parsed.data.code });
+    if (!priced.coupon) return jsonError(priced.couponError ?? "That discount code is not valid.", priced.couponBeaten ? 409 : 404);
 
     return NextResponse.json({
-      code: check.coupon.code,
-      discountCents: check.coupon.discountCents,
+      code: priced.coupon.code,
+      discountCents: priced.couponCents,
+      // The automatic discount that still applies alongside it (if any).
+      auto: priced.auto ? { name: priced.auto.rule.name, cents: priced.auto.cents } : null,
     });
   } catch (error) {
     console.error("coupon preview failed:", error);

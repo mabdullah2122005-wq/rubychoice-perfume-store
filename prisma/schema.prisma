@@ -16,7 +16,10 @@ model User {
   email        String         @unique
   name         String
   passwordHash String
-  role         String         @default("CUSTOMER") // CUSTOMER | ADMIN (SQLite has no enums)
+  role         String         @default("CUSTOMER") // CUSTOMER | STAFF | ADMIN (SQLite has no enums)
+  // STAFF only: back-office areas they may open, e.g. ["orders","products"]
+  // (see STAFF_AREAS in src/lib/staff.ts). ADMIN (the owner) sees everything.
+  permissions  Json?
   createdAt    DateTime       @default(now())
   orders       Order[]
   reviews      Review[]
@@ -104,8 +107,10 @@ model Order {
   phone           String      @default("")
   totalCents      Int
   shippingCents   Int         @default(0)
-  discountCents   Int         @default(0)
+  discountCents   Int         @default(0) // total discount: coupon + automatic
   couponCode      String?
+  autoDiscountName  String? // automatic discount applied, e.g. "Buy 2, save 10%"
+  autoDiscountCents Int     @default(0) // its part of discountCents
   currency        String      @default("pkr")
   stripeSessionId String?     @unique
   courierName     String? // e.g. TCS, Leopards — set when marked SHIPPED
@@ -117,11 +122,85 @@ model Order {
   province        String?
   postalCode      String
   country         String      @default("Pakistan")
+  customerNote    String      @default("") // delivery instructions typed at checkout
+  tags            Json? // back-office labels, e.g. ["vip","exchange"]
+  // Where the order came from (last non-direct visit, from UTM tags or the referrer).
+  utmSource       String?
+  utmMedium       String?
+  utmCampaign     String?
+  utmContent      String?
+  referrer        String?
+  landingPage     String?
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
   user            User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
   userId          String?
   items           OrderItem[]
+  events          OrderEvent[]
+}
+
+// Order timeline: placed, status changes, staff comments, tag edits.
+model OrderEvent {
+  id        String   @id @default(cuid())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId   String
+  kind      String // CREATED | STATUS | NOTE | TAGS | PAYMENT
+  message   String
+  actor     String   @default("") // staff email, "customer" or "system"
+  createdAt DateTime @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+// A checkout where the shopper typed their contact details. Marked recovered
+// when it becomes an order; the rest are "abandoned checkouts".
+model CheckoutDraft {
+  id            String    @id @default(cuid())
+  token         String    @unique // random secret, used in the recovery link
+  email         String    @default("")
+  phone         String    @default("")
+  name          String    @default("")
+  city          String    @default("")
+  items         Json // [{ id, slug, name, size, color, quantity, priceCents, image }]
+  subtotalCents Int       @default(0)
+  remindedAt    DateTime?
+  recoveredAt   DateTime?
+  orderId       String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([updatedAt])
+}
+
+// Discounts applied without a code (e.g. "Buy 2, save 10%"). The best one
+// that fits the bag applies; see src/lib/auto-discount-rules.ts.
+model AutomaticDiscount {
+  id                  String    @id @default(cuid())
+  name                String // shown to shoppers
+  kind                String // PERCENT | FIXED
+  value               Int // percent (1-90) or paisa amount
+  minQuantity         Int       @default(0) // items in the bag
+  minSubtotalCents    Int       @default(0)
+  combinesWithCoupons Boolean   @default(false)
+  active              Boolean   @default(true)
+  startsAt            DateTime?
+  endsAt              DateTime?
+  createdAt           DateTime  @default(now())
+}
+
+// Sent newsletter campaigns (admin/marketing history).
+model EmailCampaign {
+  id         String   @id @default(cuid())
+  subject    String
+  heading    String
+  body       String
+  ctaLabel   String   @default("")
+  ctaUrl     String   @default("")
+  recipients Int      @default(0)
+  sent       Int      @default(0)
+  failed     Int      @default(0)
+  sentBy     String   @default("")
+  createdAt  DateTime @default(now())
 }
 
 model OrderItem {
@@ -157,6 +236,10 @@ model StoreSettings {
   coverMessage String    @default("")
   launchAt     DateTime?
   announcement String    @default("")
+  // Ad / analytics tracking IDs (empty = off). Validated formats only.
+  metaPixelId   String   @default("")
+  ga4Id         String   @default("")
+  tiktokPixelId String   @default("")
   updatedAt    DateTime  @updatedAt
 }
 

@@ -24,13 +24,15 @@ export function pageParam(p: SearchParams): number {
  */
 export function ordersFilter(p: SearchParams) {
   const q = param(p, "q");
-  const status = param(p, "status") ?? (q ? "all" : "action");
+  const tag = param(p, "tag")?.trim().toLowerCase().slice(0, 30) || undefined;
+  const status = param(p, "status") ?? (q || tag ? "all" : "action");
   const pay = param(p, "pay");
 
   const and: Prisma.OrderWhereInput[] = [];
   if (status === "action") and.push({ status: { in: NEEDS_ACTION } });
   else if (status !== "all") and.push({ status });
   if (pay) and.push({ paymentMethod: pay });
+  if (tag) and.push({ tags: { array_contains: [tag] } });
   const range = param(p, "range");
   if (range && RANGES.some((r) => r.key === range)) and.push({ createdAt: { gte: parseRange(range).from } });
   if (q) {
@@ -50,7 +52,7 @@ export function ordersFilter(p: SearchParams) {
     }
     and.push({ OR: or });
   }
-  return { q, status, pay, where: (and.length ? { AND: and } : {}) as Prisma.OrderWhereInput };
+  return { q, tag, status, pay, where: (and.length ? { AND: and } : {}) as Prisma.OrderWhereInput };
 }
 
 // ---- Customers (everyone who ordered, plus registered accounts) ----

@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
             }
             await tx.order.update({
               where: { id: order.id },
-              data: { status: "PAID" },
+              data: { status: "PAID", events: { create: { kind: "PAYMENT", message: "Card payment received via Stripe", actor: "Stripe" } } },
             });
           });
           after(() => dispatchOrderEmails(order.id, "paid", { alertAdmin: true }));

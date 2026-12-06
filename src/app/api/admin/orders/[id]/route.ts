@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { db } from "@/lib/db";
-import { getAdminUser } from "@/lib/auth";
+import { staffFor } from "@/lib/staff";
 import { orderStatusSchema } from "@/lib/validation";
 import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 import { dispatchOrderEmails } from "@/lib/email";
@@ -13,8 +13,8 @@ export async function PATCH(
     const csrf = csrfGuard(request);
     if (csrf) return csrf;
 
-    const admin = await getAdminUser();
-    if (!admin) return jsonError("Admin access required.", 403);
+    const user = await staffFor("orders");
+    if (!user) return jsonError("You don't have access to this.", 403);
 
     const { id } = await params;
     const body = await readJson(request);
@@ -43,15 +43,31 @@ export async function PATCH(
       }
     }
 
+    const changed = nextStatus !== target.status;
+    const courier = [data.courierName, data.trackingNumber].filter(Boolean).join(" ");
     const order = await db.order.update({
       where: { id },
-      data,
+      data: {
+        ...data,
+        // Timeline entry for every real status change (who and when).
+        ...(changed
+          ? {
+              events: {
+                create: {
+                  kind: "STATUS",
+                  message: `Status changed from ${target.status} to ${nextStatus}${nextStatus === "SHIPPED" && courier ? ` (${courier})` : ""}`,
+                  actor: user.email,
+                },
+              },
+            }
+          : {}),
+      },
       select: { id: true, status: true, courierName: true, trackingNumber: true },
     });
 
     // Email the customer only on real transitions into SHIPPED / DELIVERED
     // (not on a no-op re-save of the same status).
-    if (nextStatus !== target.status) {
+    if (changed) {
       if (nextStatus === "SHIPPED") {
         after(() => dispatchOrderEmails(order.id, "shipped"));
       } else if (nextStatus === "DELIVERED") {

@@ -8,7 +8,8 @@ import { payfastConfigured, createPayfastRedirect } from "@/lib/payfast";
 import { checkoutSchema } from "@/lib/validation";
 import { csrfGuard, getClientIp, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 import { rateLimit } from "@/lib/rate-limit";
-import { checkCoupon, redeemCoupon, CouponExhaustedError, type AppliedCoupon } from "@/lib/coupons";
+import { redeemCoupon, CouponExhaustedError } from "@/lib/coupons";
+import { priceDiscounts } from "@/lib/pricing";
 import { getStoreSettings, storefrontClosed } from "@/lib/settings";
 import { isValidVariant, imageFor, variantLabel } from "@/lib/catalog";
 
@@ -92,14 +93,20 @@ export async function POST(request: NextRequest) {
     // so applying a code never *adds* a fee the cart already promised away.
     const shippingCents = shippingCentsFor(paymentMethod, subtotalCents);
 
-    let coupon: AppliedCoupon | null = null;
-    if (parsed.data.couponCode) {
-      const check = await checkCoupon(parsed.data.couponCode, subtotalCents);
-      if (!check.ok) return jsonError(check.reason, 409);
-      coupon = check.coupon;
+    // Best automatic discount + optional code (whichever saves more when they
+    // don't combine). A code that's beaten by the automatic discount is simply
+    // dropped; an invalid code stops checkout so the shopper can fix it.
+    const quantity = lines.reduce((sum, l) => sum + l.quantity, 0);
+    const discounts = await priceDiscounts({ subtotalCents, quantity, couponCode: parsed.data.couponCode || null });
+    if (parsed.data.couponCode && !discounts.coupon && !discounts.couponBeaten) {
+      return jsonError(discounts.couponError ?? "That discount code is not valid.", 409);
     }
-    const discountCents = coupon?.discountCents ?? 0;
+    const coupon = discounts.coupon;
+    const discountCents = discounts.discountCents;
     const totalCents = subtotalCents - discountCents + shippingCents;
+
+    const attribution = parsed.data.attribution ?? {};
+    const note = customer.note?.trim() ?? "";
 
     const orderData = {
       paymentMethod,
@@ -109,6 +116,15 @@ export async function POST(request: NextRequest) {
       shippingCents,
       discountCents,
       couponCode: coupon?.code ?? null,
+      autoDiscountName: discounts.auto?.rule.name ?? null,
+      autoDiscountCents: discounts.auto?.cents ?? 0,
+      customerNote: note,
+      utmSource: attribution.source || null,
+      utmMedium: attribution.medium || null,
+      utmCampaign: attribution.campaign || null,
+      utmContent: attribution.content || null,
+      referrer: attribution.referrer || null,
+      landingPage: attribution.landing || null,
       currency: site.currency,
       shippingName: customer.name,
       addressLine1: customer.addressLine1,
@@ -127,6 +143,24 @@ export async function POST(request: NextRequest) {
           productId: l.product.id,
         })),
       },
+      events: {
+        create: {
+          kind: "CREATED",
+          message: `Order placed (${paymentMethod})${note ? ` with a note: "${note}"` : ""}`,
+          actor: "customer",
+        },
+      },
+    };
+
+    // The shopper finished: take their saved draft off the abandoned list.
+    const draftToken = parsed.data.draftToken;
+    const markDraftRecovered = (orderId: string) => {
+      if (!draftToken) return;
+      after(() =>
+        db.checkoutDraft
+          .updateMany({ where: { token: draftToken, recoveredAt: null }, data: { recoveredAt: new Date(), orderId } })
+          .catch((e) => console.error("draft recover mark failed:", e))
+      );
     };
 
     // COD and bank transfer: reserve stock now, no payment provider involved.
@@ -156,6 +190,7 @@ export async function POST(request: NextRequest) {
         });
         // Confirmation (COD) / transfer-details (BANK) email + owner alert.
         after(() => dispatchOrderEmails(order.id, "placed", { alertAdmin: true }));
+        markDraftRecovered(order.id);
         return NextResponse.json({ orderId: order.id, method: paymentMethod });
       } catch (error) {
         if (error instanceof OutOfStockError) {
@@ -203,6 +238,7 @@ export async function POST(request: NextRequest) {
       const order = await db.order.create({
         data: { ...orderData, status: "PENDING" },
       });
+      markDraftRecovered(order.id);
 
       if (!payfastConfigured()) {
         if (process.env.NODE_ENV === "production") {
@@ -240,6 +276,7 @@ export async function POST(request: NextRequest) {
     const order = await db.order.create({
       data: { ...orderData, status: "PENDING" },
     });
+    markDraftRecovered(order.id);
 
     const stripeKey = process.env.STRIPE_SECRET_KEY;
     if (!stripeKey && process.env.NODE_ENV === "production") {
@@ -283,21 +320,21 @@ export async function POST(request: NextRequest) {
 
     // Apply the discount as a one-off Stripe coupon so the charged amount
     // matches totalCents; our usedCount is incremented by the paid webhook.
-    const discounts: Stripe.Checkout.SessionCreateParams.Discount[] = [];
-    if (coupon && discountCents > 0) {
+    const stripeDiscounts: Stripe.Checkout.SessionCreateParams.Discount[] = [];
+    if (discountCents > 0) {
       const stripeCoupon = await stripe.coupons.create({
         amount_off: discountCents,
         currency: site.currency,
         duration: "once",
-        name: coupon.code,
+        name: [discounts.auto?.rule.name, coupon?.code].filter(Boolean).join(" + ").slice(0, 40) || "Discount",
       });
-      discounts.push({ coupon: stripeCoupon.id });
+      stripeDiscounts.push({ coupon: stripeCoupon.id });
     }
 
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       line_items: lineItems,
-      discounts: discounts.length > 0 ? discounts : undefined,
+      discounts: stripeDiscounts.length > 0 ? stripeDiscounts : undefined,
       customer_email: customer.email,
       metadata: { orderId: order.id },
       success_url: `${site.url}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,

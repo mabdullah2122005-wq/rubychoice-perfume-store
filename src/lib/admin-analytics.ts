@@ -3,6 +3,7 @@
 // placed; cancelled ones are tracked separately as the cancellation rate).
 import { db } from "./db";
 import { DAY, PKT_OFFSET, parseRange, pctChange } from "./admin-utils";
+import { channelOf } from "./attribution";
 
 export type SalesPoint = { label: string; tip: string; cents: number; orders: number };
 
@@ -110,6 +111,12 @@ export async function getAnalytics(rangeKey?: string | string[]) {
         discountCents: true,
         paymentMethod: true,
         couponCode: true,
+        autoDiscountName: true,
+        autoDiscountCents: true,
+        utmSource: true,
+        utmMedium: true,
+        utmCampaign: true,
+        referrer: true,
         city: true,
         province: true,
         createdAt: true,
@@ -158,12 +165,19 @@ export async function getAnalytics(rangeKey?: string | string[]) {
   const provinces = new Map<string, Row>();
   const payments = new Map<string, Row>();
   const coupons = new Map<string, Row>();
+  const autoDiscounts = new Map<string, Row>();
+  const channels = new Map<string, Row>();
+  const campaigns = new Map<string, Row>();
   for (const o of sales) {
+    const channel = channelOf(o);
+    add(channels, channel, channel, o.totalCents);
+    if (o.utmCampaign) add(campaigns, o.utmCampaign.toLowerCase(), o.utmCampaign, o.totalCents);
+    if (o.autoDiscountName && o.autoDiscountCents > 0) add(autoDiscounts, o.autoDiscountName, o.autoDiscountName, o.totalCents, 1, o.autoDiscountCents);
     const city = o.city.trim();
     if (city) add(cities, city.toLowerCase(), titleCase(city), o.totalCents);
     add(provinces, o.province?.trim() || "Not given", o.province?.trim() || "Not given", o.totalCents);
     add(payments, o.paymentMethod, o.paymentMethod, o.totalCents);
-    if (o.couponCode) add(coupons, o.couponCode, o.couponCode, o.totalCents, 1, o.discountCents);
+    if (o.couponCode) add(coupons, o.couponCode, o.couponCode, o.totalCents, 1, o.discountCents - o.autoDiscountCents);
     for (const i of o.items) {
       const cents = i.priceCents * i.quantity;
       add(products, i.productId ?? i.name, i.product?.name ?? i.name, cents, i.quantity);
@@ -195,6 +209,9 @@ export async function getAnalytics(rangeKey?: string | string[]) {
     provinces: rank(provinces),
     payments: rank(payments),
     coupons: rank(coupons),
+    autoDiscounts: rank(autoDiscounts),
+    channels: rank(channels, 10),
+    campaigns: rank(campaigns, 10),
     statuses: [...statuses].map(([status, count]) => ({ status, count })).sort((a, b) => b.count - a.count),
     totalOrders: current.length,
   };

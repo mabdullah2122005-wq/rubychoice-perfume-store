@@ -2,9 +2,10 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { site } from "@/lib/site";
 import { formatPrice, formatOrderNumber } from "@/lib/format";
-import { NEEDS_ACTION, waLink, orderConfirmMessage } from "@/lib/admin-utils";
+import { NEEDS_ACTION, waLink, orderConfirmMessage, tagsOf } from "@/lib/admin-utils";
 import { ordersFilter, pageParam, type SearchParams } from "@/lib/admin-data";
 import { PageHeader, Panel, Table, StatusBadge, SearchForm, Pagination, Empty, Pill } from "@/components/admin/ui";
+import { requireArea } from "@/lib/staff";
 
 export const metadata = { title: "Orders" };
 
@@ -23,11 +24,26 @@ const tabs = [
 ];
 
 const dateTime = (d: Date) =>
-  d.toLocaleString("en-PK", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  d.toLocaleString("en-PK", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Karachi" });
+
+function OrderFlags({ tags, note }: { tags: string[]; note: boolean }) {
+  if (!tags.length && !note) return null;
+  return (
+    <span className="mt-1 flex flex-wrap gap-1">
+      {note && <Pill tone="warn">Note</Pill>}
+      {tags.map((t) => (
+        <span key={t} className="rounded-full bg-cream px-2 py-0.5 text-[10.5px] text-ink-soft">
+          {t}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 export default async function AdminOrdersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  await requireArea("orders");
   const params = await searchParams;
-  const { q, status, pay, where } = ordersFilter(params);
+  const { q, tag, status, pay, where } = ordersFilter(params);
   const page = pageParam(params);
 
   const [orders, total, counts] = await Promise.all([
@@ -51,13 +67,13 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
 
   const qs = (over: Record<string, string | undefined>) => {
     const s = new URLSearchParams();
-    const merged = { status, q, pay, ...over };
-    for (const [k, v] of Object.entries(merged)) if (v && !(k === "status" && v === "action" && !merged.q)) s.set(k, v);
+    const merged = { status, q, pay, tag, ...over };
+    for (const [k, v] of Object.entries(merged)) if (v && !(k === "status" && v === "action" && !merged.q && !merged.tag)) s.set(k, v);
     const str = s.toString();
     return `/admin/orders${str ? `?${str}` : ""}`;
   };
   const exportHref = `/api/admin/export/orders?${new URLSearchParams(
-    Object.entries({ status, q, pay }).filter((e): e is [string, string] => Boolean(e[1]))
+    Object.entries({ status, q, pay, tag }).filter((e): e is [string, string] => Boolean(e[1]))
   )}`;
 
   return (
@@ -98,7 +114,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
             action="/admin/orders"
             q={q}
             placeholder="Order #, name, email, phone or city"
-            hidden={{ status: q || status !== "action" ? status : undefined, pay }}
+            hidden={{ status: q || tag || status !== "action" ? status : undefined, pay, tag }}
           />
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <span className="text-ink-soft">Payment:</span>
@@ -113,11 +129,16 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
                 {m ?? "Any"}
               </Link>
             ))}
+            {tag && (
+              <Link href={qs({ tag: undefined, page: undefined })} className="ml-2 rounded-full border border-ink bg-ink px-2.5 py-1 text-cream" title="Remove tag filter">
+                Tag: {tag} ×
+              </Link>
+            )}
           </div>
         </div>
 
         {orders.length === 0 ? (
-          <Empty>{q ? `No orders match “${q}”.` : "No orders in this view."}</Empty>
+          <Empty>{q ? `No orders match “${q}”.` : tag ? `No orders tagged “${tag}” in this view.` : "No orders in this view."}</Empty>
         ) : (
           <>
           {/* Phones: one tappable card per order */}
@@ -138,6 +159,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
                   <p className="mt-0.5 text-xs text-ink-soft">
                     {dateTime(o.createdAt)} · {o.paymentMethod}
                   </p>
+                  <OrderFlags tags={tagsOf(o.tags)} note={Boolean(o.customerNote)} />
                 </Link>
               </li>
             ))}
@@ -158,6 +180,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
                   <td className="max-w-[220px]">
                     <p className="truncate">{o.shippingName}</p>
                     <p className="truncate text-xs text-ink-soft">{o.city}{o.phone ? ` · ${o.phone}` : ""}</p>
+                    <OrderFlags tags={tagsOf(o.tags)} note={Boolean(o.customerNote)} />
                   </td>
                   <td>
                     <Pill tone={o.paymentMethod === "COD" ? "neutral" : "good"}>{o.paymentMethod}</Pill>

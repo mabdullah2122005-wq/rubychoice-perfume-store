@@ -1,13 +1,23 @@
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
-import { getAdminUser } from "@/lib/auth";
+import { can, getBackOfficeUser, type Area } from "@/lib/staff";
 import { jsonError } from "@/lib/http";
 import { formatOrderNumber } from "@/lib/format";
-import { PKT_OFFSET, csvResponse, rupees, toCsv, waNumber } from "@/lib/admin-utils";
+import { PKT_OFFSET, csvResponse, rupees, tagsOf, toCsv, waNumber } from "@/lib/admin-utils";
+import { channelOf } from "@/lib/attribution";
 import { filterCustomers, getCustomers, ordersFilter, unitsSoldSince, waitingByProduct, type SearchParams } from "@/lib/admin-data";
 
 // Back-office CSV downloads (open in Excel / Google Sheets, or upload as an
-// ad audience). Read-only GETs, admin only.
+// ad audience). Read-only GETs for the owner and staff with the matching area.
+
+// Which back-office areas may download each file.
+const EXPORT_AREAS: Record<string, Area[]> = {
+  orders: ["orders"],
+  customers: ["customers", "marketing"],
+  audience: ["customers", "marketing"],
+  subscribers: ["customers", "marketing"],
+  inventory: ["products"],
+};
 
 const pkTime = (d: Date | null) => (d ? new Date(d.getTime() + PKT_OFFSET).toISOString().slice(0, 16).replace("T", " ") : "");
 const stamp = () => pkTime(new Date()).slice(0, 10);
@@ -18,10 +28,11 @@ function splitName(full: string) {
 }
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ kind: string }> }) {
-  const admin = await getAdminUser();
-  if (!admin) return jsonError("Admin access required.", 403);
-
   const { kind } = await params;
+  const user = await getBackOfficeUser();
+  const areas = Object.hasOwn(EXPORT_AREAS, kind) ? EXPORT_AREAS[kind] : [];
+  const allowed = areas.some((a) => can(user, a));
+  if (!allowed) return jsonError("You don't have access to this.", 403);
   const search: SearchParams = Object.fromEntries(request.nextUrl.searchParams);
 
   if (kind === "orders") {
@@ -52,12 +63,17 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         o.paymentMethod === "COD" && o.status !== "CANCELLED" ? rupees(o.totalCents) : 0,
         o.courierName ?? "",
         o.trackingNumber ?? "",
+        o.autoDiscountName ?? "",
+        o.customerNote,
+        tagsOf(o.tags).join(", "),
+        channelOf(o),
+        o.utmCampaign ?? "",
       ];
     });
     return csvResponse(
       `orders-${stamp()}.csv`,
       toCsv(
-        ["Order", "Date (PKT)", "Status", "Payment", "Name", "Email", "Phone", "Address", "Address 2", "City", "Province", "Postal code", "Items", "Units", "Subtotal (Rs)", "Discount (Rs)", "Coupon", "Shipping (Rs)", "Total (Rs)", "COD amount (Rs)", "Courier", "Tracking"],
+        ["Order", "Date (PKT)", "Status", "Payment", "Name", "Email", "Phone", "Address", "Address 2", "City", "Province", "Postal code", "Items", "Units", "Subtotal (Rs)", "Discount (Rs)", "Coupon", "Shipping (Rs)", "Total (Rs)", "COD amount (Rs)", "Courier", "Tracking", "Automatic discount", "Customer note", "Tags", "Channel", "Campaign"],
         rows
       )
     );

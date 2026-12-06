@@ -4,11 +4,13 @@ import { db } from "@/lib/db";
 import { site } from "@/lib/site";
 import { formatPrice, formatDate, formatOrderNumber } from "@/lib/format";
 import PrintButton from "@/components/admin/PrintButton";
+import { requireArea } from "@/lib/staff";
 
 export const metadata = { title: "Invoice" };
 
 // Packing slip / invoice to print and put in the parcel (A4 or A5).
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
+  await requireArea("orders");
   const { id } = await params;
   const order = await db.order.findUnique({ where: { id }, include: { items: true } });
   if (!order) notFound();
@@ -98,7 +100,10 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           </div>
           {order.discountCents > 0 && (
             <div className="flex justify-between">
-              <dt className="text-ink-soft">Discount{order.couponCode ? ` (${order.couponCode})` : ""}</dt>
+              <dt className="text-ink-soft">
+                Discount
+                {order.autoDiscountName || order.couponCode ? ` (${[order.autoDiscountName, order.couponCode].filter(Boolean).join(" + ")})` : ""}
+              </dt>
               <dd className="tabular-nums">−{formatPrice(order.discountCents)}</dd>
             </div>
           )}

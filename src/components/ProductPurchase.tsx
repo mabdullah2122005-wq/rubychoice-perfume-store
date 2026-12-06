@@ -7,6 +7,7 @@ import { formatPrice } from "@/lib/format";
 import { discountPercent, ONE_SIZE, variantLabel, type ColorOption } from "@/lib/catalog";
 import { site } from "@/lib/site";
 import { useCart } from "./CartProvider";
+import { trackShopEvent } from "@/lib/track";
 import FavouriteButton from "./FavouriteButton";
 import BackInStockForm from "./BackInStockForm";
 import SizeGuideDialog from "./SizeGuideDialog";
@@ -57,6 +58,15 @@ export default function ProductPurchase({
   const image = color?.image || product.image;
   const soldOut = product.stock <= 0;
   const discount = discountPercent(product.priceCents, product.compareAtCents);
+
+  // Product view for the ad pixels (no-op when none are set up).
+  useEffect(() => {
+    const t = setTimeout(
+      () => trackShopEvent("ViewContent", { items: [{ id: product.id, name: product.name, priceCents: product.priceCents, quantity: 1 }], valueCents: product.priceCents }),
+      1200
+    );
+    return () => clearTimeout(t);
+  }, [product.id, product.name, product.priceCents]);
 
   // Sticky mobile "Add to bag" bar once the main button scrolls away.
   useEffect(() => {

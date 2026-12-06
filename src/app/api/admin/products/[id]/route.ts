@@ -2,7 +2,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { revalidateTag } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { getAdminUser } from "@/lib/auth";
+import { staffFor } from "@/lib/staff";
 import { productSchema } from "@/lib/validation";
 import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 import { dispatchBackInStock } from "@/lib/email";
@@ -14,8 +14,8 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
     const csrf = csrfGuard(request);
     if (csrf) return csrf;
 
-    const admin = await getAdminUser();
-    if (!admin) return jsonError("Admin access required.", 403);
+    const admin = await staffFor("products");
+    if (!admin) return jsonError("You don't have access to this.", 403);
 
     const { id } = await params;
     const body = await readJson(request);
@@ -64,8 +64,8 @@ export async function DELETE(request: NextRequest, { params }: Ctx) {
     const csrf = csrfGuard(request);
     if (csrf) return csrf;
 
-    const admin = await getAdminUser();
-    if (!admin) return jsonError("Admin access required.", 403);
+    const admin = await staffFor("products");
+    if (!admin) return jsonError("You don't have access to this.", 403);
 
     const { id } = await params;
     const target = await db.product.findUnique({ where: { id }, select: { id: true } });

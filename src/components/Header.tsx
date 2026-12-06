@@ -146,7 +146,7 @@ export default function Header({
           </Link>
 
           <div className="flex items-center justify-end gap-1 sm:gap-3">
-            {user?.role === "ADMIN" && (
+            {(user?.role === "ADMIN" || user?.role === "STAFF") && (
               <Link
                 href="/admin"
                 className="hidden border border-ink/30 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] text-ink transition hover:bg-ink hover:text-cream sm:block"
@@ -318,7 +318,7 @@ export default function Header({
               >
                 {user ? "My account" : "Sign in"}
               </Link>
-              {user?.role === "ADMIN" && (
+              {(user?.role === "ADMIN" || user?.role === "STAFF") && (
                 <Link href="/admin" onClick={() => setOpen(false)} className="btn-dark flex-1 !py-3">
                   Admin
                 </Link>

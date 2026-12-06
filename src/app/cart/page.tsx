@@ -4,12 +4,15 @@ import Link from "next/link";
 import Image from "next/image";
 import { useCart, cartLineId } from "@/components/CartProvider";
 import FreeShippingBar from "@/components/FreeShippingBar";
+import { OfferHint, SavingsLine, useCartSavings } from "@/components/CartSavings";
 import { formatPrice } from "@/lib/format";
 import { site } from "@/lib/site";
 import { variantLabel } from "@/lib/catalog";
 
 export default function CartPage() {
-  const { items, subtotalCents, setQuantity, removeItem } = useCart();
+  const { items, count, subtotalCents, setQuantity, removeItem } = useCart();
+  const { best, hint } = useCartSavings(subtotalCents, count);
+  const savingCents = best?.cents ?? 0;
 
   const shippingCents =
     subtotalCents >= site.freeShippingThresholdCents || subtotalCents === 0
@@ -116,6 +119,7 @@ export default function CartPage() {
           <span className="text-ink-soft">Subtotal</span>
           <span>{formatPrice(subtotalCents)}</span>
         </div>
+        <SavingsLine best={best} />
         <div className="flex justify-between">
           <span className="text-ink-soft">Delivery (Cash on Delivery)</span>
           <span>{shippingCents === 0 ? "Free" : formatPrice(shippingCents)}</span>
@@ -129,8 +133,9 @@ export default function CartPage() {
         )}
         <div className="flex justify-between border-t border-parchment pt-2 text-base font-medium">
           <span>Total</span>
-          <span>{formatPrice(subtotalCents + shippingCents)}</span>
+          <span>{formatPrice(subtotalCents - savingCents + shippingCents)}</span>
         </div>
+        <OfferHint hint={hint} />
         <p className="text-xs text-ink-soft">
           Prices are confirmed against the catalog at checkout — discount codes
           are applied there too.
@@ -145,7 +150,7 @@ export default function CartPage() {
         <div className="flex items-center gap-3">
           <div className="shrink-0">
             <p className="text-[11px] text-ink-soft">Total</p>
-            <p className="font-serif text-lg leading-none">{formatPrice(subtotalCents + shippingCents)}</p>
+            <p className="font-serif text-lg leading-none">{formatPrice(subtotalCents - savingCents + shippingCents)}</p>
           </div>
           <Link href="/checkout" className="btn-primary flex-1 text-center">
             Checkout

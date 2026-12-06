@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { formatPrice, formatOrderNumber, estimatedDelivery } from "@/lib/format";
 import { site } from "@/lib/site";
 import ClearCartOnSuccess from "@/components/ClearCartOnSuccess";
+import PurchaseTracker from "@/components/PurchaseTracker";
 
 function mask(email: string): string {
   const [local, domain] = email.split("@");
@@ -49,6 +50,13 @@ export default async function SuccessPage({
 
       {order ? (
         <>
+          {order.status !== "CANCELLED" && (
+            <PurchaseTracker
+              orderId={order.id}
+              valueCents={order.totalCents}
+              items={order.items.map((i) => ({ id: i.productId ?? i.id, name: i.name, priceCents: i.priceCents, quantity: i.quantity }))}
+            />
+          )}
           <p className="mt-4 text-ink-soft">
             A confirmation email is on its way to {mask(order.email)} — we&apos;ll
             email you again when it ships.
@@ -140,10 +148,16 @@ export default async function SuccessPage({
                 <span>{formatPrice(order.shippingCents)}</span>
               </li>
             )}
-            {order.discountCents > 0 && (
+            {order.autoDiscountCents > 0 && (
               <li className="flex justify-between py-3 text-sm text-ink-soft">
-                <span>Discount ({order.couponCode})</span>
-                <span>−{formatPrice(order.discountCents)}</span>
+                <span>{order.autoDiscountName ?? "Discount"}</span>
+                <span>−{formatPrice(order.autoDiscountCents)}</span>
+              </li>
+            )}
+            {order.discountCents - order.autoDiscountCents > 0 && (
+              <li className="flex justify-between py-3 text-sm text-ink-soft">
+                <span>Discount{order.couponCode ? ` (${order.couponCode})` : ""}</span>
+                <span>−{formatPrice(order.discountCents - order.autoDiscountCents)}</span>
               </li>
             )}
             <li className="flex justify-between py-3 text-sm font-medium">

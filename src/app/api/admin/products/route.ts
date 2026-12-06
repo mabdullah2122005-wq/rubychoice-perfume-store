@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { getAdminUser } from "@/lib/auth";
+import { staffFor } from "@/lib/staff";
 import { productSchema } from "@/lib/validation";
 import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 
 export async function GET() {
-  const admin = await getAdminUser();
-  if (!admin) return jsonError("Admin access required.", 403);
+  const admin = await staffFor("products");
+  if (!admin) return jsonError("You don't have access to this.", 403);
   const products = await db.product.findMany({ orderBy: { createdAt: "desc" } });
   return NextResponse.json({ products });
 }
@@ -18,8 +18,8 @@ export async function POST(request: NextRequest) {
     const csrf = csrfGuard(request);
     if (csrf) return csrf;
 
-    const admin = await getAdminUser();
-    if (!admin) return jsonError("Admin access required.", 403);
+    const admin = await staffFor("products");
+    if (!admin) return jsonError("You don't have access to this.", 403);
 
     const body = await readJson(request);
     const parsed = productSchema.safeParse(body);

@@ -68,6 +68,8 @@ export type SessionUser = {
   email: string;
   name: string;
   role: string;
+  /** STAFF back-office areas (see src/lib/staff.ts); unused for other roles. */
+  permissions: unknown;
   createdAt: Date;
 };
 
@@ -80,11 +82,13 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   if (!userId) return null;
   return db.user.findUnique({
     where: { id: userId },
-    select: { id: true, email: true, name: true, role: true, createdAt: true },
+    select: { id: true, email: true, name: true, role: true, permissions: true, createdAt: true },
   });
 });
 
-/** Authorization is always checked against the DB, never a JWT claim alone. */
+/** Authorization is always checked against the DB, never a JWT claim alone.
+ *  The OWNER only — staff access goes through staffFor()/requireArea() in
+ *  src/lib/staff.ts. */
 export const getAdminUser = cache(async (): Promise<SessionUser | null> => {
   const user = await getCurrentUser();
   return user?.role === "ADMIN" ? user : null;

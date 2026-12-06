@@ -2,20 +2,29 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { formatPrice, formatOrderNumber } from "@/lib/format";
-import { waLink, orderConfirmMessage } from "@/lib/admin-utils";
+import { waLink, orderConfirmMessage, tagsOf } from "@/lib/admin-utils";
+import { channelOf } from "@/lib/attribution";
 import OrderManager from "@/components/admin/OrderManager";
+import OrderTimeline, { type TimelineEvent } from "@/components/admin/OrderTimeline";
+import OrderTags from "@/components/admin/OrderTags";
 import { PageHeader, Panel, StatusBadge, Pill } from "@/components/admin/ui";
+import { can, requireArea } from "@/lib/staff";
 
 export const metadata = { title: "Order" };
 
 const dateTime = (d: Date) =>
-  d.toLocaleString("en-PK", { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
+  d.toLocaleString("en-PK", { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Karachi" });
 
 export default async function AdminOrderPage({ params }: { params: Promise<{ id: string }> }) {
+  const staff = await requireArea("orders");
   const { id } = await params;
   const order = await db.order.findUnique({
     where: { id },
-    include: { items: { include: { product: { select: { id: true, slug: true } } } }, user: { select: { id: true } } },
+    include: {
+      items: { include: { product: { select: { id: true, slug: true } } } },
+      user: { select: { id: true } },
+      events: { orderBy: { createdAt: "desc" }, take: 100 },
+    },
   });
   if (!order) notFound();
 
@@ -31,7 +40,14 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const units = order.items.reduce((s, i) => s + i.quantity, 0);
   const confirm = waLink(order.phone, orderConfirmMessage(order));
   const chat = waLink(order.phone);
-  const customerHref = `/admin/customers/${encodeURIComponent(order.email.toLowerCase())}`;
+  const customerHref = can(staff, "customers") ? `/admin/customers/${encodeURIComponent(order.email.toLowerCase())}` : null;
+  const couponCents = order.discountCents - order.autoDiscountCents;
+  const channel = channelOf(order);
+  // Orders from before the timeline existed have no CREATED event: show one.
+  const events: TimelineEvent[] = order.events.map((e) => ({ id: e.id, kind: e.kind, message: e.message, actor: e.actor, at: dateTime(e.createdAt) }));
+  if (!order.events.some((e) => e.kind === "CREATED")) {
+    events.push({ id: "placed", kind: "CREATED", message: `Order placed (${order.paymentMethod})`, actor: "customer", at: dateTime(order.createdAt) });
+  }
   const address = [order.addressLine1, order.addressLine2, `${order.city}${order.province ? `, ${order.province}` : ""} ${order.postalCode}`, order.country]
     .filter(Boolean)
     .join("\n");
@@ -61,6 +77,13 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
           </>
         }
       />
+
+      {order.customerNote && (
+        <div className="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-amber-900">Note from the customer</p>
+          <p className="mt-1 whitespace-pre-line">{order.customerNote}</p>
+        </div>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="min-w-0 space-y-5 lg:col-span-2">
@@ -93,10 +116,16 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                 <dt className="text-ink-soft">Subtotal</dt>
                 <dd className="tabular-nums">{formatPrice(subtotal)}</dd>
               </div>
-              {order.discountCents > 0 && (
+              {order.autoDiscountCents > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-ink-soft">Automatic discount ({order.autoDiscountName})</dt>
+                  <dd className="tabular-nums">−{formatPrice(order.autoDiscountCents)}</dd>
+                </div>
+              )}
+              {couponCents > 0 && (
                 <div className="flex justify-between">
                   <dt className="text-ink-soft">Discount{order.couponCode ? ` (${order.couponCode})` : ""}</dt>
-                  <dd className="tabular-nums">−{formatPrice(order.discountCents)}</dd>
+                  <dd className="tabular-nums">−{formatPrice(couponCents)}</dd>
                 </div>
               )}
               <div className="flex justify-between">
@@ -137,10 +166,14 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
               />
             </div>
           </Panel>
+
+          <Panel title="Timeline">
+            <OrderTimeline orderId={order.id} events={events} />
+          </Panel>
         </div>
 
         <div className="space-y-5">
-          <Panel title="Customer" action={<Link href={customerHref} className="text-xs text-gold-dark hover:underline">Profile →</Link>}>
+          <Panel title="Customer" action={customerHref ? <Link href={customerHref} className="text-xs text-gold-dark hover:underline">Profile →</Link> : undefined}>
             <p className="font-medium">{order.shippingName}</p>
             <p className="mt-1 break-all text-sm">
               <a href={`mailto:${order.email}`} className="hover:underline">{order.email}</a>
@@ -162,6 +195,41 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
 
           <Panel title="Shipping address">
             <p className="whitespace-pre-line text-sm leading-relaxed">{order.shippingName}{"\n"}{address}</p>
+          </Panel>
+
+          <Panel title="Tags">
+            <OrderTags orderId={order.id} initial={tagsOf(order.tags)} />
+          </Panel>
+
+          <Panel title="Came from">
+            <p className="text-sm font-medium">{channel}</p>
+            <dl className="mt-2 space-y-1 text-xs text-ink-soft">
+              {order.utmCampaign && (
+                <div className="flex gap-2">
+                  <dt className="w-20 shrink-0">Campaign</dt>
+                  <dd className="min-w-0 break-words text-ink">{order.utmCampaign}</dd>
+                </div>
+              )}
+              {order.utmContent && (
+                <div className="flex gap-2">
+                  <dt className="w-20 shrink-0">Ad / post</dt>
+                  <dd className="min-w-0 break-words text-ink">{order.utmContent}</dd>
+                </div>
+              )}
+              {order.referrer && (
+                <div className="flex gap-2">
+                  <dt className="w-20 shrink-0">Referrer</dt>
+                  <dd className="min-w-0 break-all text-ink">{order.referrer}</dd>
+                </div>
+              )}
+              {order.landingPage && (
+                <div className="flex gap-2">
+                  <dt className="w-20 shrink-0">First page</dt>
+                  <dd className="min-w-0 break-all text-ink">{order.landingPage}</dd>
+                </div>
+              )}
+              {channel === "Direct" && !order.landingPage && <p>No campaign link or referrer (typed the address, a saved link, or an older order).</p>}
+            </dl>
           </Panel>
 
           {history.length > 1 && (

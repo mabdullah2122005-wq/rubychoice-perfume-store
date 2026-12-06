@@ -8,6 +8,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { trackShopEvent } from "@/lib/track";
 
 export type CartItem = {
   id: string;
@@ -34,6 +35,8 @@ type CartContextValue = {
   setQuantity: (lineId: string, quantity: number) => void;
   removeItem: (lineId: string) => void;
   clear: () => void;
+  /** Swap the whole cart (restoring a saved cart from a reminder link). */
+  replaceItems: (items: CartItem[]) => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -108,6 +111,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       });
       // Adding to cart slides the drawer open so the shopper sees it landed.
       setIsOpen(true);
+      trackShopEvent("AddToCart", {
+        items: [{ id: item.id, name: item.name, priceCents: item.priceCents, quantity }],
+        valueCents: item.priceCents * quantity,
+      });
     },
     []
   );
@@ -128,6 +135,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const clear = useCallback(() => setItems([]), []);
 
+  const replaceItems = useCallback((next: CartItem[]) => {
+    const clean = next.slice(0, 20).map((i) => ({ ...i, quantity: Math.max(1, Math.min(MAX_QTY, i.quantity)) }));
+    // Written straight away too: on a fresh page load this can run before the
+    // provider's own first load from storage, which would otherwise win.
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+    } catch {}
+    setItems(clean);
+  }, []);
+
   const value = useMemo<CartContextValue>(() => {
     const count = items.reduce((sum, i) => sum + i.quantity, 0);
     const subtotalCents = items.reduce(
@@ -145,8 +162,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setQuantity,
       removeItem,
       clear,
+      replaceItems,
     };
-  }, [items, isOpen, openCart, closeCart, addItem, setQuantity, removeItem, clear]);
+  }, [items, isOpen, openCart, closeCart, addItem, setQuantity, removeItem, clear, replaceItems]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

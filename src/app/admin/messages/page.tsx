@@ -3,6 +3,7 @@ import { site } from "@/lib/site";
 import { pageParam, param, type SearchParams } from "@/lib/admin-data";
 import { PageHeader, Panel, Empty, Pagination, SearchForm, Pill } from "@/components/admin/ui";
 import DeleteButton from "@/components/admin/DeleteButton";
+import { requireArea } from "@/lib/staff";
 
 export const metadata = { title: "Inbox" };
 
@@ -12,6 +13,7 @@ const when = (d: Date) =>
   d.toLocaleString("en-PK", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Karachi" });
 
 export default async function AdminMessagesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  await requireArea("inbox");
   const params = await searchParams;
   const q = param(params, "q");
   const page = pageParam(params);

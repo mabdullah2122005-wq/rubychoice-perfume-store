@@ -7,10 +7,15 @@ export default function CouponActions({
   couponId,
   code,
   active,
+  baseUrl = "/api/admin/coupons",
+  deleteText,
 }: {
   couponId: string;
   code: string;
   active: boolean;
+  /** Also used for automatic discounts: /api/admin/auto-discounts */
+  baseUrl?: string;
+  deleteText?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -18,7 +23,7 @@ export default function CouponActions({
   async function toggle() {
     setBusy(true);
     try {
-      const res = await fetch(`/api/admin/coupons/${couponId}`, {
+      const res = await fetch(`${baseUrl}/${couponId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ active: !active }),
@@ -30,10 +35,10 @@ export default function CouponActions({
   }
 
   async function remove() {
-    if (!window.confirm(`Delete the code ${code}? Existing orders keep their discount.`)) return;
+    if (!window.confirm(deleteText ?? `Delete the code ${code}? Existing orders keep their discount.`)) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/admin/coupons/${couponId}`, { method: "DELETE" });
+      const res = await fetch(`${baseUrl}/${couponId}`, { method: "DELETE" });
       if (res.ok) router.refresh();
     } finally {
       setBusy(false);

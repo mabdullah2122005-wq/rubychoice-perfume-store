@@ -57,7 +57,7 @@ export function toCsv(header: string[], rows: unknown[][]): string {
 
 export function csvResponse(filename: string, csv: string): Response {
   // BOM so Excel opens UTF-8 (Urdu names, "Rs") correctly.
-  return new Response(`﻿${csv}`, {
+  return new Response(`${csv}`, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="${filename}"`,
@@ -118,3 +118,6 @@ export const NEEDS_ACTION = ["PENDING", "CONFIRMED", "PAID"];
 
 /** Statuses that count as sales (everything except cancelled). */
 export const notCancelled = { status: { not: "CANCELLED" } };
+
+/** Order.tags (JSON) as a clean string list. */
+export const tagsOf = (json: unknown): string[] => (Array.isArray(json) ? json.filter((t): t is string => typeof t === "string") : []);

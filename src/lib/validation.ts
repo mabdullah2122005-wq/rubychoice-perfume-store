@@ -90,9 +90,28 @@ const couponCode = z
   .toUpperCase()
   .regex(/^[A-Z0-9_-]{3,40}$/, "Enter a valid discount code.");
 
+const attrText = (max: number) => z.string().trim().max(max).optional();
+
+// Where the shopper came from (captured client-side from UTM tags/referrer).
+export const attributionSchema = z
+  .object({
+    source: attrText(100),
+    medium: attrText(100),
+    campaign: attrText(150),
+    content: attrText(150),
+    referrer: attrText(200),
+    landing: attrText(300),
+  })
+  .optional();
+
+// Random client-generated id that links a checkout draft to its order.
+const draftToken = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/);
+
 export const checkoutSchema = z.object({
   items: cartItems,
   couponCode: couponCode.optional().or(z.literal("")),
+  attribution: attributionSchema,
+  draftToken: draftToken.optional(),
   paymentMethod: z.enum(site.paymentMethods),
   customer: z.object({
     email,
@@ -104,7 +123,85 @@ export const checkoutSchema = z.object({
     province: z.string().trim().max(60).optional().or(z.literal("")),
     postalCode: z.string().trim().min(2).max(20),
     country: z.string().trim().min(2).max(60),
+    // Optional delivery instructions ("call before coming", landmark…).
+    note: z.string().trim().max(300).optional().or(z.literal("")),
   }),
+});
+
+// Checkout draft autosave (abandoned-checkout recovery). Everything but the
+// token and cart is optional: it's saved as the shopper types.
+export const checkoutDraftSchema = z.object({
+  token: draftToken,
+  email: z.string().trim().toLowerCase().max(254).optional().or(z.literal("")),
+  phone: z.string().trim().max(17).optional().or(z.literal("")),
+  name: z.string().trim().max(80).optional().or(z.literal("")),
+  city: z.string().trim().max(80).optional().or(z.literal("")),
+  items: cartItems,
+});
+
+// Back-office: an abandoned-checkout reminder was sent (WhatsApp is opened
+// by the admin's own phone; email is sent by the server).
+export const draftReminderSchema = z.object({ channel: z.enum(["whatsapp", "email"]) });
+
+// Back-office: automatic discount ("Buy 2, save 10%").
+export const autoDiscountSchema = z
+  .object({
+    name: z.string().trim().min(3, "Give it a short name shoppers will see.").max(60),
+    kind: z.enum(["PERCENT", "FIXED"]),
+    value: z.number().int().min(1).max(10_000_000),
+    minQuantity: z.number().int().min(0).max(50),
+    minSubtotalCents: z.number().int().min(0).max(100_000_000),
+    combinesWithCoupons: z.boolean(),
+    active: z.boolean(),
+    startsAt: z.coerce.date().nullable().optional(),
+    endsAt: z.coerce.date().nullable().optional(),
+  })
+  .superRefine((d, ctx) => {
+    if (d.kind === "PERCENT" && d.value > 90) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["value"], message: "Percentage discounts are capped at 90%." });
+    }
+    if (d.minQuantity === 0 && d.minSubtotalCents === 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["minQuantity"], message: "Set a minimum number of items or a minimum order amount." });
+    }
+    if (d.startsAt && d.endsAt && d.endsAt <= d.startsAt) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["endsAt"], message: "The end date must be after the start date." });
+    }
+  });
+
+export const autoDiscountUpdateSchema = z.object({ active: z.boolean() });
+
+// Back-office: order tags and timeline comments.
+export const orderTagsSchema = z.object({
+  tags: z
+    .array(z.string().trim().toLowerCase().min(1).max(30).regex(/^[\p{L}\p{N} _-]+$/u, "Tags: letters, numbers, spaces, - and _."))
+    .max(12),
+});
+
+export const orderCommentSchema = z.object({
+  message: z.string().trim().min(1, "Write a comment.").max(1000),
+});
+
+// Back-office: staff accounts (owner only).
+export const STAFF_AREA_KEYS = ["orders", "products", "customers", "analytics", "marketing", "discounts", "reviews", "inbox"] as const;
+
+export const staffCreateSchema = z.object({
+  name: z.string().trim().min(2, "Name is too short.").max(60),
+  email,
+  // Required for a new account; ignored when promoting an existing customer.
+  password: password.optional().or(z.literal("")),
+  areas: z.array(z.enum(STAFF_AREA_KEYS)).min(1, "Pick at least one area.").max(STAFF_AREA_KEYS.length),
+});
+
+export const staffUpdateSchema = z.object({
+  areas: z.array(z.enum(STAFF_AREA_KEYS)).min(1, "Pick at least one area.").max(STAFF_AREA_KEYS.length),
+});
+
+// Back-office: tracking pixels. Strict formats — these IDs are written into
+// inline scripts, so nothing but the expected characters is allowed.
+export const pixelSettingsSchema = z.object({
+  metaPixelId: z.string().trim().regex(/^(\d{8,20})?$/, "Meta Pixel ID is 8–20 digits."),
+  ga4Id: z.string().trim().toUpperCase().regex(/^(G-[A-Z0-9]{4,15})?$/, "Google Analytics ID looks like G-XXXXXXXXXX."),
+  tiktokPixelId: z.string().trim().toUpperCase().regex(/^([A-Z0-9]{10,30})?$/, "TikTok Pixel ID is 10–30 letters and numbers."),
 });
 
 export const productSchema = z.object({

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getAdminUser } from "@/lib/auth";
+import { staffFor } from "@/lib/staff";
 import { campaignSchema } from "@/lib/validation";
 import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 import { emailConfigured, sendCampaign } from "@/lib/newsletter";
@@ -13,8 +13,8 @@ export async function POST(request: NextRequest) {
     const csrf = csrfGuard(request);
     if (csrf) return csrf;
 
-    const admin = await getAdminUser();
-    if (!admin) return jsonError("Admin access required.", 403);
+    const admin = await staffFor("marketing");
+    if (!admin) return jsonError("You don't have access to this.", 403);
 
     if (!emailConfigured()) {
       return jsonError("Email sending isn't set up yet: add RESEND_API_KEY in Vercel, then redeploy.", 503);
@@ -33,6 +33,24 @@ export async function POST(request: NextRequest) {
       { ...campaign, subject: test ? `[Test] ${campaign.subject}` : campaign.subject },
       recipients
     );
+    // Keep a history of real sends (tests aren't recorded).
+    if (!test) {
+      await db.emailCampaign
+        .create({
+          data: {
+            subject: campaign.subject,
+            heading: campaign.heading,
+            body: campaign.body,
+            ctaLabel: campaign.ctaLabel ?? "",
+            ctaUrl: campaign.ctaUrl ?? "",
+            recipients: recipients.length,
+            sent: result.sent,
+            failed: result.failed,
+            sentBy: admin.email,
+          },
+        })
+        .catch((e) => console.error("campaign history save failed:", e));
+    }
     return NextResponse.json({ ...result, test });
   } catch (error) {
     console.error("campaign send failed:", error);

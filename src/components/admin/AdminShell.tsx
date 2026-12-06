@@ -17,30 +17,49 @@ const ICONS: Record<string, string> = {
   discounts: "M9 15 15 9M9.5 9.5h.01M14.5 14.5h.01M12 2l2.4 2.4H18a1.6 1.6 0 0 1 1.6 1.6v3.6L22 12l-2.4 2.4V18a1.6 1.6 0 0 1-1.6 1.6h-3.6L12 22l-2.4-2.4H6A1.6 1.6 0 0 1 4.4 18v-3.6L2 12l2.4-2.4V6A1.6 1.6 0 0 1 6 4.4h3.6z",
   reviews: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z",
   inbox: "M22 12h-6l-2 3h-4l-2-3H2M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z",
+  cart: "M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2M9.5 20.5h.01M17 20.5h.01",
+  staff: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1M17.5 4.5l1 1 2-2",
   settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4z",
 };
 
-const SECTIONS: { title?: string; items: { href: string; label: string; icon: string; badge?: keyof Badges; exact?: boolean }[] }[] = [
+type NavItem = {
+  href: string;
+  label: string;
+  icon: string;
+  /** Back-office area needed to see it ("owner" = owner only, none = everyone). */
+  area?: string;
+  badge?: keyof Badges;
+  exact?: boolean;
+  sub?: boolean;
+};
+
+const SECTIONS: { title?: string; items: NavItem[] }[] = [
   {
     items: [
       { href: "/admin", label: "Home", icon: "home", exact: true },
-      { href: "/admin/orders", label: "Orders", icon: "orders", badge: "orders" },
-      { href: "/admin/products", label: "Products", icon: "products" },
-      { href: "/admin/inventory", label: "Inventory", icon: "inventory", badge: "lowStock" },
-      { href: "/admin/customers", label: "Customers", icon: "customers" },
-      { href: "/admin/analytics", label: "Analytics", icon: "analytics" },
+      { href: "/admin/orders", label: "Orders", icon: "orders", area: "orders", badge: "orders" },
+      { href: "/admin/checkouts", label: "Abandoned checkouts", icon: "cart", area: "orders", sub: true },
+      { href: "/admin/products", label: "Products", icon: "products", area: "products" },
+      { href: "/admin/inventory", label: "Inventory", icon: "inventory", area: "products", badge: "lowStock" },
+      { href: "/admin/customers", label: "Customers", icon: "customers", area: "customers" },
+      { href: "/admin/analytics", label: "Analytics", icon: "analytics", area: "analytics" },
     ],
   },
   {
     title: "Grow",
     items: [
-      { href: "/admin/marketing", label: "Marketing", icon: "marketing" },
-      { href: "/admin/coupons", label: "Discounts", icon: "discounts" },
-      { href: "/admin/reviews", label: "Reviews", icon: "reviews" },
-      { href: "/admin/messages", label: "Inbox", icon: "inbox", badge: "messages" },
+      { href: "/admin/marketing", label: "Marketing", icon: "marketing", area: "marketing" },
+      { href: "/admin/coupons", label: "Discounts", icon: "discounts", area: "discounts" },
+      { href: "/admin/reviews", label: "Reviews", icon: "reviews", area: "reviews" },
+      { href: "/admin/messages", label: "Inbox", icon: "inbox", area: "inbox", badge: "messages" },
     ],
   },
-  { items: [{ href: "/admin/settings", label: "Settings", icon: "settings" }] },
+  {
+    items: [
+      { href: "/admin/staff", label: "Staff", icon: "staff", area: "owner" },
+      { href: "/admin/settings", label: "Settings", icon: "settings", area: "owner" },
+    ],
+  },
 ];
 
 function Icon({ name }: { name: string }) {
@@ -53,12 +72,16 @@ function Icon({ name }: { name: string }) {
 
 export default function AdminShell({
   email,
+  isOwner,
+  areas,
   storeLive,
   storeMode,
   badges,
   children,
 }: {
   email: string;
+  isOwner: boolean;
+  areas: string[];
   storeLive: boolean;
   storeMode: string;
   badges: Badges;
@@ -66,6 +89,8 @@ export default function AdminShell({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const allowed = (item: NavItem) => !item.area || (item.area === "owner" ? isOwner : areas.includes(item.area));
+  const sections = SECTIONS.map((s) => ({ ...s, items: s.items.filter(allowed) })).filter((s) => s.items.length > 0);
 
   // Close the phone menu after navigating.
   useEffect(() => setOpen(false), [pathname]);
@@ -75,7 +100,7 @@ export default function AdminShell({
 
   const nav = (
     <nav aria-label="Admin" className="flex flex-col gap-5 px-3 py-4">
-      {SECTIONS.map((section, s) => (
+      {sections.map((section, s) => (
         <div key={s}>
           {section.title && (
             <p className="px-3 pb-1.5 text-[10px] font-medium uppercase tracking-[0.2em] text-ink-soft/80">{section.title}</p>
@@ -89,7 +114,7 @@ export default function AdminShell({
                   <Link
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-3 rounded-md px-3 py-2 text-[13.5px] transition ${
+                    className={`flex items-center gap-3 rounded-md py-2 pr-3 transition ${item.sub ? "pl-6 text-[12.5px]" : "pl-3 text-[13.5px]"} ${
                       active ? "bg-ink text-cream" : "text-ink hover:bg-cream-dark"
                     }`}
                   >
@@ -134,7 +159,7 @@ export default function AdminShell({
           <span className="hidden text-[10px] uppercase tracking-[0.24em] text-ink-soft sm:inline">Admin</span>
         </Link>
         <Link
-          href="/admin/settings"
+          href={isOwner ? "/admin/settings" : "/admin"}
           className={`ml-2 hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium sm:inline-flex ${
             storeLive ? "bg-emerald-100 text-emerald-900" : "bg-wine/10 text-wine"
           }`}

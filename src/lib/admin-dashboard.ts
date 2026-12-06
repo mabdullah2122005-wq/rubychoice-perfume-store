@@ -2,9 +2,14 @@ import { db } from "./db";
 import { getStoreSettings, storefrontClosed, type StoreSettingsData } from "./settings";
 import { NEEDS_ACTION } from "./admin-utils";
 import { getAnalytics, type Analytics } from "./admin-analytics";
+import { abandonedWhere } from "./checkout-drafts";
+import type { Area } from "./staff";
+
+export type HomeAccess = Record<Area | "owner", boolean>;
 
 // Admin home: the to-do list plus a 30-day sales snapshot (same numbers as
-// /admin/analytics).
+// /admin/analytics). Staff only get the parts their areas allow; the rest
+// isn't even queried.
 
 const LOW_STOCK_THRESHOLD = 5;
 
@@ -19,6 +24,7 @@ export type DashboardData = {
     waitingForRestock: number;
     messagesThisWeek: number;
     lowReviews: number;
+    abandoned: number;
   };
   catalog: { published: number; total: number };
   lowStockProducts: { id: string; name: string; stock: number }[];
@@ -32,10 +38,10 @@ export type DashboardData = {
     createdAt: Date;
   }[];
   recentMessages: { id: string; name: string; subject: string; message: string; createdAt: Date }[];
-  analytics: Analytics;
+  analytics: Analytics | null;
 };
 
-export async function getDashboardData(): Promise<DashboardData> {
+export async function getDashboardData(can: HomeAccess): Promise<DashboardData> {
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const live = { published: true };
 
@@ -48,6 +54,7 @@ export async function getDashboardData(): Promise<DashboardData> {
     waitingForRestock,
     messagesThisWeek,
     lowReviews,
+    abandoned,
     published,
     total,
     lowStockProducts,
@@ -56,38 +63,39 @@ export async function getDashboardData(): Promise<DashboardData> {
     analytics,
   ] = await Promise.all([
     getStoreSettings(),
-    db.order.count({ where: { status: { in: NEEDS_ACTION } } }),
-    db.order.count({ where: { status: "PENDING" } }),
-    db.product.count({ where: { ...live, stock: { gt: 0, lte: LOW_STOCK_THRESHOLD } } }),
-    db.product.count({ where: { ...live, stock: { lte: 0 } } }),
-    db.stockNotification.count({ where: { notifiedAt: null } }),
-    db.contactMessage.count({ where: { createdAt: { gte: weekAgo } } }),
-    db.review.count({ where: { rating: { lte: 3 }, createdAt: { gte: weekAgo } } }),
+    can.orders ? db.order.count({ where: { status: { in: NEEDS_ACTION } } }) : 0,
+    can.orders ? db.order.count({ where: { status: "PENDING" } }) : 0,
+    can.products ? db.product.count({ where: { ...live, stock: { gt: 0, lte: LOW_STOCK_THRESHOLD } } }) : 0,
+    can.products ? db.product.count({ where: { ...live, stock: { lte: 0 } } }) : 0,
+    can.products ? db.stockNotification.count({ where: { notifiedAt: null } }) : 0,
+    can.inbox ? db.contactMessage.count({ where: { createdAt: { gte: weekAgo } } }) : 0,
+    can.reviews ? db.review.count({ where: { rating: { lte: 3 }, createdAt: { gte: weekAgo } } }) : 0,
+    can.orders ? db.checkoutDraft.count({ where: { ...abandonedWhere(7), remindedAt: null } }) : 0,
     db.product.count({ where: live }),
     db.product.count(),
-    db.product.findMany({
+    !can.products ? [] : db.product.findMany({
       where: { ...live, stock: { lte: LOW_STOCK_THRESHOLD } },
       orderBy: { stock: "asc" },
       take: 6,
       select: { id: true, name: true, stock: true },
     }),
-    db.order.findMany({
+    !can.orders ? [] : db.order.findMany({
       orderBy: { createdAt: "desc" },
       take: 8,
       select: { id: true, orderNumber: true, status: true, shippingName: true, city: true, totalCents: true, createdAt: true },
     }),
-    db.contactMessage.findMany({
+    !can.inbox ? [] : db.contactMessage.findMany({
       orderBy: { createdAt: "desc" },
       take: 4,
       select: { id: true, name: true, subject: true, message: true, createdAt: true },
     }),
-    getAnalytics("30"),
+    can.analytics ? getAnalytics("30") : null,
   ]);
 
   return {
     settings,
     storeClosed: storefrontClosed(settings),
-    todo: { needsAction, pending, lowStock, outOfStock, waitingForRestock, messagesThisWeek, lowReviews },
+    todo: { needsAction, pending, lowStock, outOfStock, waitingForRestock, messagesThisWeek, lowReviews, abandoned },
     catalog: { published, total },
     lowStockProducts,
     recentOrders,

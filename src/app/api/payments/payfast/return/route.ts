@@ -40,7 +40,10 @@ async function handle(params: URLSearchParams) {
             data: { usedCount: { increment: 1 } },
           });
         }
-        await tx.order.update({ where: { id: order.id }, data: { status: "PAID" } });
+        await tx.order.update({
+          where: { id: order.id },
+          data: { status: "PAID", events: { create: { kind: "PAYMENT", message: "Payment received via PayFast", actor: "PayFast" } } },
+        });
       });
       after(() => dispatchOrderEmails(order.id, "paid", { alertAdmin: true }));
     } else if (verdict === "failed") {

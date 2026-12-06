@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getAdminUser } from "@/lib/auth";
+import { staffFor } from "@/lib/staff";
 import { couponSchema } from "@/lib/validation";
 import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 
 export async function GET() {
-  const admin = await getAdminUser();
-  if (!admin) return jsonError("Admin access required.", 403);
+  const admin = await staffFor("discounts");
+  if (!admin) return jsonError("You don't have access to this.", 403);
   const coupons = await db.coupon.findMany({ orderBy: { createdAt: "desc" } });
   return NextResponse.json({ coupons });
 }
@@ -16,8 +16,8 @@ export async function POST(request: NextRequest) {
     const csrf = csrfGuard(request);
     if (csrf) return csrf;
 
-    const admin = await getAdminUser();
-    if (!admin) return jsonError("Admin access required.", 403);
+    const admin = await staffFor("discounts");
+    if (!admin) return jsonError("You don't have access to this.", 403);
 
     const body = await readJson(request);
     const parsed = couponSchema.safeParse(body);

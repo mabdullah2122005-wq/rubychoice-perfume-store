@@ -5,6 +5,7 @@ import { formatDate } from "@/lib/format";
 import { param, pageParam, type SearchParams } from "@/lib/admin-data";
 import { PageHeader, Panel, Stat, Empty, Pagination, SearchForm } from "@/components/admin/ui";
 import DeleteButton from "@/components/admin/DeleteButton";
+import { requireArea } from "@/lib/staff";
 
 export const metadata = { title: "Reviews" };
 
@@ -16,6 +17,7 @@ const FILTERS = [
 ];
 
 export default async function AdminReviewsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  await requireArea("reviews");
   const params = await searchParams;
   const filter = param(params, "rating") ?? "all";
   const q = param(params, "q");

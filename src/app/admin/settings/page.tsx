@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { getStoreSettings, storefrontClosed } from "@/lib/settings";
 import SettingsForm from "@/components/admin/SettingsForm";
+import { requireArea } from "@/lib/staff";
 
 export const metadata = { title: "Settings" };
 
 export default async function AdminSettingsPage() {
+  await requireArea("owner");
   const settings = await getStoreSettings();
   const closed = storefrontClosed(settings);
 

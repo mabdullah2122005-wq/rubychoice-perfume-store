@@ -5,6 +5,7 @@ import { formatPrice } from "@/lib/format";
 import { param, unitsSoldSince, waitingByProduct, type SearchParams } from "@/lib/admin-data";
 import { PageHeader, Panel, Table, SearchForm, Empty, Pill, Stat } from "@/components/admin/ui";
 import StockEditor from "@/components/admin/StockEditor";
+import { requireArea } from "@/lib/staff";
 
 export const metadata = { title: "Inventory" };
 
@@ -18,6 +19,7 @@ const VIEWS = [
 ];
 
 export default async function AdminInventoryPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  await requireArea("products");
   const params = await searchParams;
   const view = param(params, "view") ?? "all";
   const q = param(params, "q");

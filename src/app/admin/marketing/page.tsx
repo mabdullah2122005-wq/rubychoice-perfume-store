@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { site } from "@/lib/site";
-import { getAdminUser } from "@/lib/auth";
 import { collections } from "@/lib/collections";
 import { getCustomers } from "@/lib/admin-data";
 import { waNumber } from "@/lib/admin-utils";
@@ -9,6 +8,10 @@ import { emailConfigured } from "@/lib/newsletter";
 import { PageHeader, Panel, Stat, Pill } from "@/components/admin/ui";
 import UtmBuilder from "@/components/admin/UtmBuilder";
 import CampaignComposer from "@/components/admin/CampaignComposer";
+import PixelSettingsForm from "@/components/admin/PixelSettingsForm";
+import { getStoreSettings } from "@/lib/settings";
+import { formatDate } from "@/lib/format";
+import { can, requireArea } from "@/lib/staff";
 
 export const metadata = { title: "Marketing" };
 
@@ -19,11 +22,13 @@ const DOWNLOADS = [
 ];
 
 export default async function AdminMarketingPage() {
-  const admin = await getAdminUser();
-  const [customers, subscriberCount, activeCoupons] = await Promise.all([
+  const user = await requireArea("marketing");
+  const [customers, subscriberCount, activeCoupons, settings, campaigns] = await Promise.all([
     getCustomers(),
     db.newsletterSubscriber.count(),
     db.coupon.count({ where: { active: true, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] } }),
+    getStoreSettings(),
+    db.emailCampaign.findMany({ orderBy: { createdAt: "desc" }, take: 10 }),
   ]);
   const buyers = customers.filter((c) => c.orders > 0);
   const reachable = buyers.filter((c) => waNumber(c.phone)).length;
@@ -44,17 +49,19 @@ export default async function AdminMarketingPage() {
         title="Marketing"
         subtitle="Reach customers again, build ad audiences, and track every campaign link."
         actions={
-          <Link href="/admin/coupons" className="btn-outline !px-4 !py-2 !text-[10px]">
-            Discount codes ({activeCoupons} active)
-          </Link>
+          can(user, "discounts") ? (
+            <Link href="/admin/coupons" className="btn-outline !px-4 !py-2 !text-[10px]">
+              Discount codes ({activeCoupons} active)
+            </Link>
+          ) : undefined
         }
       />
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Subscribers" value={String(subscriberCount)} hint="Can receive email campaigns" />
         <Stat label="On WhatsApp" value={String(reachable)} hint="Buyers with a mobile number" />
-        <Stat label="Repeat buyers" value={String(repeat)} hint="Best audience for lookalikes" href="/admin/customers?segment=repeat" />
-        <Stat label="Lapsed 60d+" value={String(lapsed)} hint="Win them back with a code" href="/admin/customers?segment=lapsed" />
+        <Stat label="Repeat buyers" value={String(repeat)} hint="Best audience for lookalikes" href={can(user, "customers") ? "/admin/customers?segment=repeat" : undefined} />
+        <Stat label="Lapsed 60d+" value={String(lapsed)} hint="Win them back with a code" href={can(user, "customers") ? "/admin/customers?segment=lapsed" : undefined} />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-5">
@@ -91,22 +98,39 @@ export default async function AdminMarketingPage() {
         </Panel>
 
         <Panel title="Email campaign" className="lg:col-span-5" action={<Pill tone={emailConfigured() ? "good" : "warn"}>{emailConfigured() ? "Email connected" : "Email not set up"}</Pill>}>
-          <CampaignComposer subscribers={subscriberCount} configured={emailConfigured()} adminEmail={admin?.email ?? "you"} />
+          <CampaignComposer subscribers={subscriberCount} configured={emailConfigured()} adminEmail={user.email} />
+        </Panel>
+
+        <Panel title="Sent campaigns" className="lg:col-span-5" bodyClassName="">
+          {campaigns.length === 0 ? (
+            <p className="px-5 py-6 text-sm text-ink-soft">No campaigns sent yet. Each send is listed here with how many it reached.</p>
+          ) : (
+            <ul className="divide-y divide-parchment/70">
+              {campaigns.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{c.subject}</p>
+                    <p className="text-xs text-ink-soft">
+                      {formatDate(c.createdAt)} · by {c.sentBy || "—"}
+                    </p>
+                  </div>
+                  <p className="text-xs text-ink-soft">
+                    <span className="text-ink">{c.sent}</span> of {c.recipients} delivered
+                    {c.failed > 0 && <span className="text-wine"> · {c.failed} failed</span>}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
         </Panel>
 
         <Panel title="Tracking pixels" className="lg:col-span-5">
-          <div className="grid gap-3 sm:grid-cols-3">
-            {["Meta Pixel (Facebook & Instagram ads)", "Google Analytics 4", "TikTok Pixel"].map((p) => (
-              <div key={p} className="flex items-center justify-between gap-3 rounded-md border border-parchment px-4 py-3 text-sm">
-                <span>{p}</span>
-                <Pill>Not connected</Pill>
-              </div>
-            ))}
-          </div>
-          <p className="mt-3 text-xs text-ink-soft">
-            Pixels let the ad platforms see purchases, so they can optimise ads for sales and show you return on ad spend. Connecting them
-            needs a small database update; it's ready to switch on when you approve it.
+          <p className="mb-4 max-w-3xl text-xs leading-relaxed text-ink-soft">
+            Pixels let Meta, Google and TikTok see page views, add-to-carts and purchases, so they can optimise your ads for sales and
+            show return on ad spend. Paste an ID to switch one on. They run on the storefront only, and not while you or your staff are
+            signed in (so your own browsing doesn&apos;t count): test them in a private window.
           </p>
+          <PixelSettingsForm initial={{ metaPixelId: settings.metaPixelId, ga4Id: settings.ga4Id, tiktokPixelId: settings.tiktokPixelId }} />
         </Panel>
       </div>
     </div>

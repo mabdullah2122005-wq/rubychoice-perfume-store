@@ -5,10 +5,12 @@ import { getAnalytics } from "@/lib/admin-analytics";
 import type { SearchParams } from "@/lib/admin-data";
 import { PageHeader, Panel, Stat, BarList, Table, Empty, StatusBadge } from "@/components/admin/ui";
 import SalesChart from "@/components/admin/SalesChart";
+import { can, requireArea } from "@/lib/staff";
 
 export const metadata = { title: "Analytics" };
 
 export default async function AdminAnalyticsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const user = await requireArea("analytics");
   const params = await searchParams;
   const data = await getAnalytics(params.range);
   const { kpis, range } = data;
@@ -72,6 +74,24 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
       </Panel>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        <Panel
+          title="Sales by channel"
+          action={can(user, "marketing") ? <Link href="/admin/marketing" className="text-xs text-gold-dark hover:underline">Campaign links →</Link> : undefined}
+        >
+          <BarList rows={data.channels.map((r) => ({ label: r.label, value: r.cents, note: `${r.count} order${r.count === 1 ? "" : "s"}` }))} format={formatPrice} />
+          <p className="mt-3 text-[11px] leading-snug text-ink-soft">
+            From campaign links (utm tags), ad clicks and referring sites. &quot;Direct&quot; = typed address, saved link, or orders from before tracking began.
+          </p>
+        </Panel>
+
+        <Panel title="Top campaigns">
+          {data.campaigns.length === 0 ? (
+            <Empty>No orders from tagged campaign links in this period. Build links on the Marketing page.</Empty>
+          ) : (
+            <BarList rows={data.campaigns.map((r) => ({ label: r.label, value: r.cents, note: `${r.count} order${r.count === 1 ? "" : "s"}` }))} format={formatPrice} />
+          )}
+        </Panel>
+
         <Panel title="Top products" bodyClassName="">
           {data.products.length === 0 ? (
             <Empty>No sales in this period yet.</Empty>
@@ -104,11 +124,26 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
           <BarList rows={data.payments.map((r) => ({ label: r.label, value: r.cents, note: `${r.count} order${r.count === 1 ? "" : "s"}` }))} format={formatPrice} />
         </Panel>
 
-        <Panel title="Discount codes" bodyClassName="" action={<Link href="/admin/coupons" className="text-xs text-gold-dark hover:underline">Manage →</Link>}>
-          {data.coupons.length === 0 ? (
-            <Empty>No discount codes used in this period.</Empty>
+        <Panel
+          title="Discounts"
+          bodyClassName=""
+          action={can(user, "discounts") ? <Link href="/admin/coupons" className="text-xs text-gold-dark hover:underline">Manage →</Link> : undefined}
+        >
+          {data.coupons.length + data.autoDiscounts.length === 0 ? (
+            <Empty>No discounts used in this period.</Empty>
           ) : (
-            <Table head={["Code", "Uses", "Discount", "Sales"]} minWidth={400}>
+            <Table head={["Discount", "Uses", "Given", "Sales"]} minWidth={400}>
+              {data.autoDiscounts.map((c) => (
+                <tr key={`auto-${c.key}`}>
+                  <td className="max-w-[200px]">
+                    <span className="block truncate">{c.label}</span>
+                    <span className="text-[11px] text-ink-soft">Automatic</span>
+                  </td>
+                  <td className="tabular-nums">{c.count}</td>
+                  <td className="tabular-nums text-ink-soft">−{formatPrice(c.extra ?? 0)}</td>
+                  <td className="font-medium tabular-nums">{formatPrice(c.cents)}</td>
+                </tr>
+              ))}
               {data.coupons.map((c) => (
                 <tr key={c.key}>
                   <td className="font-mono text-[13px]">{c.label}</td>

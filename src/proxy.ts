@@ -19,6 +19,11 @@ function payfastFormOrigin(): string {
   }
 }
 
+const PIXEL_HOSTS =
+  " https://www.facebook.com https://connect.facebook.net" +
+  " https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com" +
+  " https://analytics.tiktok.com https://*.tiktok.com https://*.tiktokw.us";
+
 function buildCsp(nonce: string): string {
   const isDev = process.env.NODE_ENV === "development";
   return [
@@ -27,9 +32,11 @@ function buildCsp(nonce: string): string {
     // unsafe-inline styles: required by React/Next runtime style injection;
     // scripts remain strictly nonce-gated, which is what blocks XSS payloads.
     `style-src 'self' 'unsafe-inline'`,
-    `img-src 'self' blob: data:`,
+    // Ad / analytics pixels (only loaded when an ID is set in admin →
+    // Marketing) send their events to these hosts.
+    `img-src 'self' blob: data:${PIXEL_HOSTS}`,
     `font-src 'self'`,
-    `connect-src 'self'`,
+    `connect-src 'self'${PIXEL_HOSTS}`,
     `object-src 'none'`,
     `base-uri 'self'`,
     `form-action 'self'${payfastFormOrigin()}`,

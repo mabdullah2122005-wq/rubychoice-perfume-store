@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getAdminUser } from "@/lib/auth";
+import { staffFor } from "@/lib/staff";
 import { couponUpdateSchema } from "@/lib/validation";
 import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 
@@ -11,8 +11,8 @@ export async function PATCH(request: NextRequest, { params }: Props) {
     const csrf = csrfGuard(request);
     if (csrf) return csrf;
 
-    const admin = await getAdminUser();
-    if (!admin) return jsonError("Admin access required.", 403);
+    const admin = await staffFor("discounts");
+    if (!admin) return jsonError("You don't have access to this.", 403);
 
     const { id } = await params;
     const body = await readJson(request);
@@ -38,8 +38,8 @@ export async function DELETE(request: NextRequest, { params }: Props) {
     const csrf = csrfGuard(request);
     if (csrf) return csrf;
 
-    const admin = await getAdminUser();
-    if (!admin) return jsonError("Admin access required.", 403);
+    const admin = await staffFor("discounts");
+    if (!admin) return jsonError("You don't have access to this.", 403);
 
     const { id } = await params;
     const existing = await db.coupon.findUnique({ where: { id } });

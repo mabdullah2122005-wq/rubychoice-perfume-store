@@ -18,6 +18,8 @@ export type EmailOrder = {
   shippingCents: number;
   discountCents: number;
   couponCode: string | null;
+  autoDiscountName?: string | null;
+  autoDiscountCents?: number;
   city: string;
   courierName?: string | null;
   trackingNumber?: string | null;
@@ -33,11 +35,12 @@ export function fromAddress(): string {
   return process.env.EMAIL_FROM || `${site.name} <onboarding@resend.dev>`;
 }
 
-async function deliver(to: string, subject: string, html: string): Promise<void> {
+/** True when Resend accepted the email. */
+async function deliver(to: string, subject: string, html: string): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     console.log(`[email dev-log] to=${to} subject="${subject}" (RESEND_API_KEY not set — not sent)`);
-    return;
+    return false;
   }
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -47,6 +50,7 @@ async function deliver(to: string, subject: string, html: string): Promise<void>
   if (!res.ok) {
     console.error("email send failed:", res.status, await res.text().catch(() => ""));
   }
+  return res.ok;
 }
 
 export function shell(heading: string, bodyHtml: string): string {
@@ -67,6 +71,8 @@ export function shell(heading: string, bodyHtml: string): string {
 
 function itemsTable(order: EmailOrder): string {
   const subtotal = order.totalCents - order.shippingCents + order.discountCents;
+  const autoCents = order.autoDiscountCents ?? 0;
+  const codeCents = order.discountCents - autoCents;
   const rows = order.items
     .map(
       (item) => `<tr>
@@ -81,7 +87,8 @@ function itemsTable(order: EmailOrder): string {
   return `<table style="width:100%;border-collapse:collapse;margin:16px 0;">
     ${rows}
     ${line("Subtotal", formatPrice(subtotal))}
-    ${order.discountCents > 0 ? line(`Discount (${esc(order.couponCode ?? "")})`, `−${formatPrice(order.discountCents)}`) : ""}
+    ${autoCents > 0 ? line(esc(order.autoDiscountName ?? "Automatic discount"), `−${formatPrice(autoCents)}`) : ""}
+    ${codeCents > 0 ? line(`Discount${order.couponCode ? ` (${esc(order.couponCode)})` : ""}`, `−${formatPrice(codeCents)}`) : ""}
     ${line("Shipping", order.shippingCents === 0 ? "Free" : formatPrice(order.shippingCents))}
     ${line("Total", formatPrice(order.totalCents), true)}
   </table>`;
@@ -183,6 +190,8 @@ export function toEmailOrder(order: {
   shippingCents: number;
   discountCents: number;
   couponCode: string | null;
+  autoDiscountName?: string | null;
+  autoDiscountCents?: number;
   city: string;
   courierName?: string | null;
   trackingNumber?: string | null;
@@ -198,6 +207,8 @@ export function toEmailOrder(order: {
     shippingCents: order.shippingCents,
     discountCents: order.discountCents,
     couponCode: order.couponCode,
+    autoDiscountName: order.autoDiscountName ?? null,
+    autoDiscountCents: order.autoDiscountCents ?? 0,
     city: order.city,
     courierName: order.courierName ?? null,
     trackingNumber: order.trackingNumber ?? null,
@@ -258,6 +269,43 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string): Prom
     );
   } catch (error) {
     console.error("password reset email failed:", error);
+  }
+}
+
+/**
+ * Abandoned-checkout reminder, sent when the shop clicks "Email reminder" in
+ * /admin/checkouts. Returns whether it was accepted. Never throws.
+ */
+export async function sendCartReminderEmail(
+  to: string,
+  draft: { name: string; items: { name: string; quantity: number; priceCents: number; image: string }[]; subtotalCents: number },
+  recoverUrl: string
+): Promise<boolean> {
+  try {
+    const first = draft.name.trim().split(/\s+/)[0];
+    const rows = draft.items
+      .slice(0, 6)
+      .map(
+        (i) => `<tr>
+        <td style="padding:8px 0;border-bottom:1px solid #e7e5e0;font-size:14px;">${esc(i.name)} × ${i.quantity}</td>
+        <td style="padding:8px 0;border-bottom:1px solid #e7e5e0;font-size:14px;text-align:right;">${formatPrice(i.priceCents * i.quantity)}</td>
+      </tr>`
+      )
+      .join("");
+    return await deliver(
+      to,
+      "You left something in your cart",
+      shell(
+        `${first ? `${esc(first)}, your` : "Your"} cart is saved`,
+        `<p style="font-size:14px;line-height:1.6;">You were nearly done. We've kept your picks so you can finish in one tap. Our batches are small, so sizes can sell out.</p>
+         <table style="width:100%;border-collapse:collapse;margin:16px 0;">${rows}</table>
+         <p style="margin:22px 0;"><a href="${esc(recoverUrl)}" style="display:inline-block;background:#7a1f33;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:999px;font-size:14px;">Finish my order</a></p>
+         <p style="font-size:12px;color:#6f6f6a;">Cash on delivery available · discreet, unbranded packaging. Not you, or changed your mind? Just ignore this email; we won't send another.</p>`
+      )
+    );
+  } catch (error) {
+    console.error("cart reminder email failed:", error);
+    return false;
   }
 }
 

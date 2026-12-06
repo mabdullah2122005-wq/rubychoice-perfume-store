@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 type Status = { kind: "ok" | "error"; text: string } | null;
 
@@ -21,6 +22,7 @@ export default function CampaignComposer({
   const [busy, setBusy] = useState<"test" | "all" | null>(null);
   const [status, setStatus] = useState<Status>(null);
   const [tested, setTested] = useState(false);
+  const router = useRouter();
 
   async function send(test: boolean) {
     if (!test && !window.confirm(`Send “${subject}” to ${subscribers} subscriber${subscribers === 1 ? "" : "s"}? This can't be undone.`)) return;
@@ -39,6 +41,7 @@ export default function CampaignComposer({
         return;
       }
       if (test) setTested(true);
+      else router.refresh(); // show it in the history list
       setStatus({
         kind: data.failed ? "error" : "ok",
         text: test

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { db } from "@/lib/db";
-import { getAdminUser } from "@/lib/auth";
+import { staffFor } from "@/lib/staff";
 import { csrfGuard, jsonError } from "@/lib/http";
 
 // Remove a review (spam, abuse, wrong product).
@@ -10,8 +10,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     const csrf = csrfGuard(request);
     if (csrf) return csrf;
 
-    const admin = await getAdminUser();
-    if (!admin) return jsonError("Admin access required.", 403);
+    const admin = await staffFor("reviews");
+    if (!admin) return jsonError("You don't have access to this.", 403);
 
     const { id } = await params;
     const result = await db.review.deleteMany({ where: { id } });

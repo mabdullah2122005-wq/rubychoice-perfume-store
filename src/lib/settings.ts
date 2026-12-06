@@ -8,6 +8,9 @@ export type StoreSettingsData = {
   coverMessage: string;
   launchAt: Date | null;
   announcement: string;
+  metaPixelId: string;
+  ga4Id: string;
+  tiktokPixelId: string;
 };
 
 export const defaultSettings: StoreSettingsData = {
@@ -16,6 +19,9 @@ export const defaultSettings: StoreSettingsData = {
   coverMessage: "",
   launchAt: null,
   announcement: "",
+  metaPixelId: "",
+  ga4Id: "",
+  tiktokPixelId: "",
 };
 
 // Read on every page render, so cache briefly per server instance — a mode
@@ -41,6 +47,9 @@ export async function getStoreSettings(): Promise<StoreSettingsData> {
     coverMessage: row.coverMessage,
     launchAt: row.launchAt,
     announcement: row.announcement,
+    metaPixelId: row.metaPixelId,
+    ga4Id: row.ga4Id,
+    tiktokPixelId: row.tiktokPixelId,
   };
   cached = { data, at: Date.now() };
   return data;

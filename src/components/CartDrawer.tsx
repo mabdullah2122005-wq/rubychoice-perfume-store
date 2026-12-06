@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useCart, cartLineId } from "./CartProvider";
 import FreeShippingBar from "./FreeShippingBar";
+import { OfferHint, SavingsLine, useCartSavings } from "./CartSavings";
 import { formatPrice } from "@/lib/format";
 import { variantLabel } from "@/lib/catalog";
 import { site } from "@/lib/site";
@@ -14,7 +15,8 @@ import { site } from "@/lib/site";
  * the header cart icon opens it too. Escape / overlay click closes.
  */
 export default function CartDrawer() {
-  const { items, subtotalCents, isOpen, closeCart, setQuantity, removeItem } = useCart();
+  const { items, count, subtotalCents, isOpen, closeCart, setQuantity, removeItem } = useCart();
+  const { best, hint } = useCartSavings(subtotalCents, count);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -49,8 +51,8 @@ export default function CartDrawer() {
         role="dialog"
         aria-modal="true"
         aria-label="Shopping cart"
-        className={`absolute right-0 top-0 flex h-full w-full max-w-sm flex-col bg-cream shadow-2xl transition-transform duration-300 ease-out ${
-          isOpen ? "translate-x-0" : "translate-x-full"
+        className={`absolute right-0 top-0 flex h-full w-full max-w-sm flex-col bg-cream transition-transform duration-300 ease-out ${
+          isOpen ? "translate-x-0 shadow-2xl" : "translate-x-full"
         }`}
       >
         <div className="flex items-center justify-between border-b border-parchment px-5 py-4">
@@ -153,6 +155,8 @@ export default function CartDrawer() {
                 <span className="text-ink-soft">Subtotal</span>
                 <span className="font-medium">{formatPrice(subtotalCents)}</span>
               </div>
+              <SavingsLine best={best} />
+              <OfferHint hint={hint} />
               <p className="text-xs text-ink-soft">
                 Shipping and discount codes are applied at checkout.
               </p>

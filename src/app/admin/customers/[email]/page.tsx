@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { formatPrice, formatDate, formatOrderNumber } from "@/lib/format";
 import { waLink } from "@/lib/admin-utils";
 import { PageHeader, Panel, Table, StatusBadge, Stat, Pill, Empty } from "@/components/admin/ui";
+import { requireArea } from "@/lib/staff";
 
 export const metadata = { title: "Customer" };
 
@@ -16,6 +17,7 @@ function safeDecode(v: string) {
 }
 
 export default async function AdminCustomerPage({ params }: { params: Promise<{ email: string }> }) {
+  await requireArea("customers");
   const email = safeDecode((await params).email).trim().toLowerCase();
   if (!email.includes("@")) notFound();
 

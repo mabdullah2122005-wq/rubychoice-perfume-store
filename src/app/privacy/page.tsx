@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { site } from "@/lib/site";
 import PolicyLayout from "@/components/PolicyLayout";
+import { getStoreSettings } from "@/lib/settings";
 
 export const metadata = {
   title: "Privacy Policy",
@@ -12,9 +13,16 @@ const H = ({ children }: { children: React.ReactNode }) => (
   <h2 className="pt-2 font-serif text-xl text-ink">{children}</h2>
 );
 
-export default function PrivacyPolicyPage() {
+export default async function PrivacyPolicyPage() {
+  // The cookies section is accurate to what's actually switched on.
+  const settings = await getStoreSettings();
+  const pixels = [
+    settings.metaPixelId && "Meta (Facebook & Instagram)",
+    settings.ga4Id && "Google Analytics",
+    settings.tiktokPixelId && "TikTok",
+  ].filter(Boolean) as string[];
   return (
-    <PolicyLayout title="Privacy Policy" updated="5 July 2026">
+    <PolicyLayout title="Privacy Policy" updated="6 December 2026">
       <p>
         {site.legalName} (&ldquo;we&rdquo;, &ldquo;us&rdquo;) respects your privacy.
         This policy explains what information we collect when you use {site.url.replace(/^https?:\/\//, "")},
@@ -27,7 +35,9 @@ export default function PrivacyPolicyPage() {
         address, phone number, and delivery address. When you contact us or
         subscribe to our newsletter we collect your name and email. We also collect
         basic technical data (such as your device and pages visited) needed to run
-        the site securely. We do <strong className="text-ink">not</strong> store your
+        the site securely. If you enter your email or phone at checkout but don&apos;t
+        finish, we save your cart and those details so we can send you one reminder;
+        they&apos;re deleted automatically after 60 days. We do <strong className="text-ink">not</strong> store your
         card details — card payments are handled entirely on our payment provider&apos;s
         secure, PCI-compliant systems.
       </p>
@@ -51,9 +61,20 @@ export default function PrivacyPolicyPage() {
 
       <H>Cookies</H>
       <p>
-        We use essential cookies to keep you signed in and to remember your cart.
-        These are required for the site to work and don&apos;t track you across other
-        websites.
+        We use essential cookies and browser storage to keep you signed in, remember
+        your cart, and note which link or ad brought you to us (so we know which
+        campaigns work).{" "}
+        {pixels.length > 0 ? (
+          <>
+            We also use advertising and analytics tools from {pixels.join(", ")}. They
+            receive the pages you view and the products you add to your cart or buy, so
+            we can measure our ads and show them to people likely to be interested.
+            You can limit this with your browser&apos;s privacy settings, an ad blocker,
+            or your ad preferences on those platforms.
+          </>
+        ) : (
+          <>These don&apos;t track you across other websites.</>
+        )}
       </p>
 
       <H>Data retention &amp; security</H>

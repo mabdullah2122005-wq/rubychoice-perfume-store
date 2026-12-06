@@ -3,6 +3,7 @@ import { formatPrice, formatDate } from "@/lib/format";
 import { waLink } from "@/lib/admin-utils";
 import { getCustomers, filterCustomers, pageParam, CUSTOMER_SEGMENTS, type SearchParams } from "@/lib/admin-data";
 import { PageHeader, Panel, Table, SearchForm, Pagination, Empty, Pill, Stat } from "@/components/admin/ui";
+import { requireArea } from "@/lib/staff";
 
 export const metadata = { title: "Customers" };
 
@@ -15,6 +16,7 @@ const SORTS = [
 ];
 
 export default async function AdminCustomersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  await requireArea("customers");
   const params = await searchParams;
   const all = await getCustomers();
   const { q, segment, sort, list } = filterCustomers(all, params);

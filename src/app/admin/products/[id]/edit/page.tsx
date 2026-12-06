@@ -4,6 +4,7 @@ import { parseColors, parseStringList } from "@/lib/catalog";
 import { site, type TagSlug } from "@/lib/site";
 import ProductForm from "@/components/admin/ProductForm";
 import { PageHeader } from "@/components/admin/ui";
+import { requireArea } from "@/lib/staff";
 
 export const metadata = { title: "Edit product" };
 
@@ -14,6 +15,7 @@ export default async function EditProductPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireArea("products");
   const { id } = await params;
   const product = await db.product.findUnique({ where: { id } });
   if (!product) notFound();

@@ -11,6 +11,8 @@ import Footer from "@/components/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import CoverPage from "@/components/CoverPage";
 import CartDrawer from "@/components/CartDrawer";
+import TrackingPixels from "@/components/TrackingPixels";
+import AttributionCapture from "@/components/AttributionCapture";
 import { CartProvider } from "@/components/CartProvider";
 import { FavouritesProvider } from "@/components/FavouritesProvider";
 import { ToastProvider } from "@/components/ToastProvider";
@@ -153,7 +155,8 @@ export default async function RootLayout({
   // visitors see the cover. /login stays reachable (the admin has to get in),
   // /admin has its own auth, and admins browse the real store with a banner.
   const closed = storefrontClosed(settings);
-  const isAdmin = user?.role === "ADMIN";
+  // Owner and staff preview the real store while it's closed.
+  const isAdmin = user?.role === "ADMIN" || user?.role === "STAFF";
   const exemptPath =
     pathname.startsWith("/admin") || pathname.startsWith("/login");
   const showCover = closed && !isAdmin && !exemptPath;
@@ -184,10 +187,12 @@ export default async function RootLayout({
                   <div className="bg-wine px-4 py-2 text-center text-xs font-medium text-cream">
                     Storefront hidden — visitors see the{" "}
                     {settings.mode === "MAINTENANCE" ? "maintenance" : "launching-soon"} page.
-                    You&apos;re seeing the store because you&apos;re an admin.{" "}
-                    <Link href="/admin/settings" className="underline">
-                      Manage
-                    </Link>
+                    You&apos;re seeing the store because you&apos;re signed in to the admin.{" "}
+                    {user?.role === "ADMIN" && (
+                      <Link href="/admin/settings" className="underline">
+                        Manage
+                      </Link>
+                    )}
                   </div>
                 )}
                 <Header
@@ -198,6 +203,16 @@ export default async function RootLayout({
                 <Footer />
                 <WhatsAppButton />
                 <CartDrawer />
+                <AttributionCapture />
+                {/* Not for the owner/staff, so their own browsing doesn't skew ad data. */}
+                {!isAdmin && (
+                  <TrackingPixels
+                    nonce={requestHeaders.get("x-nonce") ?? undefined}
+                    metaPixelId={settings.metaPixelId}
+                    ga4Id={settings.ga4Id}
+                    tiktokPixelId={settings.tiktokPixelId}
+                  />
+                )}
                 </>
                 )}
               </ToastProvider>

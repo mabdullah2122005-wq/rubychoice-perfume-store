@@ -6,6 +6,7 @@ import { formatPrice } from "@/lib/format";
 import { param, type SearchParams } from "@/lib/admin-data";
 import { PageHeader, Panel, Table, SearchForm, Empty, Pill } from "@/components/admin/ui";
 import DeleteProductButton from "@/components/admin/DeleteProductButton";
+import { requireArea } from "@/lib/staff";
 
 export const metadata = { title: "Products" };
 
@@ -18,6 +19,7 @@ const VIEWS = [
 ];
 
 export default async function AdminProductsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  await requireArea("products");
   const params = await searchParams;
   const view = param(params, "view") ?? "all";
   const q = param(params, "q");

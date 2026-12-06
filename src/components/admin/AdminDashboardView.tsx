@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { DashboardData } from "@/lib/admin-dashboard";
+import type { DashboardData, HomeAccess } from "@/lib/admin-dashboard";
 import { formatPrice, formatOrderNumber } from "@/lib/format";
 import { PKT_OFFSET } from "@/lib/admin-utils";
 import { Panel, Stat, StatusBadge, Table, Empty } from "./ui";
@@ -18,13 +18,13 @@ const ago = (d: Date) => {
   return `${Math.round(h / 24)}d ago`;
 };
 
-export default function AdminDashboardView({ data }: { data: DashboardData }) {
+export default function AdminDashboardView({ data, can, denied }: { data: DashboardData; can: HomeAccess; denied?: boolean }) {
   const { todo, analytics } = data;
-  const k = analytics.kpis;
   const vs = "vs previous 30 days";
 
   const tasks = [
     { show: todo.needsAction > 0, href: "/admin/orders", n: todo.needsAction, text: `order${todo.needsAction === 1 ? "" : "s"} to confirm, pack or ship`, note: todo.pending ? `${todo.pending} still pending` : undefined },
+    { show: todo.abandoned > 0, href: "/admin/checkouts", n: todo.abandoned, text: `abandoned checkout${todo.abandoned === 1 ? "" : "s"} this week to follow up` },
     { show: todo.outOfStock > 0, href: "/admin/inventory?view=out", n: todo.outOfStock, text: `product${todo.outOfStock === 1 ? " is" : "s are"} sold out` },
     { show: todo.lowStock > 0, href: "/admin/inventory?view=low", n: todo.lowStock, text: `product${todo.lowStock === 1 ? " is" : "s are"} running low` },
     { show: todo.waitingForRestock > 0, href: "/admin/inventory?view=waiting", n: todo.waitingForRestock, text: `customer${todo.waitingForRestock === 1 ? " is" : "s are"} waiting for a restock` },
@@ -37,14 +37,22 @@ export default function AdminDashboardView({ data }: { data: DashboardData }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-serif text-[1.75rem] leading-tight sm:text-3xl">{greeting()}</h1>
-          <p className="mt-1 text-sm text-ink-soft">Here&apos;s what needs you today, and how the last 30 days went.</p>
+          <p className="mt-1 text-sm text-ink-soft">
+            {analytics ? "Here's what needs you today, and how the last 30 days went." : "Here's what needs you today."}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/products/new" className="btn-dark !px-4 !py-2 !text-[10px]">+ Add product</Link>
-          <Link href="/admin/coupons" className="btn-outline !px-4 !py-2 !text-[10px]">Create discount</Link>
-          <Link href="/admin/marketing" className="btn-outline !px-4 !py-2 !text-[10px]">Marketing</Link>
+          {can.products && <Link href="/admin/products/new" className="btn-dark !px-4 !py-2 !text-[10px]">+ Add product</Link>}
+          {can.discounts && <Link href="/admin/coupons" className="btn-outline !px-4 !py-2 !text-[10px]">Create discount</Link>}
+          {can.marketing && <Link href="/admin/marketing" className="btn-outline !px-4 !py-2 !text-[10px]">Marketing</Link>}
         </div>
       </div>
+
+      {denied && (
+        <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          You don&apos;t have access to that page. Ask the store owner if you need it.
+        </p>
+      )}
 
       {data.storeClosed && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-wine/30 bg-wine/5 px-4 py-3 text-sm">
@@ -52,9 +60,11 @@ export default function AdminDashboardView({ data }: { data: DashboardData }) {
           <span>
             Your store is <strong>not open to the public</strong> yet ({data.settings.mode === "MAINTENANCE" ? "maintenance" : "coming soon"} page is showing).
           </span>
-          <Link href="/admin/settings" className="ml-auto text-xs uppercase tracking-widest text-wine underline">
-            Open the store
-          </Link>
+          {can.owner && (
+            <Link href="/admin/settings" className="ml-auto text-xs uppercase tracking-widest text-wine underline">
+              Open the store
+            </Link>
+          )}
         </div>
       )}
 
@@ -83,28 +93,33 @@ export default function AdminDashboardView({ data }: { data: DashboardData }) {
       </Panel>
 
       {/* 30-day snapshot */}
+      {analytics && (
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Sales · 30 days" value={formatPrice(k.sales.value)} change={k.sales.change} hint={vs} href="/admin/analytics" />
-        <Stat label="Orders · 30 days" value={k.orders.value.toLocaleString("en-PK")} change={k.orders.change} hint={vs} href="/admin/analytics" />
-        <Stat label="Average order" value={formatPrice(k.aov.value)} change={k.aov.change} hint={vs} href="/admin/analytics" />
+        <Stat label="Sales · 30 days" value={formatPrice(analytics.kpis.sales.value)} change={analytics.kpis.sales.change} hint={vs} href="/admin/analytics" />
+        <Stat label="Orders · 30 days" value={analytics.kpis.orders.value.toLocaleString("en-PK")} change={analytics.kpis.orders.change} hint={vs} href="/admin/analytics" />
+        <Stat label="Average order" value={formatPrice(analytics.kpis.aov.value)} change={analytics.kpis.aov.change} hint={vs} href="/admin/analytics" />
         <Stat
           label="Returning customers"
-          value={`${k.returningRate.value}%`}
-          change={k.returningRate.change}
+          value={`${analytics.kpis.returningRate.value}%`}
+          change={analytics.kpis.returningRate.change}
           unit=" pts"
-          hint={`${analytics.returning} of ${k.customers.value}`}
-          href="/admin/customers?segment=repeat"
+          hint={`${analytics.returning} of ${analytics.kpis.customers.value}`}
+          href={can.customers ? "/admin/customers?segment=repeat" : undefined}
         />
       </div>
+      )}
 
-      <Panel
-        title="Sales per day · last 30 days"
-        action={<Link href="/admin/analytics" className="text-xs text-gold-dark hover:underline">Analytics →</Link>}
-      >
-        <SalesChart points={analytics.series} />
-      </Panel>
+      {analytics && (
+        <Panel
+          title="Sales per day · last 30 days"
+          action={<Link href="/admin/analytics" className="text-xs text-gold-dark hover:underline">Analytics →</Link>}
+        >
+          <SalesChart points={analytics.series} />
+        </Panel>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-2">
+        {can.orders && (
         <Panel title="Recent orders" bodyClassName="" action={<Link href="/admin/orders?status=all" className="text-xs text-gold-dark hover:underline">All orders →</Link>}>
           {data.recentOrders.length === 0 ? (
             <Empty>No orders yet. They&apos;ll appear here the moment someone checks out.</Empty>
@@ -131,7 +146,9 @@ export default function AdminDashboardView({ data }: { data: DashboardData }) {
             </Table>
           )}
         </Panel>
+        )}
 
+        {analytics && (
         <Panel title="Best sellers · 30 days" bodyClassName="" action={<Link href="/admin/analytics" className="text-xs text-gold-dark hover:underline">More →</Link>}>
           {analytics.products.length === 0 ? (
             <Empty>No sales in the last 30 days yet.</Empty>
@@ -147,7 +164,9 @@ export default function AdminDashboardView({ data }: { data: DashboardData }) {
             </Table>
           )}
         </Panel>
+        )}
 
+        {can.products && (
         <Panel title="Stock alerts" bodyClassName="" action={<Link href="/admin/inventory" className="text-xs text-gold-dark hover:underline">Inventory →</Link>}>
           {data.lowStockProducts.length === 0 ? (
             <Empty>All {data.catalog.published} live products are well stocked.</Empty>
@@ -166,7 +185,9 @@ export default function AdminDashboardView({ data }: { data: DashboardData }) {
             </ul>
           )}
         </Panel>
+        )}
 
+        {can.inbox && (
         <Panel title="Latest messages" bodyClassName="" action={<Link href="/admin/messages" className="text-xs text-gold-dark hover:underline">Inbox →</Link>}>
           {data.recentMessages.length === 0 ? (
             <Empty>No contact messages yet.</Empty>
@@ -186,6 +207,7 @@ export default function AdminDashboardView({ data }: { data: DashboardData }) {
             </ul>
           )}
         </Panel>
+        )}
       </div>
     </div>
   );
