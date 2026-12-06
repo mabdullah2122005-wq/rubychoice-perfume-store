@@ -250,14 +250,6 @@ const getHomeData = unstable_cache(
   { revalidate: 60, tags: ["catalog"] }
 );
 
-function Ornament({ className = "" }: { className?: string }) {
-  return (
-    <span className={`ornament ${className}`} aria-hidden="true">
-      <span className="h-1.5 w-1.5 rotate-45 bg-current" />
-    </span>
-  );
-}
-
 /** Shared heading sizes: a large serif display title with one word set in claret italics. */
 const displayTitle = "font-serif text-[2.35rem] leading-[1.02] tracking-[-0.01em] sm:text-5xl lg:text-[3.5rem]";
 
@@ -347,20 +339,8 @@ export default async function HomePage() {
       {/* Saved-for-later reminder (only for returning shoppers with favourites) */}
       <FavouritesReminder />
 
-      {/* ————— Brand statement ————— */}
-      <section className="mx-auto max-w-3xl px-6 py-16 text-center sm:py-24">
-        <Ornament />
-        <p className="mt-6 font-serif text-[1.45rem] italic leading-snug sm:text-[2.1rem]">
-          Lingerie should feel as if it were made for you: soft against the skin, true to size,
-          and delivered with complete discretion.
-        </p>
-        <Link href="/about" className="link-caps mt-8 text-ink">
-          Our story
-        </Link>
-      </section>
-
       {/* ————— The collections (editorial mosaic) ————— */}
-      <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 sm:pb-28">
+      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
         <SectionHeader
           eyebrow="Shop by category"
           title="The"
