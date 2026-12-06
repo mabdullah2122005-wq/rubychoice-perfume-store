@@ -61,7 +61,7 @@ export default function Lookbook({ looks }: { looks: Look[] }) {
         const onSale = p.compareAtCents !== null && p.compareAtCents > p.priceCents;
         return (
           <figure key={look.image} className="w-[76vw] shrink-0 snap-start min-[480px]:w-[58vw] sm:w-[42vw] lg:w-auto">
-            <div className="group relative aspect-[4/5] overflow-hidden bg-ink-soft/20">
+            <div className="group relative aspect-[4/5] overflow-hidden bg-cream-dark">
               <Image
                 src={look.image}
                 alt={look.alt}
@@ -128,8 +128,8 @@ export default function Lookbook({ looks }: { looks: Look[] }) {
                 {numerals[i]}
               </span>
               <span className="min-w-0">
-                <span className="block font-serif text-[1.3rem] italic leading-tight text-cream">{look.title}</span>
-                <Link href={href} className="mt-1 block truncate text-xs text-cream/60 transition hover:text-cream">
+                <span className="block font-serif text-[1.3rem] italic leading-tight">{look.title}</span>
+                <Link href={href} className="mt-1 block truncate text-xs text-ink-soft transition hover:text-gold">
                   {p.name} · {formatPrice(p.priceCents)}
                 </Link>
               </span>

@@ -453,10 +453,9 @@ export default async function HomePage() {
 
       {/* ————— Shop the look (lookbook with product hotspots) ————— */}
       {looks.length > 0 && (
-        <section className="bg-ink">
+        <section>
           <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
             <SectionHeader
-              tone="dark"
               eyebrow="The lookbook"
               title="Shop the"
               accent="look"
