@@ -42,7 +42,7 @@ export default function CartPage() {
       <ul className="mt-8 divide-y divide-parchment border-y border-parchment">
         {items.map((item) => (
           <li key={cartLineId(item)} className="flex gap-4 py-5">
-            <Link href={`/product/${item.slug}`} className="relative block h-24 w-20 shrink-0 overflow-hidden rounded-xl border border-parchment bg-cream-dark">
+            <Link href={`/product/${item.slug}`} className="relative block h-24 w-20 shrink-0 overflow-hidden bg-cream-dark">
               <Image src={item.image} alt="" fill sizes="80px" className="object-cover" />
             </Link>
             <div className="flex flex-1 flex-col justify-between">
@@ -60,7 +60,7 @@ export default function CartPage() {
                 </p>
               </div>
               <div className="flex items-center justify-between">
-                <div className="flex items-center rounded-full border border-parchment bg-surface">
+                <div className="flex items-center rounded-[2px] border border-parchment bg-surface">
                   <button
                     type="button"
                     onClick={() => setQuantity(cartLineId(item), item.quantity - 1)}
@@ -104,7 +104,7 @@ export default function CartPage() {
           { t: "Discreet packaging", s: "Plain, unbranded parcel" },
           { t: `${site.exchangeDays}-day exchange`, s: "Unworn, tags on" },
         ].map((b) => (
-          <li key={b.t} className="rounded-xl border border-parchment bg-surface px-2 py-3">
+          <li key={b.t} className="border border-parchment bg-surface px-2 py-3">
             <p className="font-medium text-ink">{b.t}</p>
             <p className="mt-0.5">{b.s}</p>
           </li>

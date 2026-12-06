@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { site } from "@/lib/site";
 import type { StoreSettingsData } from "@/lib/settings";
 import NewsletterForm from "./NewsletterForm";
@@ -19,46 +20,61 @@ export default function CoverPage({ settings }: { settings: StoreSettingsData })
     comingSoon && settings.launchAt !== null && settings.launchAt.getTime() > Date.now();
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center px-6 py-16 text-center">
-      <p className="chip">Lingerie · Nightwear · Pakistan</p>
-      <p className="mt-8 font-serif text-3xl tracking-[0.22em] text-gradient-ink sm:text-4xl">
-        {site.name.toUpperCase()}
-      </p>
-
-      <h1 className="mt-6 max-w-2xl font-serif text-4xl leading-[1.1] sm:text-6xl">
-        {title}
-      </h1>
-      <p className="mt-5 max-w-md text-sm leading-relaxed text-ink-soft sm:text-base">
-        {message}
-      </p>
-
-      {showCountdown && (
-        <div className="mt-10">
-          <LaunchCountdown target={settings.launchAt!.toISOString()} />
-        </div>
-      )}
-
-      {comingSoon && (
-        <div className="mt-10 w-full max-w-sm">
-          <p className="mb-3 text-xs uppercase tracking-[0.25em] text-ink-soft">
-            Be first at the counter
-          </p>
-          <NewsletterForm />
-        </div>
-      )}
-
-      <a
-        href={`https://wa.me/${site.whatsapp.number}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="mt-10 text-xs uppercase tracking-[0.2em] text-ink-soft underline-offset-4 hover:underline"
-      >
-        WhatsApp {site.whatsapp.display}
-      </a>
-
-      <p className="mt-12 text-[11px] text-ink-soft/70">
-        © {new Date().getFullYear()} {site.legalName}
-      </p>
+    <main className="grid min-h-screen lg:grid-cols-2">
+      <div className="relative h-[42svh] min-h-[280px] lg:h-auto">
+        <Image
+          src="/editorial/hero-robe.jpg"
+          alt=""
+          fill
+          preload
+          sizes="(max-width: 1024px) 100vw, 50vw"
+          className="object-cover object-[55%_30%]"
+        />
+      </div>
+      <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+        <p className="font-serif text-[1.7rem] font-medium tracking-[0.24em] sm:text-[2.2rem]">
+          {site.name.toUpperCase()}
+        </p>
+        <p className="mt-1.5 text-[10px] uppercase tracking-[0.5em] text-ink-soft">Lingerie &amp; Nightwear</p>
+        <span className="ornament mt-8" aria-hidden="true">
+          <span className="h-1.5 w-1.5 rotate-45 bg-current" />
+        </span>
+  
+        <h1 className="mt-8 max-w-xl font-serif text-4xl leading-[1.1] sm:text-6xl">
+          <em className="font-normal">{title}</em>
+        </h1>
+        <p className="mt-5 max-w-md text-sm leading-relaxed text-ink-soft sm:text-base">
+          {message}
+        </p>
+  
+        {showCountdown && (
+          <div className="mt-10">
+            <LaunchCountdown target={settings.launchAt!.toISOString()} />
+          </div>
+        )}
+  
+        {comingSoon && (
+          <div className="mt-10 w-full max-w-sm">
+            <p className="mb-3 text-xs uppercase tracking-[0.25em] text-ink-soft">
+              Be first at the counter
+            </p>
+            <NewsletterForm />
+          </div>
+        )}
+  
+        <a
+          href={`https://wa.me/${site.whatsapp.number}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-10 text-xs uppercase tracking-[0.2em] text-ink-soft underline-offset-4 hover:underline"
+        >
+          WhatsApp {site.whatsapp.display}
+        </a>
+  
+        <p className="mt-12 text-[11px] text-ink-soft/70">
+          © {new Date().getFullYear()} {site.legalName}
+        </p>
+      </div>
     </main>
   );
 }

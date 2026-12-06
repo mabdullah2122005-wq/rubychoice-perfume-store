@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 
-export default function NewsletterForm() {
+/** `dark` styles the form for use on the dark footer. */
+export default function NewsletterForm({ dark = false }: { dark?: boolean }) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
@@ -44,18 +45,20 @@ export default function NewsletterForm() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="Your email"
-        className="field min-w-0 flex-1"
+        className={`field min-w-0 flex-1 ${dark ? "!border-cream/25 !bg-transparent !text-cream placeholder:!text-cream/50 focus:!border-cream/60" : ""}`}
       />
       <button
         type="submit"
         disabled={state === "loading"}
-        className="whitespace-nowrap rounded-xl bg-gold px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-gold-dark disabled:opacity-50"
+        className="whitespace-nowrap rounded-[2px] bg-gold px-5 py-2.5 text-[11px] font-medium uppercase tracking-[0.2em] text-white transition hover:bg-gold-dark disabled:opacity-50"
       >
         {state === "loading" ? "…" : "Get 10% off"}
       </button>
       {message && (
         <p
-          className={`w-full text-xs ${state === "error" ? "text-wine" : "font-medium text-gold-dark"}`}
+          className={`w-full text-xs ${
+            state === "error" ? (dark ? "text-[#f3a7b5]" : "text-wine") : dark ? "text-cream" : "font-medium text-gold-dark"
+          }`}
           role="status"
         >
           {message}

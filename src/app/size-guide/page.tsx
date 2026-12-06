@@ -88,7 +88,7 @@ const jsonLd = {
 
 export default function SizeGuidePage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
+    <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
       <nav aria-label="Breadcrumb" className="text-xs text-ink-soft">
         <Link href="/" className="hover:text-ink">Home</Link> <span aria-hidden="true">/</span>{" "}
         <span className="text-ink">Size guide</span>

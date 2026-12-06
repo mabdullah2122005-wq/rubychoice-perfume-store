@@ -29,7 +29,18 @@ export type Collection = {
   image: string;
 };
 
-const art = (name: string) => `/products/lingerie/categories/${name}.svg`;
+// Collection tile photos (placeholder Unsplash photos, see
+// scripts/download-lingerie-photos.mjs).
+const categoryPhotos = {
+  bras: "bra-blue-lace-hanger",
+  panties: "briefs-pastel",
+  sets: "cami-set-black-satin",
+  nightwear: "satin-pj-ivory",
+  shapewear: "brief-nude-lace",
+  camisoles: "camisoles-stack",
+  bridal: "bridal-robe",
+} as const;
+const art = (name: keyof typeof categoryPhotos) => `/products/lingerie-photos/${categoryPhotos[name]}.jpg`;
 
 export const collections: Collection[] = [
   {

@@ -144,7 +144,7 @@ export default function SearchBar({
           goToAllResults();
         }}
         role="search"
-        className="flex w-full items-center overflow-hidden rounded-full border border-parchment bg-cream-dark transition focus-within:border-gold/50 focus-within:bg-surface"
+        className="flex w-full items-center overflow-hidden rounded-[2px] border border-parchment bg-surface transition focus-within:border-ink/50"
       >
         <label htmlFor={id} className="sr-only">
           Search products
@@ -183,7 +183,7 @@ export default function SearchBar({
         <button
           type="submit"
           aria-label="Search"
-          className="mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-soft transition hover:bg-gold hover:text-white"
+          className="mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-[2px] text-ink-soft transition hover:bg-ink hover:text-cream"
         >
           {loading ? (
             <span
@@ -202,7 +202,7 @@ export default function SearchBar({
       {open && (
         <div
           id={`${id}-list`}
-          className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-parchment bg-surface shadow-2xl shadow-black/15"
+          className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-[3px] border border-parchment bg-surface shadow-2xl shadow-black/15"
         >
           {showPopular ? (
             <div className="p-4">
@@ -213,7 +213,7 @@ export default function SearchBar({
                     key={term.href}
                     type="button"
                     onClick={() => goTo(term.href)}
-                    className="rounded-full border border-parchment px-3 py-1.5 text-xs transition hover:border-gold hover:bg-gold hover:text-white"
+                    className="rounded-[2px] border border-parchment px-3 py-1.5 text-xs transition hover:border-ink hover:bg-ink hover:text-cream"
                   >
                     {term.label}
                   </button>

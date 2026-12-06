@@ -30,7 +30,7 @@ export const guides: Guide[] = [
     published: "2026-12-06",
     updated: "2026-12-06",
     readMins: 5,
-    image: "/products/lingerie/categories/bras.svg",
+    image: "/products/lingerie-photos/bra-blue-lace-hanging.jpg",
     related: ["bras", "non-padded-bras", "plus-size-lingerie"],
     sections: [
       {
@@ -106,7 +106,7 @@ export const guides: Guide[] = [
     published: "2026-12-06",
     updated: "2026-12-06",
     readMins: 4,
-    image: "/products/lingerie/categories/bras.svg",
+    image: "/products/lingerie-photos/bras-nude-black.jpg",
     related: ["padded-bras", "non-padded-bras", "cotton-bras", "push-up-bras"],
     sections: [
       {
@@ -159,7 +159,7 @@ export const guides: Guide[] = [
     published: "2026-12-06",
     updated: "2026-12-06",
     readMins: 5,
-    image: "/products/lingerie/categories/bridal.svg",
+    image: "/products/lingerie-photos/lace-ivory.jpg",
     related: ["bridal-lingerie", "bra-panty-sets", "nightwear", "shapewear"],
     sections: [
       {
@@ -214,7 +214,7 @@ export const guides: Guide[] = [
     published: "2026-12-06",
     updated: "2026-12-06",
     readMins: 6,
-    image: "/products/lingerie/categories/bras.svg",
+    image: "/products/lingerie-photos/bra-black-lace.jpg",
     related: ["bras", "push-up-bras", "sports-bras", "maternity-nursing-bras"],
     sections: [
       {
@@ -279,7 +279,7 @@ export const guides: Guide[] = [
     published: "2026-12-06",
     updated: "2026-12-06",
     readMins: 3,
-    image: "/products/lingerie/categories/panties.svg",
+    image: "/editorial/lace-white.jpg",
     related: ["bras", "panties", "bra-panty-sets"],
     sections: [
       {

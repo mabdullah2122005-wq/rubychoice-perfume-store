@@ -43,7 +43,7 @@ export default function Carousel({
   }
 
   const arrowClass =
-    "absolute top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-parchment bg-surface text-ink shadow-lg shadow-black/10 transition hover:bg-ink hover:text-cream md:flex";
+    "absolute top-[36%] z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-[2px] border border-parchment bg-cream/95 text-ink shadow-md shadow-black/5 transition hover:bg-ink hover:text-cream md:flex";
 
   return (
     <div className="relative">

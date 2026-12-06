@@ -1,6 +1,6 @@
 export default function Loading() {
   return (
-    <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 md:grid-cols-2 md:py-16">
+    <div className="mx-auto grid max-w-7xl gap-10 px-4 py-10 sm:px-6 md:grid-cols-2 md:py-16">
       {/* Gallery */}
       <div className="aspect-square animate-pulse rounded-2xl bg-cream-dark" />
       {/* Buy box */}

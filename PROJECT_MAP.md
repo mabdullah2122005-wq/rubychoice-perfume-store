@@ -59,6 +59,7 @@ Query parsing/filters/sorts: [src/lib/product-query.ts](src/lib/product-query.ts
 [src/components/ProductPurchase.tsx](src/components/ProductPurchase.tsx) (gallery + colour/size pickers + buy box + sticky mobile bar).
 Sizing: [src/lib/size-charts.ts](src/lib/size-charts.ts) → `BraSizeCalculator.tsx`, `SizeCharts.tsx`, `SizeGuideDialog.tsx`, `app/size-guide/page.tsx`.
 Guides (articles): [src/lib/guides.ts](src/lib/guides.ts) → `app/guides/page.tsx`, `app/guides/[slug]/page.tsx`.
+Product photos: the `PHOTOS` map in [prisma/lingerie-catalog.js](prisma/lingerie-catalog.js) (photo per colour; first colour = main image) — placeholder Unsplash photos in `public/products/lingerie-photos/`; homepage editorial photos in `public/editorial/`; collection tiles in `categoryPhotos` (src/lib/collections.ts).
 
 **Checkout** → [src/app/checkout/page.tsx](src/app/checkout/page.tsx) →
 [src/components/CheckoutForm.tsx](src/components/CheckoutForm.tsx) *(513 lines — the biggest file here)* →
@@ -96,16 +97,16 @@ SEO: `sitemap.ts` (lists every collection + guide automatically), `robots.ts`, `
 (copy + keywords in `site.seo`; while the store is closed only `/` is indexable) · `not-found.tsx` · `error.tsx` (root error boundary, added)
 · `loading.tsx` skeletons for `home`, `shop`, `product`, `checkout`, `favourites`, and
 the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
-`globals.css` (250 lines, all custom CSS/theme) · `admin/not-found.tsx` for 404s inside admin
+`globals.css` (all custom CSS/theme: ivory/claret/champagne tokens, square-cornered `.btn-*`, `.eyebrow`, `.ornament`, `.link-caps`) · `admin/not-found.tsx` for 404s inside admin
 
 **`src/app/api/`** — `products` (+`[slug]`, `[slug]/reviews`, `[slug]/notify`, `by-ids`) ·
 `orders` (+`track`) · `checkout` · `coupons` · `wishlist` · `newsletter` · `contact` ·
 `auth/*` · `admin/*` · `webhooks/stripe` · `payments/payfast/return`
 
 **`src/components/`** — `Header.tsx` (216) · `Footer.tsx` · `SearchBar.tsx` (249) ·
-`ProductCard.tsx` (swatches + in-card size quick add) · `ProductPurchase.tsx` · `ShopView.tsx` · `InfiniteProductGrid.tsx` · `ShopFilters.tsx` ·
+`ProductCard.tsx` (colour swatches + size select + quantity stepper + add to bag, right on the card) · `ProductPurchase.tsx` · `ShopView.tsx` · `InfiniteProductGrid.tsx` · `ShopFilters.tsx` ·
 `BraSizeCalculator.tsx` · `SizeCharts.tsx` · `SizeGuideDialog.tsx` ·
-`HeroSlider.tsx` · `StorySlider.tsx` · `Carousel.tsx` · `ReviewForm.tsx` · `StarRating.tsx` ·
+`Carousel.tsx` · `ReviewForm.tsx` · `StarRating.tsx` ·
 `FavouriteButton.tsx` / `FavouritesProvider.tsx` / `FavouritesGrid.tsx` / `FavouritesReminder.tsx` ·
 `RecentlyViewed.tsx` · `FreeShippingBar.tsx` · `NewsletterForm.tsx` · `BackInStockForm.tsx` ·
 `ContactForm.tsx` · `TrackOrderForm.tsx` (196) · `WhatsAppButton.tsx` ·
@@ -114,7 +115,9 @@ the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 
 **`scripts/`** — `download-photos.mjs`, `generate-art.mjs` (perfume-era asset tooling) ·
 `generate-lingerie-art.mjs` (writes the flat-lay SVGs in `public/products/lingerie/` + `public/banners/hero-*.svg`) ·
-`switch-catalog.mjs` (production catalog switch-over: dry run by default, `--apply` upserts lingerie + unpublishes the rest) ·
+`switch-catalog.mjs` (production catalog switch-over: dry run by default, `--apply` upserts lingerie + unpublishes the rest; resets stock, so do not re-run on a live store) ·
+`download-lingerie-photos.mjs` (fetches the placeholder Unsplash photos into `public/products/lingerie-photos/` + `public/editorial/`) ·
+`apply-photos.mjs` (production: updates only product `image`/`colors` from the catalog and creates missing products; dry run by default, `--apply` writes) ·
 `indexnow.mjs` (submits every sitemap URL to Bing/Yandex via IndexNow; key file in `public/`)
 
 ## Environment variables

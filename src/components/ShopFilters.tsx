@@ -29,7 +29,7 @@ export default function ShopFilters({ sizes }: { sizes: string[] }) {
   const color = params.get("color") ?? "";
   const active = ["q", "size", "color", "sale"].some((k) => params.get(k));
   const selectClass =
-    "field !w-auto min-w-0 cursor-pointer !rounded-full !py-2 !pl-3.5 !pr-8 text-sm";
+    "field !w-auto min-w-0 cursor-pointer !rounded-[2px] !py-2 !pl-3.5 !pr-8 text-sm";
 
   return (
     <div className="space-y-3">
@@ -39,7 +39,7 @@ export default function ShopFilters({ sizes }: { sizes: string[] }) {
             e.preventDefault();
             apply({ q: q.trim() });
           }}
-          className="flex w-full overflow-hidden rounded-full border border-parchment bg-surface transition focus-within:border-gold/60 sm:w-56"
+          className="flex w-full overflow-hidden rounded-[2px] border border-parchment bg-surface transition focus-within:border-gold/60 sm:w-56"
           role="search"
         >
           <label htmlFor="shop-search" className="sr-only">Search products</label>
@@ -89,7 +89,7 @@ export default function ShopFilters({ sizes }: { sizes: string[] }) {
           type="button"
           aria-pressed={params.get("sale") === "1"}
           onClick={() => apply({ sale: params.get("sale") === "1" ? "" : "1" })}
-          className={`rounded-full border px-4 py-2 text-sm transition ${
+          className={`rounded-[2px] border px-4 py-2 text-sm transition ${
             params.get("sale") === "1"
               ? "border-wine bg-wine text-white"
               : "border-parchment bg-surface hover:border-wine/50"
@@ -105,7 +105,7 @@ export default function ShopFilters({ sizes }: { sizes: string[] }) {
               setQ("");
               router.replace(pathname, { scroll: false });
             }}
-            className="rounded-full px-3 py-2 text-xs font-medium uppercase tracking-wider text-wine hover:bg-wine/10"
+            className="rounded-[2px] px-3 py-2 text-xs font-medium uppercase tracking-wider text-wine hover:bg-wine/10"
           >
             Clear filters ×
           </button>

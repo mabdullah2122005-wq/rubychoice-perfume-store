@@ -1,24 +1,29 @@
 @import "tailwindcss";
 
-/* ————— Ruby & blush theme (lingerie relaunch) —————
+/* ————— Maison theme: ivory, claret & champagne —————
+   A quiet, classic look: ivory pages, near-black ink, a deep claret accent
+   and champagne hairlines, with square corners throughout.
    Token names are kept from earlier themes (cream/ink/parchment/gold…) so
    every existing utility class re-themes consistently:
-   cream = warm-white backgrounds, ink = deep plum text,
-   gold = the ruby accent (CTAs, links), wine = sale/error rose.
+   cream = ivory backgrounds, ink = near-black text,
+   gold = the claret accent (CTAs, links), wine = sale/error red,
+   champagne = decorative hairlines and ornaments only (not for text).
    All text colours pass WCAG AA on the cream background. */
 @theme {
-  --color-cream: #fffaf9; /* page background */
-  --color-cream-dark: #fbefee; /* blush section background */
+  --color-cream: #fbf8f3; /* page background (ivory) */
+  --color-cream-dark: #f3ede4; /* sand section background */
   --color-surface: #ffffff; /* cards, inputs */
-  --color-surface-2: #fcf3f2; /* hovered / raised surface */
-  --color-parchment: #efdfe0; /* hairline borders */
-  --color-ink: #2b1d24; /* primary text */
-  --color-ink-soft: #6e5a64; /* muted text */
-  --color-gold: #a3173a; /* ruby accent */
-  --color-gold-dark: #7d1030; /* hover accent */
-  --color-blush: #f4c9cf;
-  --color-sage: #b39aa4;
-  --color-wine: #c81e4a; /* sale badges / errors */
+  --color-surface-2: #f7f2eb; /* hovered / raised surface */
+  --color-parchment: #e5dccf; /* hairline borders */
+  --color-ink: #1c1517; /* primary text */
+  --color-ink-soft: #675b5d; /* muted text */
+  --color-gold: #7a1f33; /* claret accent */
+  --color-gold-dark: #5a1424; /* hover accent */
+  --color-champagne: #b39368; /* ornaments, rules */
+  --color-champagne-soft: #e9dfcf;
+  --color-blush: #efdcd6;
+  --color-sage: #a89a90;
+  --color-wine: #a3243f; /* sale badges / errors */
 }
 
 @theme inline {
@@ -49,26 +54,60 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid rgb(163 23 58 / 0.6);
+  outline: 2px solid rgb(122 31 51 / 0.6);
   outline-offset: 2px;
 }
 
 /* ————— Shared components ————— */
 @layer components {
   .field {
-    @apply w-full rounded-xl border border-parchment bg-surface px-3.5 py-2.5 text-base text-ink outline-none transition placeholder:text-ink-soft/70 focus:border-gold/60 focus:ring-1 focus:ring-gold/20 sm:text-sm;
+    @apply w-full rounded-[2px] border border-parchment bg-surface px-3.5 py-2.5 text-base text-ink outline-none transition placeholder:text-ink-soft/70 focus:border-ink/50 focus:ring-1 focus:ring-ink/10 sm:text-sm;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-gold px-8 py-3.5 text-xs font-semibold uppercase tracking-[0.16em] text-white transition hover:bg-gold-dark hover:shadow-lg hover:shadow-gold/25 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-2 rounded-[2px] bg-gold px-8 py-3.5 text-[11px] font-medium uppercase tracking-[0.22em] text-white transition duration-300 hover:bg-gold-dark active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-dark {
+    @apply inline-flex items-center justify-center gap-2 rounded-[2px] bg-ink px-8 py-3.5 text-[11px] font-medium uppercase tracking-[0.22em] text-cream transition duration-300 hover:bg-gold active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40;
   }
   .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-ink/25 px-8 py-3.5 text-xs font-semibold uppercase tracking-[0.16em] text-ink transition hover:border-ink hover:bg-ink hover:text-cream active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 rounded-[2px] border border-ink/40 px-8 py-3.5 text-[11px] font-medium uppercase tracking-[0.22em] text-ink transition duration-300 hover:border-ink hover:bg-ink hover:text-cream active:scale-[0.99];
+  }
+  /* Light button for use on photographs and dark bands. */
+  .btn-light {
+    @apply inline-flex items-center justify-center gap-2 rounded-[2px] bg-cream px-8 py-3.5 text-[11px] font-medium uppercase tracking-[0.22em] text-ink transition duration-300 hover:bg-ink hover:text-cream active:scale-[0.99];
+  }
+  /* Underlined text link in small capitals ("Discover the collection"). */
+  .link-caps {
+    @apply inline-flex items-center gap-2 border-b border-current pb-1 text-[11px] font-medium uppercase tracking-[0.22em] transition hover:text-gold;
   }
   .card-panel {
-    @apply rounded-2xl border border-parchment bg-surface;
+    @apply rounded-[3px] border border-parchment bg-surface;
   }
   .chip {
-    @apply inline-flex items-center gap-1 rounded-full border border-parchment bg-cream-dark px-3 py-1 text-[10px] uppercase tracking-widest text-ink-soft;
+    @apply inline-flex items-center gap-1 rounded-[2px] border border-parchment bg-cream-dark px-3 py-1 text-[10px] uppercase tracking-[0.2em] text-ink-soft;
+  }
+  .eyebrow {
+    @apply text-[11px] font-medium uppercase tracking-[0.32em] text-gold;
+  }
+}
+
+/* Small champagne ornament between two hairlines (section headings).
+   In the components layer so utilities (hidden, justify-start…) override it. */
+@layer components {
+  .ornament {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    color: var(--color-champagne);
+  }
+  .ornament::before,
+  .ornament::after {
+    content: "";
+    height: 1px;
+    width: 2.5rem;
+    background: currentColor;
+    opacity: 0.7;
   }
 }
 
@@ -142,11 +181,11 @@ body {
   }
 }
 
-/* Gradient text — plum to ruby. `text-gradient-gold` is kept as an alias so
+/* Gradient text — ink to claret. `text-gradient-gold` is kept as an alias so
    older markup still styles correctly. */
 .text-gradient-ink,
 .text-gradient-gold {
-  background: linear-gradient(100deg, #2b1d24 0%, #7d1030 55%, #c81e4a 100%);
+  background: linear-gradient(100deg, #1c1517 0%, #5a1424 55%, #7a1f33 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -161,7 +200,7 @@ body {
   position: absolute;
   left: 0;
   bottom: -4px;
-  height: 1.5px;
+  height: 1px;
   width: 100%;
   background: var(--color-gold);
   transform: scaleX(0);

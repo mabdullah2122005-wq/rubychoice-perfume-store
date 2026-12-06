@@ -69,7 +69,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
   };
 
   return (
-    <article className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
+    <article className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
       <nav aria-label="Breadcrumb" className="text-xs text-ink-soft">
         <Link href="/" className="hover:text-ink">Home</Link> <span aria-hidden="true">/</span>{" "}
         <Link href="/guides" className="hover:text-ink">Guides</Link> <span aria-hidden="true">/</span>{" "}

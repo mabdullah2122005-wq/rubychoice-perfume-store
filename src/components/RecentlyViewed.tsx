@@ -49,9 +49,9 @@ export default function RecentlyViewed({ excludeSlug }: { excludeSlug?: string }
   if (items.length === 0) return null;
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <p className="text-xs uppercase tracking-[0.3em] text-gold">Pick up where you left off</p>
-      <h2 className="mt-1 font-serif text-2xl sm:text-3xl">Recently viewed</h2>
+    <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+      <p className="eyebrow">Pick up where you left off</p>
+      <h2 className="mt-2 font-serif text-2xl sm:text-3xl">Recently viewed</h2>
       <div className="no-scrollbar -mx-4 mt-5 flex snap-x gap-3 overflow-x-auto scroll-px-4 px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0">
         {items.map((item) => (
           <Link
@@ -59,7 +59,7 @@ export default function RecentlyViewed({ excludeSlug }: { excludeSlug?: string }
             href={`/product/${item.slug}`}
             className="group w-28 shrink-0 snap-start sm:w-36"
           >
-            <span className="relative block aspect-[4/5] overflow-hidden rounded-xl border border-parchment bg-cream-dark">
+            <span className="relative block aspect-[4/5] overflow-hidden bg-cream-dark">
               <Image
                 src={item.image}
                 alt=""
@@ -68,7 +68,7 @@ export default function RecentlyViewed({ excludeSlug }: { excludeSlug?: string }
                 className="object-cover transition duration-500 group-hover:scale-105"
               />
             </span>
-            <span className="mt-1.5 block truncate font-serif text-sm group-hover:text-gold-dark">
+            <span className="mt-2 block truncate font-serif text-sm group-hover:text-gold">
               {item.name}
             </span>
             <span className="block text-xs text-ink-soft">{formatPrice(item.priceCents)}</span>

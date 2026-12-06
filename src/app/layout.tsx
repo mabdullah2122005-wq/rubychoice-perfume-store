@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Cormorant_Garamond, Inter } from "next/font/google";
+import { Bodoni_Moda, Jost } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
 import { site } from "@/lib/site";
@@ -15,14 +15,16 @@ import { CartProvider } from "@/components/CartProvider";
 import { FavouritesProvider } from "@/components/FavouritesProvider";
 import { ToastProvider } from "@/components/ToastProvider";
 
-const display = Cormorant_Garamond({
+// Bodoni Moda (a classic high-contrast Didone, variable with optical sizes)
+// for headings; Jost (a clean geometric sans) for body text and labels.
+const display = Bodoni_Moda({
   variable: "--font-display",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
+  axes: ["opsz"],
 });
 
-const body = Inter({
+const body = Jost({
   variable: "--font-body",
   subsets: ["latin"],
 });
@@ -30,7 +32,7 @@ const body = Inter({
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#2b1d24",
+  themeColor: "#1c1517",
 };
 
 export async function generateMetadata(): Promise<Metadata> {

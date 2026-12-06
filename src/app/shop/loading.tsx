@@ -3,7 +3,7 @@ import { ProductGridSkeleton } from "@/components/Skeleton";
 /** Shown while the shop page waits for the product list query to resolve. */
 export default function Loading() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
       <div className="mb-6 h-3 w-24 animate-pulse rounded bg-cream-dark" />
       <div className="mb-8 h-10 w-1/2 animate-pulse rounded bg-cream-dark" />
       <div className="grid gap-6 lg:grid-cols-[220px_1fr]">

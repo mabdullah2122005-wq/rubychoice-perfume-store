@@ -36,6 +36,8 @@ const navLinks: NavLink[] = [
   { href: "/size-guide", label: "Size guide" },
 ];
 
+const iconBtn = "relative p-1.5 text-ink transition hover:text-gold";
+
 export default function Header({
   user,
   announcement,
@@ -52,111 +54,96 @@ export default function Header({
   return (
     <header className="sticky top-0 z-50">
       {/* Announcement bar */}
-      <div className="bg-ink text-center text-[11px] font-medium tracking-wide text-cream sm:text-xs">
+      <div className="bg-ink text-center text-[10px] font-medium uppercase tracking-[0.2em] text-cream/90 sm:text-[11px] sm:tracking-[0.24em]">
         <p className="px-4 py-2">
           {announcement ||
             `Discreet packaging · Cash on Delivery · Free delivery over ${formatPrice(site.freeShippingThresholdCents)}`}
         </p>
       </div>
 
-      <div className="border-b border-parchment bg-cream/95 shadow-sm shadow-black/[0.04] backdrop-blur-xl">
-        {/* Main row: logo · search · actions */}
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:h-20 sm:gap-8 sm:px-6">
-          <button
-            type="button"
-            className="-ml-1 p-1 lg:hidden"
-            aria-label="Toggle menu"
-            aria-expanded={open}
-            onClick={() => setOpen((o) => !o)}
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-              {open ? (
-                <path d="M6 6l12 12M18 6L6 18" />
-              ) : (
-                <path d="M4 7h16M4 12h16M4 17h16" />
-              )}
-            </svg>
-          </button>
+      <div className="border-b border-parchment bg-cream/95 backdrop-blur-xl">
+        {/* Main row: tools · centred logo · bag */}
+        <div className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:h-[84px] sm:px-6">
+          <div className="flex items-center gap-1 sm:gap-3">
+            <button
+              type="button"
+              className={`${iconBtn} lg:hidden`}
+              aria-label="Toggle menu"
+              aria-expanded={open}
+              onClick={() => setOpen((o) => !o)}
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+                {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M3 7h18M3 12h18M3 17h18" />}
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSearchOpen((s) => !s)}
+              className={`${iconBtn} flex items-center gap-2`}
+              aria-label="Search"
+              aria-expanded={searchOpen}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M21 21l-4.5-4.5" />
+              </svg>
+              <span className="hidden text-[11px] uppercase tracking-[0.2em] lg:inline">Search</span>
+            </button>
+            <Link
+              href="/track"
+              className="ml-3 hidden text-[11px] uppercase tracking-[0.2em] text-ink transition hover:text-gold xl:block"
+            >
+              Track order
+            </Link>
+          </div>
 
-          <Link href="/" className="shrink-0 leading-none" aria-label={`${site.name} home`}>
-            <span className="block font-serif text-[1.15rem] tracking-[0.12em] text-ink min-[400px]:text-[1.35rem] min-[400px]:tracking-[0.16em] sm:text-3xl sm:tracking-[0.2em]">
+          <Link href="/" className="text-center leading-none" aria-label={`${site.name} home`}>
+            <span className="block whitespace-nowrap font-serif text-[1.3rem] font-medium tracking-[0.18em] text-ink min-[400px]:text-[1.45rem] sm:text-[2rem] sm:tracking-[0.24em]">
               {site.name.toUpperCase()}
             </span>
-            <span className="mt-0.5 block text-[9px] uppercase tracking-[0.32em] text-gold sm:text-[10px]">
-              Lingerie · Pakistan
+            <span className="mt-1 block text-[8.5px] uppercase tracking-[0.42em] text-ink-soft sm:mt-1.5 sm:text-[10px] sm:tracking-[0.5em]">
+              Lingerie &amp; Nightwear
             </span>
           </Link>
 
-          <div className="hidden flex-1 justify-center px-4 md:flex">
-            <div className="w-full max-w-lg">
-              <SearchBar id="header-search" />
-            </div>
-          </div>
-
-          <div className="ml-auto flex shrink-0 items-center gap-3 sm:gap-5">
+          <div className="flex items-center justify-end gap-1 sm:gap-3">
             {user?.role === "ADMIN" && (
               <Link
                 href="/admin"
-                className="hidden rounded-full border border-ink/30 px-3.5 py-1.5 text-[10px] uppercase tracking-widest text-ink transition hover:bg-ink hover:text-cream sm:block"
+                className="hidden border border-ink/30 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] text-ink transition hover:bg-ink hover:text-cream sm:block"
               >
                 Admin
               </Link>
             )}
             <Link
-              href="/track"
-              className="hidden text-xs uppercase tracking-widest text-ink-soft transition hover:text-ink lg:block"
-            >
-              Track order
-            </Link>
-            <Link
               href={user ? "/account" : "/login"}
-              className="hidden items-center gap-1.5 text-sm text-ink-soft transition hover:text-ink sm:flex"
+              className={`${iconBtn} hidden sm:block`}
+              aria-label={user ? "My account" : "Sign in"}
+              title={user ? user.name : "Sign in"}
             >
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                <circle cx="12" cy="8" r="3.5" />
-                <path d="M4.5 20c1.3-3.5 4.2-5 7.5-5s6.2 1.5 7.5 5" />
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+                <circle cx="12" cy="8" r="3.6" />
+                <path d="M4.5 20.5c1.3-3.6 4.2-5.2 7.5-5.2s6.2 1.6 7.5 5.2" />
               </svg>
-              {user ? user.name.split(" ")[0] : "Sign in"}
             </Link>
-            <button
-              type="button"
-              onClick={() => setSearchOpen((s) => !s)}
-              className="p-1 text-ink-soft transition hover:text-ink md:hidden"
-              aria-label="Search"
-              aria-expanded={searchOpen}
-            >
-              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <path d="M21 21l-4.5-4.5" />
-              </svg>
-            </button>
-            <Link
-              href="/favourites"
-              className="relative p-1 text-ink-soft transition hover:text-wine"
-              aria-label={`Favourites, ${favCount} saved`}
-            >
-              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                <path d="M12 21s-7.5-4.7-9.7-9.2C.8 8.6 2.8 5 6.4 5c2.2 0 3.7 1.2 5.6 3.4C13.9 6.2 15.4 5 17.6 5c3.6 0 5.6 3.6 4.1 6.8C19.5 16.3 12 21 12 21z" />
+            <Link href="/favourites" className={iconBtn} aria-label={`Favourites, ${favCount} saved`}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+                <path d="M12 20.5s-7.5-4.6-9.6-9C.9 8.4 2.9 4.8 6.5 4.8c2.2 0 3.6 1.2 5.5 3.4 1.9-2.2 3.3-3.4 5.5-3.4 3.6 0 5.6 3.6 4.1 6.7-2.1 4.4-9.6 9-9.6 9z" />
               </svg>
               {favCount > 0 && (
-                <span className="absolute -right-1.5 -top-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-wine px-1 text-[10px] font-semibold text-cream">
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[9px] font-medium text-cream">
                   {favCount}
                 </span>
               )}
             </Link>
-            <button
-              type="button"
-              onClick={openCart}
-              className="relative p-1 text-ink-soft transition hover:text-ink"
-              aria-label={`Open cart, ${count} items`}
-            >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M6 2 3 6v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                <path d="M3 6h18" />
-                <path d="M16 10a4 4 0 0 1-8 0" />
+            <button type="button" onClick={openCart} className={`${iconBtn} flex items-center gap-2`} aria-label={`Open bag, ${count} items`}>
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 8h14l-1.2 12.5H6.2z" />
+                <path d="M9 10V6.5a3 3 0 0 1 6 0V10" />
               </svg>
+              <span className="hidden text-[11px] uppercase tracking-[0.2em] lg:inline">Bag ({count})</span>
               {count > 0 && (
-                <span className="absolute -right-1.5 -top-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-ink px-1 text-[10px] font-semibold text-cream">
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-ink px-1 text-[9px] font-medium text-cream lg:hidden">
                   {count}
                 </span>
               )}
@@ -164,43 +151,45 @@ export default function Header({
           </div>
         </div>
 
-        {/* Mobile search — revealed when the search icon is tapped */}
+        {/* Search — revealed by the search button */}
         {searchOpen && (
-          <div className="flex items-center gap-2 px-4 pb-3 md:hidden">
-            <div className="flex-1">
-              <SearchBar id="header-search-mobile" autoFocus onSearch={() => setSearchOpen(false)} />
+          <div className="border-t border-parchment/70 px-4 py-3">
+            <div className="mx-auto flex max-w-2xl items-center gap-3">
+              <div className="flex-1">
+                <SearchBar id="header-search" autoFocus onSearch={() => setSearchOpen(false)} />
+              </div>
+              <button
+                type="button"
+                onClick={() => setSearchOpen(false)}
+                className="shrink-0 text-[11px] uppercase tracking-[0.2em] text-ink-soft hover:text-ink"
+              >
+                Close
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setSearchOpen(false)}
-              className="shrink-0 text-xs uppercase tracking-widest text-ink-soft"
-            >
-              Cancel
-            </button>
           </div>
         )}
 
         {/* Desktop category nav */}
-        <nav className="hidden justify-center gap-5 border-t border-parchment/70 lg:flex xl:gap-7" aria-label="Main">
+        <nav className="hidden justify-center gap-7 border-t border-parchment/70 lg:flex xl:gap-10" aria-label="Main">
           {navLinks.map((l) =>
             l.children ? (
               <div key={l.label} className="group relative">
                 <Link
                   href={l.href}
-                  className="nav-link flex items-center gap-1 py-3 text-[13px] font-medium uppercase tracking-[0.1em] text-ink-soft transition hover:text-ink"
+                  className="nav-link flex items-center gap-1 py-3.5 text-[11.5px] uppercase tracking-[0.2em] text-ink transition hover:text-gold"
                   aria-haspopup="true"
                 >
                   {l.label}
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                     <path d="M6 9l6 6 6-6" />
                   </svg>
                 </Link>
-                <div className="invisible absolute left-1/2 top-full z-50 w-56 -translate-x-1/2 translate-y-1 rounded-2xl border border-parchment bg-surface p-2 opacity-0 shadow-xl shadow-ink/10 transition group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+                <div className="invisible absolute left-1/2 top-full z-50 w-60 -translate-x-1/2 translate-y-1 border border-parchment bg-surface py-3 opacity-0 shadow-xl shadow-ink/5 transition group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
                   {l.children.map((c) => (
                     <Link
                       key={c.href}
                       href={c.href}
-                      className="block rounded-xl px-3 py-2 text-sm text-ink-soft transition hover:bg-cream-dark hover:text-gold-dark"
+                      className="block px-5 py-2 text-[13px] text-ink-soft transition hover:bg-surface-2 hover:text-gold"
                     >
                       {c.label}
                     </Link>
@@ -211,8 +200,8 @@ export default function Header({
               <Link
                 key={l.label}
                 href={l.href}
-                className={`nav-link py-3 text-[13px] font-medium uppercase tracking-[0.1em] transition ${
-                  l.accent ? "text-wine hover:text-gold-dark" : "text-ink-soft hover:text-ink"
+                className={`nav-link py-3.5 text-[11.5px] uppercase tracking-[0.2em] transition ${
+                  l.accent ? "text-wine hover:text-gold-dark" : "text-ink hover:text-gold"
                 }`}
               >
                 {l.label}
@@ -224,26 +213,26 @@ export default function Header({
         {/* Mobile menu */}
         {open && (
           <nav
-            className="max-h-[calc(100dvh-7rem)] overflow-y-auto border-t border-parchment bg-cream px-4 pb-5 pt-2 lg:hidden"
+            className="max-h-[calc(100dvh-7rem)] overflow-y-auto border-t border-parchment bg-cream px-5 pb-6 pt-2 lg:hidden"
             key={pathname}
             aria-label="Main"
           >
             {navLinks.map((l) =>
               l.children ? (
-                <details key={l.label} className="group border-b border-parchment/60">
-                  <summary className="flex cursor-pointer list-none items-center justify-between py-3 text-sm font-medium uppercase tracking-[0.1em] text-ink">
+                <details key={l.label} className="group border-b border-parchment/70">
+                  <summary className="flex cursor-pointer list-none items-center justify-between py-3.5 text-[12px] uppercase tracking-[0.2em] text-ink">
                     {l.label}
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="text-ink-soft transition group-open:rotate-180" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="text-ink-soft transition group-open:rotate-180" aria-hidden="true">
                       <path d="M6 9l6 6 6-6" />
                     </svg>
                   </summary>
-                  <div className="grid grid-cols-2 gap-1 pb-3">
+                  <div className="grid grid-cols-2 gap-x-4 pb-3">
                     {l.children.map((c) => (
                       <Link
                         key={c.href}
                         href={c.href}
                         onClick={() => setOpen(false)}
-                        className="rounded-lg bg-cream-dark px-3 py-2 text-sm text-ink-soft"
+                        className="py-2 text-sm text-ink-soft"
                       >
                         {c.label}
                       </Link>
@@ -255,7 +244,7 @@ export default function Header({
                   key={l.label}
                   href={l.href}
                   onClick={() => setOpen(false)}
-                  className={`block border-b border-parchment/60 py-3 text-sm font-medium uppercase tracking-[0.1em] transition ${
+                  className={`block border-b border-parchment/70 py-3.5 text-[12px] uppercase tracking-[0.2em] transition ${
                     l.accent ? "text-wine" : "text-ink"
                   }`}
                 >
@@ -266,31 +255,27 @@ export default function Header({
             <Link
               href="/favourites"
               onClick={() => setOpen(false)}
-              className="block border-b border-parchment/60 py-3 text-sm uppercase tracking-[0.14em] text-ink-soft transition hover:text-ink"
+              className="block border-b border-parchment/70 py-3.5 text-[12px] uppercase tracking-[0.2em] text-ink-soft transition hover:text-ink"
             >
               Favourites{favCount > 0 ? ` (${favCount})` : ""}
             </Link>
             <Link
               href="/track"
               onClick={() => setOpen(false)}
-              className="block border-b border-parchment/60 py-3 text-sm uppercase tracking-[0.14em] text-ink-soft transition hover:text-ink"
+              className="block border-b border-parchment/70 py-3.5 text-[12px] uppercase tracking-[0.2em] text-ink-soft transition hover:text-ink"
             >
               Track order
             </Link>
-            <div className="mt-4 flex gap-3">
+            <div className="mt-5 flex gap-3">
               <Link
                 href={user ? "/account" : "/login"}
                 onClick={() => setOpen(false)}
-                className="btn-outline flex-1 !py-2.5"
+                className="btn-outline flex-1 !py-3"
               >
                 {user ? "My account" : "Sign in"}
               </Link>
               {user?.role === "ADMIN" && (
-                <Link
-                  href="/admin"
-                  onClick={() => setOpen(false)}
-                  className="btn-primary flex-1 !py-2.5"
-                >
+                <Link href="/admin" onClick={() => setOpen(false)} className="btn-dark flex-1 !py-3">
                   Admin
                 </Link>
               )}

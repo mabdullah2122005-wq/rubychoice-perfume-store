@@ -46,7 +46,7 @@ export default function FavouriteButton({
         onClick={onClick}
         aria-pressed={active}
         aria-label={active ? "Remove from favourites" : "Add to favourites"}
-        className="flex items-center justify-center rounded-full border border-parchment bg-surface px-4 transition hover:border-gold"
+        className="flex items-center justify-center rounded-[2px] border border-parchment bg-surface px-4 transition hover:border-ink"
       >
         <Heart filled={active} />
       </button>

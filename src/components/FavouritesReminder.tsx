@@ -16,11 +16,11 @@ export default function FavouritesReminder() {
 
   return (
     <section className="border-y border-parchment bg-cream-dark">
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-wine">Don&apos;t forget</p>
-            <h2 className="mt-1 font-serif text-2xl sm:text-4xl">Your favourites</h2>
+            <p className="eyebrow">Don&apos;t forget</p>
+            <h2 className="mt-2 font-serif text-2xl sm:text-4xl">Your favourites</h2>
           </div>
           <Link href="/favourites" className="nav-link text-sm text-gold">
             View all →
@@ -35,7 +35,7 @@ export default function FavouritesReminder() {
             >
               <Link
                 href={`/product/${item.slug}`}
-                className="group block overflow-hidden rounded-2xl border border-parchment bg-cream"
+                className="group block"
               >
                 <span className="relative block aspect-[4/5] overflow-hidden bg-cream-dark">
                   <Image
@@ -46,8 +46,8 @@ export default function FavouritesReminder() {
                     className="object-cover transition duration-500 group-hover:scale-105"
                   />
                 </span>
-                <span className="block p-3">
-                  <span className="block truncate font-serif text-sm group-hover:text-gold-dark">
+                <span className="block pt-2.5">
+                  <span className="block truncate font-serif text-sm group-hover:text-gold">
                     {item.name}
                   </span>
                   <span className="block text-xs text-ink-soft">{formatPrice(item.priceCents)}</span>
@@ -55,7 +55,7 @@ export default function FavouritesReminder() {
               </Link>
               <Link
                 href={`/product/${item.slug}`}
-                className="mt-2 block w-full rounded-full border border-ink/20 py-1.5 text-center text-[10px] font-medium uppercase tracking-[0.18em] transition hover:border-gold hover:bg-gold hover:text-cream"
+                className="mt-2 block w-full rounded-[2px] border border-ink/30 py-2 text-center text-[10px] font-medium uppercase tracking-[0.2em] transition hover:border-ink hover:bg-ink hover:text-cream"
               >
                 Choose size
               </Link>

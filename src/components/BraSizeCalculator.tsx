@@ -21,7 +21,7 @@ export default function BraSizeCalculator({ compact = false }: { compact?: boole
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-medium">Your measurements</p>
-          <div className="flex rounded-full border border-parchment p-0.5 text-xs" role="group" aria-label="Units">
+          <div className="flex rounded-[2px] border border-parchment p-0.5 text-xs" role="group" aria-label="Units">
             {(["in", "cm"] as const).map((u) => (
               <button
                 key={u}
@@ -31,7 +31,7 @@ export default function BraSizeCalculator({ compact = false }: { compact?: boole
                   setUnit(u);
                   setResult(null);
                 }}
-                className={`rounded-full px-3 py-1 transition ${unit === u ? "bg-ink text-cream" : "text-ink-soft"}`}
+                className={`rounded-[2px] px-3 py-1 transition ${unit === u ? "bg-ink text-cream" : "text-ink-soft"}`}
               >
                 {u === "in" ? "Inches" : "cm"}
               </button>
@@ -74,7 +74,7 @@ export default function BraSizeCalculator({ compact = false }: { compact?: boole
       </form>
 
       {result && (
-        <div aria-live="polite" className="mt-5 rounded-2xl bg-cream-dark p-4 sm:p-5">
+        <div aria-live="polite" className="mt-5 rounded-[2px] bg-cream-dark p-4 sm:p-5">
           {result.ok ? (
             <>
               <p className="text-xs uppercase tracking-wider text-ink-soft">Your suggested size</p>

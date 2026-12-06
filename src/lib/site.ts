@@ -101,6 +101,9 @@ export const site = {
     { name: "Teal", hex: "#1f6f72" },
     { name: "Peach", hex: "#f4b493" },
     { name: "Grey", hex: "#9a979b" },
+    { name: "Blue", hex: "#2f4f9e" },
+    { name: "Sky", hex: "#a9c1db" },
+    { name: "Ivory", hex: "#efe7d6" },
   ] as const,
   provinces: [
     "Punjab",

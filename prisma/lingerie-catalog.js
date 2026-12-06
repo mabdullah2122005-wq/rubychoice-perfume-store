@@ -16,6 +16,10 @@ const PALETTE = {
   Teal: "#1f6f72",
   Peach: "#f4b493",
   Grey: "#9a979b",
+  Blue: "#2f4f9e",
+  Sky: "#a9c1db",
+  Ivory: "#efe7d6",
+  Floral: "#c9a3c8", // print (not a filter colour)
   // Multi-colour packs (swatch shows the lead colour).
   Neutrals: "#e8c4a8",
   Pastels: "#f1bfc4",
@@ -56,7 +60,7 @@ const products = [
     features: "Lightly padded moulded cups\nWire-free comfort\nBreathable cotton lining\nAdjustable straps\n3 rows of hook-and-eye closure",
     care: CARE_DELICATE,
     tags: ["padded", "wire-free", "cotton", "everyday"],
-    colors: ["Skin", "Black", "White", "Blush"],
+    colors: ["Black", "White", "Skin", "Blush"],
     sizeOptions: BRA,
     priceCents: rs(1490),
     compareAtCents: rs(1790),
@@ -76,7 +80,7 @@ const products = [
     features: "Seamless bonded finish\nBreathable spacer-foam padding\nWire-free\nConvertible straps (regular or criss-cross)",
     care: CARE_DELICATE,
     tags: ["padded", "seamless", "wire-free", "everyday"],
-    colors: ["Skin", "Mocha", "Black", "Lavender"],
+    colors: ["Floral", "Skin", "Black", "Lavender"],
     sizeOptions: BRA,
     priceCents: rs(1690),
     compareAtCents: null,
@@ -116,7 +120,7 @@ const products = [
     features: "Non-padded seamed cups\nFull coverage\nWire-free\nWide cushioned straps\nSizes up to 44DD",
     care: CARE_COTTON,
     tags: ["non-padded", "wire-free", "cotton", "everyday", "plus-size"],
-    colors: ["Skin", "White", "Peach", "Grey"],
+    colors: ["White", "Skin", "Peach", "Grey"],
     sizeOptions: ["32B", "34B", "34C", "36B", "36C", "36D", "38C", "38D", "40C", "40D", "42C", "42D", "44D", "44DD"],
     priceCents: rs(990),
     compareAtCents: null,
@@ -156,7 +160,7 @@ const products = [
     features: "Triangle cups\nWire-free and unlined\nRemovable soft pads included\nStretch lace band",
     care: CARE_DELICATE,
     tags: ["non-padded", "wire-free", "lace"],
-    colors: ["Black", "Blush", "White"],
+    colors: ["Blue", "Black", "Blush", "White"],
     sizeOptions: ["S", "M", "L", "XL"],
     priceCents: rs(1290),
     compareAtCents: null,
@@ -196,7 +200,7 @@ const products = [
     features: "Deep plunge centre\nPush-up padding\nUnderwired\nSmooth microfibre finish",
     care: CARE_DELICATE,
     tags: ["padded", "underwired"],
-    colors: ["Skin", "Black", "Ruby"],
+    colors: ["Blue", "Skin", "Black", "Ruby"],
     sizeOptions: ["32A", "32B", "34B", "34C", "36B", "36C", "38C"],
     priceCents: rs(1990),
     compareAtCents: null,
@@ -216,7 +220,7 @@ const products = [
     features: "Minimises projection\nFull-coverage unlined cups\nUnderwired support\nWide padded straps\n4 rows of hooks",
     care: CARE_DELICATE,
     tags: ["non-padded", "underwired", "plus-size"],
-    colors: ["Skin", "Black", "Mocha"],
+    colors: ["Black", "Skin", "Mocha"],
     sizeOptions: BRA_PLUS,
     priceCents: rs(2190),
     compareAtCents: null,
@@ -236,7 +240,7 @@ const products = [
     features: "One-hand drop-down nursing clips\nWire-free and stretchy\nExtra hook rows\nSoft cotton lining",
     care: CARE_COTTON,
     tags: ["non-padded", "wire-free", "cotton", "maternity"],
-    colors: ["Skin", "White", "Grey"],
+    colors: ["Blue", "Skin", "White", "Grey"],
     sizeOptions: ["34B", "34C", "36B", "36C", "36D", "38C", "38D", "40C", "40D", "42D"],
     priceCents: rs(1690),
     compareAtCents: null,
@@ -276,7 +280,7 @@ const products = [
     features: "Front hook closure\nFull-coverage cotton cups\nWire-free\nWide supportive back",
     care: CARE_COTTON,
     tags: ["non-padded", "wire-free", "cotton", "plus-size"],
-    colors: ["Skin", "White"],
+    colors: ["White", "Skin"],
     sizeOptions: ["34B", "36B", "36C", "38C", "38D", "40C", "40D", "42C", "42D", "44D"],
     priceCents: rs(1390),
     compareAtCents: null,
@@ -298,7 +302,7 @@ const products = [
     features: "Pack of 3\nFull coverage\nSoft covered waistband\nPure cotton gusset",
     care: CARE_COTTON,
     tags: ["cotton", "everyday", "value-pack"],
-    colors: ["Neutrals", "Pastels", "Darks"],
+    colors: ["Pastels", "Darks", "Neutrals"],
     sizeOptions: LETTER,
     priceCents: rs(990),
     compareAtCents: rs(1170),
@@ -338,7 +342,7 @@ const products = [
     features: "High-rise fit\nWide soft waistband\nFull coverage\nSizes up to 4XL",
     care: CARE_COTTON,
     tags: ["cotton", "everyday", "plus-size"],
-    colors: ["Skin", "Black", "Mocha"],
+    colors: ["White", "Skin", "Black", "Mocha"],
     sizeOptions: LETTER_PLUS,
     priceCents: rs(590),
     compareAtCents: null,
@@ -358,7 +362,7 @@ const products = [
     features: "Pack of 2\nNo visible panty lines\nLaser-cut edges\nCotton gusset",
     care: CARE_DELICATE,
     tags: ["seamless", "everyday", "value-pack"],
-    colors: ["Neutrals"],
+    colors: ["Teal"],
     sizeOptions: ["S", "M", "L", "XL"],
     priceCents: rs(890),
     compareAtCents: null,
@@ -378,7 +382,7 @@ const products = [
     features: "Extra leg coverage\nSoft waistband\nCotton gusset",
     care: CARE_COTTON,
     tags: ["cotton", "everyday"],
-    colors: ["Grey", "Navy", "Black"],
+    colors: ["Navy", "Grey", "Black"],
     sizeOptions: LETTER,
     priceCents: rs(550),
     compareAtCents: null,
@@ -400,7 +404,7 @@ const products = [
     features: "Push-up lace bra + matching bikini\nUnderwired support\nGift pouch included\nPanty size matched to bra size",
     care: CARE_DELICATE,
     tags: ["padded", "underwired", "lace", "bridal"],
-    colors: ["Ruby", "Maroon", "White"],
+    colors: ["White", "Ruby", "Maroon"],
     sizeOptions: ["32B", "34B", "34C", "36B", "36C", "36D", "38C", "38D"],
     priceCents: rs(3490),
     compareAtCents: rs(3990),
@@ -420,7 +424,7 @@ const products = [
     features: "Lightly padded, wire-free bra\nMatching satin bikini\nBow detail",
     care: CARE_DELICATE,
     tags: ["padded", "wire-free"],
-    colors: ["Blush", "Lavender", "Black"],
+    colors: ["Black", "Blush", "Lavender"],
     sizeOptions: ["32B", "34B", "34C", "36B", "36C", "38C"],
     priceCents: rs(2690),
     compareAtCents: null,
@@ -440,7 +444,7 @@ const products = [
     features: "Non-padded cotton bra + matching brief\nWire-free\nBreathable all day",
     care: CARE_COTTON,
     tags: ["non-padded", "wire-free", "cotton", "everyday"],
-    colors: ["Skin", "Peach", "Grey"],
+    colors: ["White", "Skin", "Peach", "Grey"],
     sizeOptions: ["32B", "34B", "34C", "36B", "36C", "38C", "38D", "40C", "40D"],
     priceCents: rs(2190),
     compareAtCents: null,
@@ -462,7 +466,7 @@ const products = [
     features: "Knee length\nLace bodice and hem\nAdjustable straps\nRelaxed A-line fit",
     care: CARE_DELICATE,
     tags: ["lace", "bridal"],
-    colors: ["Ruby", "Black", "Blush", "Navy"],
+    colors: ["Black", "Ruby", "Blush", "Navy"],
     sizeOptions: LETTER,
     priceCents: rs(2490),
     compareAtCents: null,
@@ -475,14 +479,14 @@ const products = [
     name: "Cotton Pyjama Set",
     tagline: "Button-front shirt and pull-on pyjama in breathable cotton",
     description:
-      "A classic short-sleeve shirt with contrast piping and a matching pull-on pyjama with a drawstring waist, all in breathable cotton for hot nights.",
+      "A classic long-sleeve shirt with contrast piping and a matching pull-on pyjama with a drawstring waist, all in soft, breathable cotton.",
     category: "Nightwear",
     style: "Pyjama Set",
     fabric: "100% cotton",
-    features: "Short-sleeve button-front shirt\nDrawstring pyjama with pockets\nContrast piping\nBreathable cotton",
+    features: "Long-sleeve button-front shirt\nDrawstring pyjama with pockets\nContrast piping\nBreathable cotton",
     care: CARE_COTTON,
     tags: ["cotton", "everyday"],
-    colors: ["Lavender", "Peach", "Grey"],
+    colors: ["Blush", "Ivory", "Sky"],
     sizeOptions: LETTER,
     priceCents: rs(2990),
     compareAtCents: null,
@@ -502,13 +506,53 @@ const products = [
     features: "3 pieces: robe, nighty and panty\nLace cuffs and bodice\nTie belt\nGift pouch included",
     care: CARE_DELICATE,
     tags: ["lace", "bridal"],
-    colors: ["Maroon", "Ruby", "White"],
+    colors: ["White", "Maroon", "Ruby"],
     sizeOptions: ["S", "M", "L", "XL"],
     priceCents: rs(4990),
     compareAtCents: rs(5990),
     stock: 25,
     featured: true,
     art: { shape: "gown", lace: true },
+  },
+  {
+    slug: "satin-pyjama-set",
+    name: "Satin Pyjama Set",
+    tagline: "Long-sleeve satin shirt and wide pyjama with contrast piping",
+    description:
+      "Our most-gifted nightwear: a relaxed long-sleeve satin shirt with a notch collar and contrast piping, paired with a wide-leg pull-on pyjama.\nCool and smooth against the skin, and elegant enough for Eid mornings and family visits.",
+    category: "Nightwear",
+    style: "Pyjama Set",
+    fabric: "Satin (97% polyester, 3% spandex)",
+    features: "Long-sleeve button-front shirt\nWide-leg pyjama with soft elastic waist\nContrast piping\nChest pocket",
+    care: CARE_DELICATE,
+    tags: [],
+    colors: ["Navy", "Lavender", "Ivory"],
+    sizeOptions: LETTER,
+    priceCents: rs(3490),
+    compareAtCents: rs(3990),
+    stock: 40,
+    featured: true,
+    art: { shape: "pyjama" },
+  },
+  {
+    slug: "satin-wrap-robe",
+    name: "Satin Wrap Robe",
+    tagline: "Ankle-length satin robe with a shawl collar and tie belt",
+    description:
+      "A long, fluid satin robe with a contrast shawl collar, deep pockets and a tie belt. Wear it over a nighty or pyjamas on slow mornings.\nA favourite for bridal trousseaus and gifting.",
+    category: "Nightwear",
+    style: "Robe",
+    fabric: "Satin (97% polyester, 3% spandex)",
+    features: "Ankle length\nContrast shawl collar\nTie belt with inner tie\nTwo side pockets",
+    care: CARE_DELICATE,
+    tags: ["bridal"],
+    colors: ["Blush", "Sky", "Black"],
+    sizeOptions: ["S/M", "L/XL"],
+    priceCents: rs(2990),
+    compareAtCents: null,
+    stock: 30,
+    featured: true,
+    art: { shape: "gown" },
   },
 
   // ————— Shapewear —————
@@ -586,7 +630,7 @@ const products = [
     features: "Full length\nAnti-cling fabric\nAdjustable straps\nSkin-tone shades available",
     care: CARE_DELICATE,
     tags: ["everyday"],
-    colors: ["Skin", "Mocha", "Black", "White"],
+    colors: ["White", "Skin", "Mocha", "Black"],
     sizeOptions: LETTER,
     priceCents: rs(1490),
     compareAtCents: null,
@@ -599,14 +643,75 @@ const products = [
 const colorSlug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 const imagePath = (slug, color) => `/products/lingerie/${slug}-${colorSlug(color)}.svg`;
 
+// Placeholder photography (free Unsplash photos, fetched by
+// scripts/download-lingerie-photos.mjs into public/products/lingerie-photos/).
+// Per product: a photo file for each colour that has one. The first colour in
+// the product's `colors` list must have a photo (it becomes the main image);
+// colours without their own photo show the main photo. Products not listed
+// here fall back to the generated SVG art. Replace with real product shots
+// before launch.
+const PHOTOS = {
+  "everyday-cotton-tshirt-bra": { Black: "bra-black-mesh", White: "bra-white-lace" },
+  "cloud-seamless-padded-bra": { Floral: "bra-floral-padded", Black: "bra-black-mesh" },
+  "ruby-lace-push-up-bra": { Ruby: "bralette-ruby-lace", Black: "bra-black-lace", Maroon: "bralette-ruby-lace" },
+  "soft-cotton-non-padded-bra": { White: "bralette-white-cotton" },
+  "daily-comfort-bra-3-pack": { Neutrals: "bras-nude-black" },
+  "lace-bralette": { Blue: "bra-blue-lace-hanger", Black: "bra-black-lace" },
+  "active-flex-sports-bra": { Black: "bra-black-sports" },
+  "plunge-push-up-bra": { Blue: "bra-blue-lace-hanging", Black: "bra-black-lace", Ruby: "bralette-ruby-lace" },
+  "full-support-minimizer-bra": { Black: "bra-black-lace" },
+  "easy-clip-nursing-bra": { Blue: "bra-blue-lace-detail" },
+  "first-bra-cotton-2-pack": { Pastels: "bra-green-cotton" },
+  "front-open-comfort-bra": { White: "bras-rail" },
+  "pure-cotton-brief-3-pack": { Pastels: "briefs-pastel", Darks: "briefs-navy-plaid" },
+  "lace-trim-bikini-panty": { Black: "briefs-grey-black" },
+  "high-waist-cotton-brief": { White: "briefs-white-plum" },
+  "seamless-hipster-2-pack": { Teal: "briefs-teal-gingham" },
+  "cotton-boyshort": { Navy: "briefs-navy-plaid", Grey: "briefs-grey-black" },
+  "ruby-bridal-lace-set": { White: "lace-ivory", Ruby: "bralette-ruby-lace", Maroon: "bralette-ruby-lace" },
+  "satin-bow-bra-panty-set": { Black: "cami-set-black-satin" },
+  "everyday-cotton-bra-set": { White: "bra-white-lace" },
+  "satin-lace-nighty": { Black: "slip-black-lace" },
+  "cotton-pyjama-set": { Blush: "pyjamas-blush", Ivory: "pyjamas-ivory", Sky: "pyjamas-sky" },
+  "bridal-3-piece-gown-set": { White: "bridal-robe" },
+  "tummy-control-high-waist-shaper": { Skin: "brief-nude-lace" },
+  "full-body-shaper": { Skin: "lace-blush" },
+  "cotton-camisole-2-pack": { Neutrals: "camisoles-stack" },
+  "full-length-slip": { White: "nightgown-white" },
+  "satin-pyjama-set": { Navy: "satin-pj-navy", Lavender: "satin-pj-lavender", Ivory: "satin-pj-ivory" },
+  "satin-wrap-robe": { Blush: "robe-blush", Sky: "robe-sky", Black: "robe-black-velvet" },
+};
+
+const photoPath = (file) => `/products/lingerie-photos/${file}.jpg`;
+
+/** Colour list + per-colour image for a product (photo if there is one, else the SVG art). */
+function productImages(p) {
+  const photos = PHOTOS[p.slug];
+  if (!photos) {
+    return {
+      image: imagePath(p.slug, p.colors[0]),
+      colors: p.colors.map((name) => ({ name, hex: PALETTE[name], image: imagePath(p.slug, name) })),
+    };
+  }
+  if (!photos[p.colors[0]]) throw new Error(`${p.slug}: no photo for its first colour ${p.colors[0]}`);
+  const main = photoPath(photos[p.colors[0]]);
+  return {
+    image: main,
+    colors: p.colors.map((name) => ({
+      name,
+      hex: PALETTE[name],
+      image: photos[name] ? photoPath(photos[name]) : main,
+    })),
+  };
+}
+
 /** Product rows ready for Prisma (art hints stripped, colours expanded). */
 function toPrismaRows() {
   return products.map(({ art, colors, ...p }) => ({
     ...p,
-    image: imagePath(p.slug, colors[0]),
-    colors: colors.map((name) => ({ name, hex: PALETTE[name], image: imagePath(p.slug, name) })),
+    ...productImages({ slug: p.slug, colors }),
     published: true,
   }));
 }
 
-module.exports = { products, PALETTE, PACKS, colorSlug, imagePath, toPrismaRows };
+module.exports = { products, PALETTE, PACKS, PHOTOS, colorSlug, imagePath, productImages, toPrismaRows };

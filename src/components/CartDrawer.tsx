@@ -93,7 +93,7 @@ export default function CartDrawer() {
                   <Link
                     href={`/product/${item.slug}`}
                     onClick={closeCart}
-                    className="relative block h-20 w-16 shrink-0 overflow-hidden rounded-lg border border-parchment bg-cream-dark"
+                    className="relative block h-20 w-16 shrink-0 overflow-hidden border border-parchment bg-cream-dark"
                   >
                     <Image src={item.image} alt="" fill sizes="64px" className="object-cover" />
                   </Link>
@@ -116,7 +116,7 @@ export default function CartDrawer() {
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center rounded-full border border-parchment bg-surface text-sm">
+                      <div className="flex items-center rounded-[2px] border border-parchment bg-surface text-sm">
                         <button
                           type="button"
                           onClick={() => setQuantity(cartLineId(item), item.quantity - 1)}

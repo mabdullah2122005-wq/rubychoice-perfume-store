@@ -122,12 +122,12 @@ export default async function ShopView({
   };
 
   const chip = (active: boolean) =>
-    `shrink-0 rounded-full border px-4 py-1.5 text-sm transition ${
+    `shrink-0 rounded-[2px] border px-4 py-1.5 text-sm transition ${
       active ? "border-gold bg-gold text-white" : "border-parchment bg-surface hover:border-gold/50 hover:text-gold-dark"
     }`;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
@@ -169,7 +169,7 @@ export default async function ShopView({
             <Link
               key={c.slug}
               href={`/shop/${c.slug}`}
-              className={`shrink-0 rounded-full px-3 py-1 text-xs transition ${
+              className={`shrink-0 rounded-[2px] px-3 py-1 text-xs transition ${
                 collection?.slug === c.slug ? "bg-ink text-cream" : "bg-cream-dark text-ink-soft hover:text-gold-dark"
               }`}
             >

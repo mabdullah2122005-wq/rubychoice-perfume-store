@@ -5,15 +5,13 @@ import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { site } from "@/lib/site";
 import { formatPrice } from "@/lib/format";
-import { collections } from "@/lib/collections";
+import { guides } from "@/lib/guides";
 import { cardSelect } from "@/lib/product-query";
 import ProductCard, { type ProductCardData } from "@/components/ProductCard";
 import StarRating from "@/components/StarRating";
 import Carousel from "@/components/Carousel";
-import HeroSlider from "@/components/HeroSlider";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import FavouritesReminder from "@/components/FavouritesReminder";
-import StorySlider from "@/components/StorySlider";
 import BraSizeCalculator from "@/components/BraSizeCalculator";
 
 export const metadata: Metadata = {
@@ -59,40 +57,55 @@ const homeFaqJsonLd = {
   })),
 };
 
-const heroSlides = [
-  { src: "/banners/hero-everyday.svg", alt: "Everyday T-shirt bra and cotton panties" },
-  { src: "/banners/hero-bridal.svg", alt: "Ruby lace bridal bra and panty set" },
-  { src: "/banners/hero-nightwear.svg", alt: "Satin nighty and cotton pyjama set" },
+const photo = (file: string) => `/products/lingerie-photos/${file}.jpg`;
+
+// Editorial category mosaic. Grid placement (2 columns on phones, 4 on
+// desktop) relies on this order: the large Bras tile, a tall Nightwear tile,
+// two small tiles beside it, then a final row.
+const wide = "(max-width: 1024px) 100vw, 640px";
+const narrow = "(max-width: 1024px) 50vw, 320px";
+const mosaic = [
+  { href: "/shop/bras", title: "Bras", note: "Sizes 30A to 44DD", image: "/editorial/bra-blue-lace-hanger.jpg", span: "col-span-2 row-span-2", sizes: wide, pos: "object-[50%_40%]" },
+  { href: "/shop/nightwear", title: "Nightwear", note: "Satin & cotton", image: "/editorial/pyjamas-white.jpg", span: "row-span-2", sizes: narrow, pos: "object-[52%_50%]" },
+  { href: "/shop/panties", title: "Panties", note: "Cotton & lace", image: photo("briefs-pastel"), span: "", sizes: narrow, pos: "" },
+  { href: "/shop/bra-panty-sets", title: "Sets", note: "Made to match", image: photo("cami-set-black-satin"), span: "", sizes: narrow, pos: "object-[50%_30%]" },
+  { href: "/shop/camisoles-slips", title: "Camisoles", note: "Under lawn & chiffon", image: photo("camisoles-stack"), span: "", sizes: narrow, pos: "" },
+  { href: "/shop/shapewear", title: "Shapewear", note: "Smooth & seamless", image: photo("brief-nude-lace"), span: "", sizes: narrow, pos: "" },
+  { href: "/shop/bridal-lingerie", title: "Bridal", note: "For the trousseau", image: "/editorial/lace-white.jpg", span: "col-span-2", sizes: wide, pos: "" },
 ];
 
-const categoryTiles = ["bras", "panties", "bra-panty-sets", "nightwear", "shapewear", "camisoles-slips"]
-  .map((slug) => collections.find((c) => c.slug === slug)!)
-  .filter(Boolean);
-
-const needs = [
-  "padded-bras",
-  "non-padded-bras",
-  "push-up-bras",
-  "cotton-bras",
-  "sports-bras",
-  "plus-size-lingerie",
-  "maternity-nursing-bras",
-  "bridal-lingerie",
-  "sale",
-].map((slug) => collections.find((c) => c.slug === slug)!);
-
-const trust = [
-  { icon: "📦", title: "Discreet packaging", text: "Plain, unbranded parcels" },
-  { icon: "💵", title: "Cash on Delivery", text: "Pay when it arrives" },
-  { icon: "🔁", title: `${site.exchangeDays}-day exchange`, text: "Wrong size? Swap it" },
-  { icon: "📏", title: "Sizes 30A–44DD", text: "Plus S to 4XL" },
+const promises = [
+  { title: "Discreet packaging", text: "Plain, unbranded parcels" },
+  { title: "Cash on Delivery", text: "Pay when it arrives" },
+  { title: `${site.exchangeDays}-day exchange`, text: "Wrong size? Swap it" },
+  { title: "Sizes 30A–44DD", text: "Plus S to 4XL" },
 ];
 
-// Carousel item widths: ~1.6 cards visible on phones (the peek invites a
-// swipe), settling into fixed columns on desktop.
+const pledge = [
+  {
+    title: "Plain, unbranded packaging",
+    text: "Every order leaves in a plain mailer. Nothing on the outside says who it's from or what's inside.",
+  },
+  {
+    title: "Pay only on delivery",
+    text: `Cash on Delivery to every city in Pakistan, and free delivery on orders over ${formatPrice(site.freeShippingThresholdCents)}.`,
+  },
+  {
+    title: `A ${site.exchangeDays}-day size exchange`,
+    text: "If the fit isn't right, exchange unworn pieces with tags attached. Just message us on WhatsApp.",
+  },
+  {
+    title: "Fit help from real people",
+    text: "Not sure between two sizes? Our team will help you choose, in English or Urdu.",
+  },
+];
+
+const numerals = ["I", "II", "III", "IV"];
+
+// Carousel item widths: a peek of the next card on phones invites a swipe;
+// four columns on desktop.
 const productItem =
-  "w-[62vw] min-[420px]:w-[44vw] sm:w-[36vw] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]";
-const reviewItem = "w-[82vw] sm:w-[55vw] md:w-[calc(50%-8px)] lg:w-[calc(33.333%-11px)]";
+  "w-[64vw] min-[420px]:w-[46vw] sm:w-[36vw] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]";
 
 /**
  * Best sellers ranked by units sold (cancelled orders excluded), topped up
@@ -130,110 +143,127 @@ async function getBestSellers(count: number): Promise<ProductCardData[]> {
 // Homepage data is cached (fast, and resilient to database cold starts).
 // Admin catalog changes call revalidateTag("catalog"), so edits show
 // immediately; otherwise it refreshes at most once a minute.
+/** First `count` items, preferring ones not already shown elsewhere on the page. */
+function preferUnseen<T extends { id: string }>(items: T[], seen: Set<string>, count: number): T[] {
+  const fresh = items.filter((p) => !seen.has(p.id));
+  return [...fresh, ...items.filter((p) => seen.has(p.id))].slice(0, count);
+}
+
 const getHomeData = unstable_cache(
   async () => {
-    const [bestSellers, bridal, arrivals, testimonials] = await Promise.all([
+    const [bestSellers, bridalAll, arrivalsAll, testimonials] = await Promise.all([
       getBestSellers(8),
       db.product.findMany({
         where: { published: true, tags: { array_contains: ["bridal"] } },
-        orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
+        orderBy: [{ featured: "desc" }, { priceCents: "desc" }],
         take: 8,
         select: cardSelect,
       }),
       db.product.findMany({
         where: { published: true },
         orderBy: { createdAt: "desc" },
-        take: 8,
+        take: 24,
         select: cardSelect,
       }),
       db.review.findMany({
         where: { rating: { gte: 4 }, product: { published: true } },
         orderBy: { createdAt: "desc" },
-        take: 6,
+        take: 3,
         include: { product: { select: { name: true, slug: true } } },
       }),
     ]);
+    // Keep the three product rows varied: each prefers pieces not shown above it.
+    const seen = new Set(bestSellers.map((p) => p.id));
+    const bridal = preferUnseen(bridalAll, seen, 2);
+    bridal.forEach((p) => seen.add(p.id));
+    const arrivals = preferUnseen(arrivalsAll, seen, 8);
     return { bestSellers, bridal, arrivals, testimonials };
   },
-  ["home-data-v2"],
+  ["home-data-v3"],
   { revalidate: 60, tags: ["catalog"] }
 );
 
-function SectionHeader({
-  eyebrow,
-  title,
-  link,
-}: {
-  eyebrow: string;
-  title: string;
-  link?: { href: string; label: string };
-}) {
+function Ornament({ className = "" }: { className?: string }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-7">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-gold">{eyebrow}</p>
-        <h2 className="mt-1 font-serif text-2xl sm:text-4xl">{title}</h2>
-      </div>
-      {link && (
-        <Link href={link.href} className="nav-link text-sm font-medium text-gold">
-          {link.label}
-        </Link>
-      )}
+    <span className={`ornament ${className}`} aria-hidden="true">
+      <span className="h-1.5 w-1.5 rotate-45 bg-current" />
+    </span>
+  );
+}
+
+function SectionHeader({ eyebrow, title, intro }: { eyebrow: string; title: string; intro?: string }) {
+  return (
+    <div className="mx-auto mb-9 max-w-2xl text-center sm:mb-12">
+      <p className="eyebrow">{eyebrow}</p>
+      <h2 className="mt-3 font-serif text-[1.85rem] leading-tight sm:text-[2.6rem]">{title}</h2>
+      <Ornament className="mt-4" />
+      {intro && <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-ink-soft sm:text-[15px]">{intro}</p>}
     </div>
   );
 }
 
 export default async function HomePage() {
   const { bestSellers, bridal, arrivals, testimonials } = await getHomeData();
+  const journal = guides.slice(0, 3);
 
   return (
     <div>
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-cream-dark to-cream">
-        <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 sm:px-6 md:grid-cols-2 md:gap-12 md:py-20">
-          <div className="animate-fade-up">
-            <p className="chip">Lingerie · Nightwear · Shapewear</p>
-            <h1 className="mt-5 font-serif text-4xl leading-[1.08] sm:text-5xl md:text-6xl">
-              Bras &amp; lingerie that fit,{" "}
-              <em className="text-gradient-ink">delivered discreetly</em>
-            </h1>
-            <p className="mt-5 max-w-md leading-relaxed text-ink-soft">
-              Shop bras, panties, nighties and shapewear online in Pakistan, in sizes 30A to
-              44DD. Plain packaging, Cash on Delivery and easy size exchanges.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/shop/bras" className="btn-primary">
-                Shop bras
-              </Link>
-              <Link href="/size-guide" className="btn-outline">
-                Find my size
-              </Link>
-            </div>
-            <p className="mt-5 flex items-center gap-2 text-xs text-ink-soft">
-              <span className="text-gold" aria-hidden="true">●</span>
-              Free delivery over {formatPrice(site.freeShippingThresholdCents)} · Orders ship in 1 working day
-            </p>
-          </div>
-          <div className="animate-fade-up md:pl-6">
-            <div className="relative mx-auto max-w-[340px] sm:max-w-sm md:max-w-md">
-              <HeroSlider slides={heroSlides} />
+      {/* ————— Hero: full-bleed photograph on phones; text panel + photograph on desktop ————— */}
+      <section className="relative lg:grid lg:h-[calc(100svh-152px)] lg:max-h-[860px] lg:min-h-[600px] lg:grid-cols-2">
+        <div className="relative h-[74svh] max-h-[760px] min-h-[460px] overflow-hidden sm:h-[80svh] lg:order-2 lg:h-auto lg:max-h-none lg:min-h-0">
+          <Image
+            src="/editorial/hero-robe.jpg"
+            alt="Woman in a blush satin wrap robe in a light, airy room"
+            fill
+            preload
+            sizes="(max-width: 1024px) 100vw, 50vw"
+            className="object-cover object-[42%_30%] lg:object-[24%_30%]"
+          />
+          {/* Legibility: dark fade under the text on phones and tablets */}
+          <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-ink/75 via-ink/30 to-transparent lg:hidden" />
+        </div>
+
+        <div className="absolute inset-x-0 bottom-0 lg:static lg:order-1 lg:flex lg:items-center lg:bg-cream">
+          <div className="w-full px-5 pb-10 sm:px-8 sm:pb-14 lg:px-14 lg:pb-0 xl:pl-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))] xl:pr-16">
+            <div className="max-w-xl animate-fade-up text-cream lg:text-ink">
+              <p className="text-[10.5px] font-medium uppercase tracking-[0.36em] text-cream/85 lg:text-gold">
+                The Ruby Choice Edit
+              </p>
+              <h1 className="mt-4 font-serif text-[2.6rem] leading-[1.04] sm:text-6xl lg:text-[3.6rem] xl:text-[4.2rem]">
+                Bras &amp; lingerie,
+                <br />
+                <em className="font-normal">made to fit you.</em>
+              </h1>
+              <Ornament className="mt-7 hidden justify-start lg:flex" />
+              <p className="mt-5 max-w-md text-[15px] leading-relaxed text-cream/85 lg:mt-7 lg:text-ink-soft">
+                Lace, cotton and satin in sizes 30A to 44DD, delivered anywhere in Pakistan in
+                plain, unbranded packaging, with Cash on Delivery.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4 lg:mt-10">
+                <Link href="/shop" className="btn-light lg:bg-ink lg:text-cream lg:hover:bg-gold">
+                  Shop the collection
+                </Link>
+                <Link href="/size-guide" className="link-caps text-cream lg:text-ink">
+                  Find your size
+                </Link>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Trust bar */}
-      <section className="border-y border-parchment bg-surface">
-        <ul className="mx-auto grid max-w-6xl grid-cols-2 gap-px px-4 sm:px-6 md:grid-cols-4">
-          {trust.map((t) => (
-            <li key={t.title} className="flex items-center gap-3 py-4 md:justify-center">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cream-dark text-lg" aria-hidden="true">
-                {t.icon}
-              </span>
-              <span>
-                <span className="block text-sm font-semibold">{t.title}</span>
-                <span className="block text-xs text-ink-soft">{t.text}</span>
-              </span>
+      {/* ————— Promise strip ————— */}
+      <section className="border-b border-parchment bg-surface">
+        <ul className="mx-auto grid max-w-7xl grid-cols-2 px-4 sm:px-6 md:grid-cols-4">
+          {promises.map((p, i) => (
+            <li
+              key={p.title}
+              className={`flex flex-col items-center gap-1 px-2 py-5 text-center md:py-6 ${
+                i % 2 === 1 ? "border-l border-parchment" : ""
+              } ${i === 2 ? "md:border-l" : ""} ${i > 1 ? "border-t border-parchment md:border-t-0" : ""}`}
+            >
+              <span className="text-[10.5px] font-medium uppercase tracking-[0.22em]">{p.title}</span>
+              <span className="text-xs text-ink-soft">{p.text}</span>
             </li>
           ))}
         </ul>
@@ -242,166 +272,290 @@ export default async function HomePage() {
       {/* Saved-for-later reminder (only for returning shoppers with favourites) */}
       <FavouritesReminder />
 
-      {/* Shop by category */}
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-        <SectionHeader eyebrow="Collections" title="Shop by category" link={{ href: "/shop", label: "Shop all →" }} />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
-          {categoryTiles.map((cat) => (
+      {/* ————— Brand statement ————— */}
+      <section className="mx-auto max-w-3xl px-6 py-16 text-center sm:py-24">
+        <Ornament />
+        <p className="mt-6 font-serif text-[1.45rem] italic leading-snug sm:text-[2.1rem]">
+          Lingerie should feel as if it were made for you: soft against the skin, true to size,
+          and delivered with complete discretion.
+        </p>
+        <Link href="/about" className="link-caps mt-8 text-ink">
+          Our story
+        </Link>
+      </section>
+
+      {/* ————— The collections (editorial mosaic) ————— */}
+      <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 sm:pb-28">
+        <SectionHeader eyebrow="Shop by category" title="The Collections" />
+        <div className="grid auto-rows-[190px] grid-cols-2 gap-2 min-[420px]:auto-rows-[220px] sm:auto-rows-[280px] sm:gap-3 lg:auto-rows-[270px] lg:grid-cols-4">
+          {mosaic.map((tile) => (
             <Link
-              key={cat.slug}
-              href={`/shop/${cat.slug}`}
-              className="group block overflow-hidden rounded-2xl border border-parchment bg-surface transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-ink/10"
+              key={tile.href}
+              href={tile.href}
+              className={`group relative block overflow-hidden bg-cream-dark ${tile.span}`}
             >
-              <span className="relative block aspect-[4/5] overflow-hidden bg-cream-dark">
-                <Image
-                  src={cat.image}
-                  alt=""
-                  fill
-                  sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 180px"
-                  className="object-cover transition duration-700 group-hover:scale-[1.05]"
-                />
-              </span>
-              <span className="flex items-center justify-between px-3 py-2.5">
-                <span className="text-sm font-semibold">{cat.label}</span>
-                <span className="text-gold transition group-hover:translate-x-0.5" aria-hidden="true">→</span>
+              <Image
+                src={tile.image}
+                alt=""
+                fill
+                sizes={tile.sizes}
+                className={`object-cover transition duration-[1.4s] ease-out group-hover:scale-[1.05] ${tile.pos}`}
+              />
+              <span className="absolute inset-0 bg-gradient-to-t from-ink/75 via-ink/15 to-transparent to-70%" />
+              <span className="absolute inset-x-0 bottom-0 p-4 text-cream sm:p-6">
+                <span className="block text-[9.5px] uppercase tracking-[0.28em] text-cream/80 sm:text-[10.5px]">
+                  {tile.note}
+                </span>
+                <span className="mt-1 block font-serif text-2xl leading-tight sm:text-[2rem]">{tile.title}</span>
+                <span className="mt-2 inline-block border-b border-cream/60 pb-0.5 text-[10px] uppercase tracking-[0.24em] transition group-hover:border-cream">
+                  Discover
+                </span>
               </span>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* Best sellers */}
+      {/* ————— Best sellers ————— */}
       {bestSellers.length > 0 && (
-        <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
-          <SectionHeader eyebrow="Most loved" title="Best sellers" link={{ href: "/shop", label: "View all →" }} />
-          <Carousel label="Best sellers" itemClassName={productItem}>
-            {bestSellers.map((p, i) => (
-              <ProductCard key={p.id} product={p} priority={i < 2} />
-            ))}
-          </Carousel>
-        </section>
-      )}
-
-      {/* Shop by need */}
-      <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
-        <SectionHeader eyebrow="Find what you need" title="Shop by style" />
-        <div className="flex flex-wrap gap-2">
-          {needs.map((n) => (
-            <Link
-              key={n.slug}
-              href={`/shop/${n.slug}`}
-              className={`rounded-full border px-4 py-2 text-sm transition ${
-                n.slug === "sale"
-                  ? "border-wine/40 text-wine hover:bg-wine hover:text-white"
-                  : "border-parchment bg-surface hover:border-gold hover:bg-gold hover:text-white"
-              }`}
-            >
-              {n.label}
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Fit finder (inline calculator) */}
-      <section className="bg-cream-dark">
-        <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 md:grid-cols-2">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-gold">Fit finder</p>
-            <h2 className="mt-2 font-serif text-3xl leading-tight sm:text-4xl">
-              Most women wear the wrong bra size. Find yours in a minute.
-            </h2>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-soft">
-              All you need is a measuring tape. Measure under your bust and across the
-              fullest part, and we&apos;ll suggest your size and the sister sizes to try.
-            </p>
-            <Link href="/size-guide" className="nav-link mt-4 inline-block text-sm font-medium text-gold">
-              How to measure, with size charts →
-            </Link>
-          </div>
-          <BraSizeCalculator />
-        </div>
-      </section>
-
-      {/* Why Ruby Choice — auto-playing slider (swipe / drag) */}
-      <StorySlider />
-
-      {/* Bridal edit */}
-      {bridal.length > 0 && (
-        <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-          <SectionHeader eyebrow="For the trousseau" title="The bridal edit" link={{ href: "/shop/bridal-lingerie", label: "Shop bridal →" }} />
-          <Carousel label="Bridal lingerie" itemClassName={productItem}>
-            {bridal.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </Carousel>
-        </section>
-      )}
-
-      {/* Word of mouth */}
-      {testimonials.length > 0 && (
-        <section className="border-y border-parchment bg-cream-dark">
-          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-            <SectionHeader eyebrow="Word of mouth" title="What customers say" />
-            <Carousel label="Customer reviews" itemClassName={reviewItem}>
-              {testimonials.map((review) => (
-                <figure key={review.id} className="card-panel flex h-full flex-col p-5 sm:p-6">
-                  <StarRating value={review.rating} />
-                  <blockquote className="mt-3 flex-1">
-                    <p className="font-serif text-lg italic leading-snug">“{review.title}”</p>
-                    <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-ink-soft">{review.body}</p>
-                  </blockquote>
-                  <figcaption className="mt-4 text-xs text-ink-soft">
-                    <span className="uppercase tracking-wider">{review.authorName}</span>
-                    {" · on "}
-                    <Link href={`/product/${review.product.slug}`} className="text-gold-dark hover:underline">
-                      {review.product.name}
-                    </Link>
-                  </figcaption>
-                </figure>
+        <section className="border-t border-parchment bg-surface">
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24">
+            <SectionHeader eyebrow="Most loved" title="The Best Sellers" intro="The pieces our customers come back for, again and again." />
+            <Carousel label="Best sellers" itemClassName={productItem}>
+              {bestSellers.map((p, i) => (
+                <ProductCard key={p.id} product={p} priority={i < 2} />
               ))}
             </Carousel>
+            <div className="mt-10 text-center">
+              <Link href="/shop" className="btn-outline">
+                View all lingerie
+              </Link>
+            </div>
           </div>
         </section>
       )}
 
-      {/* New arrivals */}
+      {/* ————— Bridal campaign ————— */}
+      <section className="bg-cream-dark">
+        <div className="mx-auto grid max-w-7xl lg:grid-cols-2">
+          <div className="relative aspect-[4/5] sm:aspect-[16/11] lg:aspect-auto lg:min-h-[760px]">
+            <Image
+              src="/editorial/bridal-campaign.jpg"
+              alt="A bride in a sheer white robe beside her wedding gown"
+              fill
+              sizes="(max-width: 1024px) 100vw, 640px"
+              className="object-cover object-[50%_25%]"
+            />
+          </div>
+          <div className="flex flex-col justify-center px-5 py-16 sm:px-12 lg:px-16 lg:py-20">
+            <p className="eyebrow">For the trousseau</p>
+            <h2 className="mt-3 font-serif text-[2rem] leading-tight sm:text-[2.8rem]">The Bridal Edit</h2>
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-soft sm:text-[15px]">
+              Lace sets, satin gown sets and robes for the most important days, each one gift-wrapped
+              inside a plain parcel.
+            </p>
+            {bridal.length > 0 && (
+              <div className="mt-9 grid grid-cols-2 gap-3 sm:gap-5">
+                {bridal.map((p) => (
+                  <ProductCard key={p.id} product={p} />
+                ))}
+              </div>
+            )}
+            <Link href="/shop/bridal-lingerie" className="link-caps mt-9 self-start text-ink">
+              Shop bridal lingerie
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ————— Our promise ————— */}
+      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
+        <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
+          <div className="relative aspect-[4/3] overflow-hidden">
+            <Image
+              src="/editorial/parcel.jpg"
+              alt="A plain, unbranded kraft box"
+              fill
+              sizes="(max-width: 1024px) 100vw, 620px"
+              className="object-cover"
+            />
+          </div>
+          <div>
+            <p className="eyebrow">The Ruby Choice promise</p>
+            <h2 className="mt-3 font-serif text-[2rem] leading-tight sm:text-[2.8rem]">Discretion, as standard</h2>
+            <ol className="mt-8 border-t border-parchment">
+              {pledge.map((p, i) => (
+                <li key={p.title} className="grid grid-cols-[3rem_1fr] gap-3 border-b border-parchment py-5 sm:grid-cols-[4rem_1fr]">
+                  <span className="font-serif text-xl italic text-champagne sm:text-2xl" aria-hidden="true">
+                    {numerals[i]}
+                  </span>
+                  <span>
+                    <span className="block font-serif text-lg sm:text-xl">{p.title}</span>
+                    <span className="mt-1 block text-sm leading-relaxed text-ink-soft">{p.text}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <Link href="/shipping" className="link-caps mt-8 text-ink">
+              How we deliver
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ————— The fitting room (inline calculator) ————— */}
+      <section className="border-y border-parchment bg-surface">
+        <div className="mx-auto grid max-w-7xl lg:grid-cols-[2fr_3fr]">
+          <div className="relative hidden min-h-[600px] lg:block">
+            <Image src="/editorial/lace-blush.jpg" alt="" fill sizes="500px" className="object-cover" />
+          </div>
+          <div className="px-4 py-16 sm:px-10 sm:py-20 lg:px-16">
+            <p className="eyebrow">The fitting room</p>
+            <h2 className="mt-3 font-serif text-[2rem] leading-tight sm:text-[2.6rem]">
+              Find your true size in a minute
+            </h2>
+            <p className="mt-4 max-w-lg text-sm leading-relaxed text-ink-soft sm:text-[15px]">
+              Most women wear the wrong bra size. All you need is a measuring tape: measure under
+              your bust and across the fullest part, and we&apos;ll suggest your size and the sister
+              sizes to try.
+            </p>
+            <div className="mt-8">
+              <BraSizeCalculator />
+            </div>
+            <Link href="/size-guide" className="link-caps mt-8 text-ink">
+              How to measure, with size charts
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ————— Nightwear band ————— */}
+      <section className="relative">
+        <div className="relative h-[70svh] min-h-[420px] max-h-[720px] overflow-hidden">
+          <Image
+            src="/editorial/satin-pj-ivory.jpg"
+            alt="Woman in an ivory satin pyjama set"
+            fill
+            sizes="100vw"
+            className="object-cover object-[50%_35%]"
+          />
+          <div className="absolute inset-0 bg-ink/35" />
+          <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-cream">
+            <div className="max-w-xl">
+              <p className="text-[10.5px] font-medium uppercase tracking-[0.36em] text-cream/85">Nightwear</p>
+              <h2 className="mt-4 font-serif text-[2.4rem] leading-tight sm:text-6xl">
+                <em className="font-normal">Evenings in satin</em>
+              </h2>
+              <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-cream/90">
+                Satin pyjamas, wrap robes and nighties, soft and cool through Pakistani summers and
+                cosy through winter nights.
+              </p>
+              <Link href="/shop/nightwear" className="btn-light mt-8">
+                Shop nightwear
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ————— New in ————— */}
       {arrivals.length > 0 && (
-        <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-          <SectionHeader eyebrow="Just in" title="New arrivals" link={{ href: "/shop?sort=new", label: "View all →" }} />
+        <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24">
+          <SectionHeader eyebrow="Just arrived" title="New In" />
           <Carousel label="New arrivals" itemClassName={productItem}>
             {arrivals.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
           </Carousel>
+          <div className="mt-10 text-center">
+            <Link href="/shop?sort=new" className="link-caps text-ink">
+              View all new arrivals
+            </Link>
+          </div>
         </section>
       )}
 
-      {/* About the store + FAQ — the descriptive text search engines rank on. */}
-      <section className="border-t border-parchment">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 sm:py-16 md:grid-cols-2">
+      {/* ————— In their words ————— */}
+      {testimonials.length > 0 && (
+        <section className="bg-cream-dark">
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24">
+            <SectionHeader eyebrow="Word of mouth" title="In Their Words" />
+            <div className="grid gap-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-parchment">
+              {testimonials.map((review) => (
+                <figure key={review.id} className="flex flex-col items-center px-4 text-center md:px-10">
+                  <StarRating value={review.rating} size={13} />
+                  <blockquote className="mt-4 flex-1">
+                    <p className="font-serif text-xl italic leading-snug sm:text-[1.4rem]">“{review.title}”</p>
+                    <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-ink-soft">{review.body}</p>
+                  </blockquote>
+                  <figcaption className="mt-5 text-[10.5px] uppercase tracking-[0.22em] text-ink-soft">
+                    {review.authorName}
+                    <span className="mx-2 text-champagne" aria-hidden="true">·</span>
+                    <Link href={`/product/${review.product.slug}`} className="text-gold hover:underline">
+                      {review.product.name}
+                    </Link>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ————— The journal (guides) ————— */}
+      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24">
+        <SectionHeader eyebrow="The journal" title="Fit & Style Notes" />
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+          {journal.map((g) => (
+            <Link key={g.slug} href={`/guides/${g.slug}`} className="group block">
+              <span className="relative block aspect-[4/3] overflow-hidden bg-cream-dark">
+                <Image
+                  src={g.image}
+                  alt=""
+                  fill
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
+                  className="object-cover transition duration-[1.4s] ease-out group-hover:scale-[1.04]"
+                />
+              </span>
+              <span className="mt-5 block text-[10px] uppercase tracking-[0.28em] text-gold">Guide</span>
+              <span className="mt-2 block font-serif text-xl leading-snug transition group-hover:text-gold sm:text-[1.4rem]">
+                {g.title}
+              </span>
+              <span className="mt-2 block line-clamp-2 text-sm leading-relaxed text-ink-soft">{g.excerpt}</span>
+              <span className="link-caps mt-4 text-ink">Read the guide</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* ————— About the store + FAQ (the descriptive text search engines rank on) ————— */}
+      <section className="border-t border-parchment bg-surface">
+        <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 sm:py-20 md:grid-cols-2 md:gap-16">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-gold">{site.name}</p>
-            <h2 className="mt-1 font-serif text-2xl sm:text-3xl">Buy bras &amp; lingerie online in Pakistan</h2>
-            <div className="mt-4 space-y-3 text-sm leading-relaxed text-ink-soft">
+            <p className="eyebrow">{site.name}</p>
+            <h2 className="mt-3 font-serif text-2xl leading-tight sm:text-[2rem]">
+              Buy bras &amp; lingerie online in Pakistan
+            </h2>
+            <div className="mt-5 space-y-3 text-sm leading-relaxed text-ink-soft">
               <p>
                 {site.name} is an online lingerie store made for women in Pakistan who want
                 underwear that fits properly, without the awkwardness of buying it in a crowded
                 bazaar. Shop{" "}
-                <Link href="/shop/padded-bras" className="text-gold-dark underline">padded bras</Link>,{" "}
-                <Link href="/shop/non-padded-bras" className="text-gold-dark underline">non-padded cotton bras</Link>,{" "}
-                <Link href="/shop/push-up-bras" className="text-gold-dark underline">push-up bras</Link> and{" "}
-                <Link href="/shop/sports-bras" className="text-gold-dark underline">sports bras</Link> in band
+                <Link href="/shop/padded-bras" className="text-gold underline underline-offset-2">padded bras</Link>,{" "}
+                <Link href="/shop/non-padded-bras" className="text-gold underline underline-offset-2">non-padded cotton bras</Link>,{" "}
+                <Link href="/shop/push-up-bras" className="text-gold underline underline-offset-2">push-up bras</Link> and{" "}
+                <Link href="/shop/sports-bras" className="text-gold underline underline-offset-2">sports bras</Link> in band
                 sizes 30 to 44 and cups A to DD.
               </p>
               <p>
                 Complete your drawer with{" "}
-                <Link href="/shop/panties" className="text-gold-dark underline">cotton panties and value packs</Link>,{" "}
-                <Link href="/shop/bra-panty-sets" className="text-gold-dark underline">matching bra and panty sets</Link>,{" "}
-                <Link href="/shop/nightwear" className="text-gold-dark underline">nighties and pyjama sets</Link>,{" "}
-                <Link href="/shop/shapewear" className="text-gold-dark underline">tummy-control shapewear</Link> and{" "}
-                <Link href="/shop/camisoles-slips" className="text-gold-dark underline">camisoles and slips</Link>{" "}
+                <Link href="/shop/panties" className="text-gold underline underline-offset-2">cotton panties and value packs</Link>,{" "}
+                <Link href="/shop/bra-panty-sets" className="text-gold underline underline-offset-2">matching bra and panty sets</Link>,{" "}
+                <Link href="/shop/nightwear" className="text-gold underline underline-offset-2">nighties and pyjama sets</Link>,{" "}
+                <Link href="/shop/shapewear" className="text-gold underline underline-offset-2">tummy-control shapewear</Link> and{" "}
+                <Link href="/shop/camisoles-slips" className="text-gold underline underline-offset-2">camisoles and slips</Link>{" "}
                 for sheer lawn and chiffon. Getting married? Our{" "}
-                <Link href="/shop/bridal-lingerie" className="text-gold-dark underline">bridal lingerie</Link>{" "}
+                <Link href="/shop/bridal-lingerie" className="text-gold underline underline-offset-2">bridal lingerie</Link>{" "}
                 edit has lace sets and satin gown sets for the trousseau.
               </p>
               <p>
@@ -412,19 +566,22 @@ export default async function HomePage() {
             </div>
           </div>
           <div>
-            <h2 className="font-serif text-2xl sm:text-3xl">Frequently asked</h2>
-            <div className="mt-4 divide-y divide-parchment border-y border-parchment">
+            <h2 className="font-serif text-2xl leading-tight sm:text-[2rem]">Frequently asked</h2>
+            <div className="mt-5 divide-y divide-parchment border-y border-parchment">
               {homeFaqs.map((f) => (
-                <details key={f.q} className="group py-3">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium">
-                    {f.q} <span className="text-ink-soft transition group-open:rotate-45">+</span>
+                <details key={f.q} className="group py-4">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[15px]">
+                    {f.q}
+                    <span className="text-lg font-light text-ink-soft transition group-open:rotate-45" aria-hidden="true">
+                      +
+                    </span>
                   </summary>
                   <p className="mt-2 text-sm leading-relaxed text-ink-soft">{f.a}</p>
                 </details>
               ))}
             </div>
-            <Link href="/faq" className="nav-link mt-4 inline-block text-sm text-gold">
-              More questions →
+            <Link href="/faq" className="link-caps mt-6 text-ink">
+              More questions
             </Link>
           </div>
         </div>

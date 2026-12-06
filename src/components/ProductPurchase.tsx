@@ -103,7 +103,7 @@ export default function ProductPurchase({
     <div className="grid gap-8 md:grid-cols-2 md:gap-10">
       {/* Gallery */}
       <div className="md:sticky md:top-32 md:self-start">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border border-parchment bg-cream-dark">
+        <div className="relative aspect-[4/5] overflow-hidden bg-cream-dark">
           <Image
             key={image}
             src={image}
@@ -114,7 +114,7 @@ export default function ProductPurchase({
             className="animate-fade-in object-cover"
           />
           {discount > 0 && !soldOut && (
-            <span className="absolute left-4 top-4 rounded-full bg-wine px-3 py-1 text-xs font-semibold text-cream">
+            <span className="absolute left-4 top-4 bg-cream px-3 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-wine">
               {discount}% off
             </span>
           )}
@@ -128,8 +128,8 @@ export default function ProductPurchase({
                 onClick={() => setColorIdx(i)}
                 aria-label={`Show ${c.name}`}
                 aria-pressed={i === colorIdx}
-                className={`relative aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-xl border-2 transition sm:w-20 ${
-                  i === colorIdx ? "border-gold" : "border-transparent opacity-80 hover:opacity-100"
+                className={`relative aspect-[4/5] w-16 shrink-0 overflow-hidden border transition sm:w-20 ${
+                  i === colorIdx ? "border-ink" : "border-transparent opacity-80 hover:opacity-100"
                 }`}
               >
                 <Image src={c.image || product.image} alt="" fill sizes="80px" className="object-cover" />
@@ -205,7 +205,7 @@ export default function ProductPurchase({
                     setSize(s);
                     setSizeError(false);
                   }}
-                  className={`min-w-14 rounded-xl border px-3 py-2.5 text-sm font-medium tabular-nums transition ${
+                  className={`min-w-14 rounded-[2px] border px-3 py-2.5 text-sm font-medium tabular-nums transition ${
                     size === s
                       ? "border-ink bg-ink text-cream"
                       : sizeError
@@ -234,7 +234,7 @@ export default function ProductPurchase({
         ) : (
           <div ref={buyRef} className="mt-6 space-y-3">
             <div className="flex items-stretch gap-3">
-              <div className="flex items-center rounded-full border border-parchment bg-surface">
+              <div className="flex items-center rounded-[2px] border border-parchment bg-surface">
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -268,7 +268,7 @@ export default function ProductPurchase({
               href={`https://wa.me/${site.whatsapp.number}?text=${encodeURIComponent(waText)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 rounded-full py-2 text-xs font-medium uppercase tracking-wider text-[#128C7E] transition hover:bg-[#25D366]/10"
+              className="flex items-center justify-center gap-2 rounded-[2px] py-2 text-xs font-medium uppercase tracking-wider text-[#128C7E] transition hover:bg-[#25D366]/10"
             >
               <svg viewBox="0 0 32 32" width="16" height="16" fill="currentColor" aria-hidden="true">
                 <path d="M16 2.7C8.7 2.7 2.8 8.6 2.8 15.9c0 2.3.6 4.6 1.8 6.6L2.7 29.3l7-1.8c1.9 1 4.1 1.6 6.3 1.6 7.3 0 13.2-5.9 13.2-13.2S23.3 2.7 16 2.7zm0 24.1c-2 0-3.9-.5-5.6-1.5l-.4-.2-4.1 1.1 1.1-4-.3-.4c-1.1-1.8-1.7-3.8-1.7-5.9C5 9.8 9.9 4.9 16 4.9s11 4.9 11 11-4.9 10.9-11 10.9z" />
@@ -279,15 +279,15 @@ export default function ProductPurchase({
         )}
 
         {/* Reassurance */}
-        <ul className="mt-6 grid grid-cols-2 gap-2 text-xs">
+        <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-parchment pt-5 text-xs text-ink-soft">
           {[
-            ["📦", "Plain, unbranded packaging"],
-            ["💵", "Cash on Delivery nationwide"],
-            ["🔁", `${site.exchangeDays}-day size exchange`],
-            ["🚚", `Free delivery over ${formatPrice(site.freeShippingThresholdCents)}`],
-          ].map(([icon, text]) => (
-            <li key={text} className="flex items-center gap-2 rounded-xl bg-cream-dark px-3 py-2.5">
-              <span aria-hidden="true">{icon}</span>
+            "Plain, unbranded packaging",
+            "Cash on Delivery nationwide",
+            `${site.exchangeDays}-day size exchange`,
+            `Free delivery over ${formatPrice(site.freeShippingThresholdCents)}`,
+          ].map((text) => (
+            <li key={text} className="flex items-center gap-2.5">
+              <span className="h-1.5 w-1.5 shrink-0 rotate-45 bg-champagne" aria-hidden="true" />
               <span>{text}</span>
             </li>
           ))}
