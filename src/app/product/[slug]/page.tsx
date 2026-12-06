@@ -12,6 +12,9 @@ import { cardSelect } from "@/lib/product-query";
 import ProductPurchase from "@/components/ProductPurchase";
 import ProductCard from "@/components/ProductCard";
 import ReviewForm from "@/components/ReviewForm";
+import StoreReviews from "@/components/StoreReviews";
+import VerifiedBadge from "@/components/VerifiedBadge";
+import { storeRating, verifiedReviewIds } from "@/lib/reviews";
 import StarRating from "@/components/StarRating";
 import RecentlyViewed, { RecentlyViewedTracker } from "@/components/RecentlyViewed";
 
@@ -82,12 +85,23 @@ export default async function ProductPage({ params, searchParams }: Props) {
 
   const user = await getCurrentUser();
   // "Complete the look": same category first, then anything sharing a tag.
-  const related = await db.product.findMany({
-    where: { published: true, id: { not: product.id }, category: product.category },
-    take: 4,
-    orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
-    select: cardSelect,
-  });
+  const [related, storeReviewRows, rating] = await Promise.all([
+    db.product.findMany({
+      where: { published: true, id: { not: product.id }, category: product.category },
+      take: 4,
+      orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
+      select: cardSelect,
+    }),
+    // "Loved by our customers": recent 4★+ reviews of other products.
+    db.review.findMany({
+      where: { rating: { gte: 4 }, productId: { not: product.id }, product: { published: true } },
+      orderBy: { createdAt: "desc" },
+      take: 8,
+      include: { product: { select: { slug: true, name: true, image: true } } },
+    }),
+    storeRating(),
+  ]);
+  const verified = await verifiedReviewIds([...product.reviews, ...storeReviewRows]);
 
   const colors = colorsFor(product).filter((c) => c.name);
   const sizes = sizesFor(product);
@@ -326,7 +340,10 @@ export default async function ProductPage({ params, searchParams }: Props) {
                   </div>
                   <h3 className="mt-2 font-medium">{review.title}</h3>
                   <p className="mt-1 text-sm leading-relaxed text-ink-soft">{review.body}</p>
-                  <p className="mt-2 text-xs uppercase tracking-wider text-gold-dark">{review.authorName}</p>
+                  <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs uppercase tracking-wider text-gold-dark">
+                    {review.authorName}
+                    {verified.has(review.id) && <VerifiedBadge />}
+                  </p>
                 </article>
               ))}
             </div>
@@ -342,6 +359,20 @@ export default async function ProductPage({ params, searchParams }: Props) {
           </div>
         </div>
       </section>
+
+      <StoreReviews
+        average={rating.average}
+        count={rating.count}
+        reviews={storeReviewRows.map((r) => ({
+          id: r.id,
+          rating: r.rating,
+          title: r.title,
+          body: r.body,
+          authorName: r.authorName,
+          verified: verified.has(r.id),
+          product: r.product,
+        }))}
+      />
 
       {related.length > 0 && (
         <section className="mt-16 border-t border-parchment pt-10">

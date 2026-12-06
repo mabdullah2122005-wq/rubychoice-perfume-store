@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Bodoni_Moda, Jost } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
-import { site } from "@/lib/site";
+import { site, socialProfiles } from "@/lib/site";
 import { getCurrentUser } from "@/lib/auth";
 import { getStoreSettings, storefrontClosed } from "@/lib/settings";
 import Header from "@/components/Header";
@@ -13,6 +13,7 @@ import CoverPage from "@/components/CoverPage";
 import CartDrawer from "@/components/CartDrawer";
 import TrackingPixels from "@/components/TrackingPixels";
 import AttributionCapture from "@/components/AttributionCapture";
+import WelcomeOffer from "@/components/WelcomeOffer";
 import { CartProvider } from "@/components/CartProvider";
 import { FavouritesProvider } from "@/components/FavouritesProvider";
 import { ToastProvider } from "@/components/ToastProvider";
@@ -95,6 +96,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Machine-readable identity for search engines: who the brand is, and that
 // the site has an internal search (Google can surface a sitelinks search box).
+const sameAs = [...site.seo.sameAs, ...socialProfiles().map((p) => p.url)];
 const siteJsonLd = {
   "@context": "https://schema.org",
   "@graph": [
@@ -119,7 +121,7 @@ const siteJsonLd = {
         areaServed: "PK",
         availableLanguage: ["English", "Urdu"],
       },
-      ...(site.seo.sameAs.length ? { sameAs: site.seo.sameAs } : {}),
+      ...(sameAs.length ? { sameAs } : {}),
     },
     {
       "@type": "WebSite",
@@ -204,6 +206,7 @@ export default async function RootLayout({
                 <WhatsAppButton />
                 <CartDrawer />
                 <AttributionCapture />
+                {!isAdmin && <WelcomeOffer />}
                 {/* Not for the owner/staff, so their own browsing doesn't skew ad data. */}
                 {!isAdmin && (
                   <TrackingPixels

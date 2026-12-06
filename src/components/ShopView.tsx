@@ -29,7 +29,7 @@ function sortSizes(sizes: Iterable<string>): string[] {
 
 /** True when the URL narrows the page beyond its canonical content. */
 function isFiltered(sp: SearchParams): boolean {
-  return ["q", "size", "color", "sale", "sort", "category", "tag", "style"].some(
+  return ["q", "size", "color", "sale", "price", "stock", "sort", "category", "tag", "style"].some(
     (k) => typeof sp[k] === "string" && sp[k] !== ""
   );
 }

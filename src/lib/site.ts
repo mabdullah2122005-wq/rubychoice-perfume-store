@@ -38,9 +38,17 @@ export const site = {
       "cash on delivery lingerie",
       "discreet packaging lingerie",
     ],
-    // Add the brand's real profiles here (Instagram, Facebook, TikTok…) —
-    // they link the site to the brand in Google's Knowledge Graph.
+    // Extra brand profiles for Google's Knowledge Graph. The social links
+    // below are added automatically — only list other profiles here.
     sameAs: [] as string[],
+  },
+  // Brand social profiles (full URLs). Empty ones are hidden; filled ones show
+  // as icons in the footer and link the site to the brand for Google.
+  social: {
+    instagram: "",
+    facebook: "",
+    tiktok: "",
+    youtube: "",
   },
   currency: "pkr",
   freeShippingThresholdCents: 300_000, // Rs 3,000 (stored in paisa)
@@ -145,6 +153,14 @@ export function shippingCentsFor(
 }
 
 export type Category = (typeof site.categories)[number];
+export type SocialNetwork = keyof typeof site.social;
+
+/** Social profiles that have a URL filled in, in display order. */
+export function socialProfiles(): { network: SocialNetwork; url: string }[] {
+  return (Object.entries(site.social) as [SocialNetwork, string][])
+    .filter(([, url]) => url.trim() !== "")
+    .map(([network, url]) => ({ network, url: url.trim() }));
+}
 export type TagSlug = (typeof site.tags)[number]["slug"];
 export type OrderStatus = (typeof site.orderStatuses)[number];
 export type PaymentMethod = (typeof site.paymentMethods)[number];

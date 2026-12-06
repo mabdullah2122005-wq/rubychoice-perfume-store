@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useCart, cartLineId } from "./CartProvider";
 import FreeShippingBar from "./FreeShippingBar";
 import { OfferHint, SavingsLine, useCartSavings } from "./CartSavings";
+import { CartUpsellRows } from "./CartUpsell";
 import { formatPrice } from "@/lib/format";
 import { variantLabel } from "@/lib/catalog";
 import { site } from "@/lib/site";
@@ -89,66 +90,69 @@ export default function CartDrawer() {
               <FreeShippingBar compact />
             </div>
 
-            <ul className="flex-1 divide-y divide-parchment overflow-y-auto px-5">
-              {items.map((item) => (
-                <li key={cartLineId(item)} className="flex gap-3 py-4">
-                  <Link
-                    href={`/product/${item.slug}`}
-                    onClick={closeCart}
-                    className="relative block h-20 w-16 shrink-0 overflow-hidden border border-parchment bg-cream-dark"
-                  >
-                    <Image src={item.image} alt="" fill sizes="64px" className="object-cover" />
-                  </Link>
-                  <div className="flex flex-1 flex-col justify-between">
-                    <div className="flex justify-between gap-2">
-                      <div>
-                        <Link
-                          href={`/product/${item.slug}`}
-                          onClick={closeCart}
-                          className="font-serif text-sm leading-snug hover:text-gold-dark"
-                        >
-                          {item.name}
-                        </Link>
-                        {variantLabel(item.color, item.size) && (
-                          <p className="text-[11px] text-ink-soft">{variantLabel(item.color, item.size)}</p>
-                        )}
+            <div className="flex-1 overflow-y-auto px-5">
+              <ul className="divide-y divide-parchment">
+                {items.map((item) => (
+                  <li key={cartLineId(item)} className="flex gap-3 py-4">
+                    <Link
+                      href={`/product/${item.slug}`}
+                      onClick={closeCart}
+                      className="relative block h-20 w-16 shrink-0 overflow-hidden border border-parchment bg-cream-dark"
+                    >
+                      <Image src={item.image} alt="" fill sizes="64px" className="object-cover" />
+                    </Link>
+                    <div className="flex flex-1 flex-col justify-between">
+                      <div className="flex justify-between gap-2">
+                        <div>
+                          <Link
+                            href={`/product/${item.slug}`}
+                            onClick={closeCart}
+                            className="font-serif text-sm leading-snug hover:text-gold-dark"
+                          >
+                            {item.name}
+                          </Link>
+                          {variantLabel(item.color, item.size) && (
+                            <p className="text-[11px] text-ink-soft">{variantLabel(item.color, item.size)}</p>
+                          )}
+                        </div>
+                        <span className="text-sm font-medium">
+                          {formatPrice(item.priceCents * item.quantity)}
+                        </span>
                       </div>
-                      <span className="text-sm font-medium">
-                        {formatPrice(item.priceCents * item.quantity)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center rounded-[2px] border border-parchment bg-surface text-sm">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center rounded-[2px] border border-parchment bg-surface text-sm">
+                          <button
+                            type="button"
+                            onClick={() => setQuantity(cartLineId(item), item.quantity - 1)}
+                            className="px-2.5 py-0.5 transition hover:text-gold"
+                            aria-label={`Decrease ${item.name} quantity`}
+                          >
+                            −
+                          </button>
+                          <span className="w-6 text-center text-xs">{item.quantity}</span>
+                          <button
+                            type="button"
+                            onClick={() => setQuantity(cartLineId(item), item.quantity + 1)}
+                            className="px-2.5 py-0.5 transition hover:text-gold"
+                            aria-label={`Increase ${item.name} quantity`}
+                          >
+                            +
+                          </button>
+                        </div>
                         <button
                           type="button"
-                          onClick={() => setQuantity(cartLineId(item), item.quantity - 1)}
-                          className="px-2.5 py-0.5 transition hover:text-gold"
-                          aria-label={`Decrease ${item.name} quantity`}
+                          onClick={() => removeItem(cartLineId(item))}
+                          className="text-[10px] uppercase tracking-widest text-wine hover:underline"
                         >
-                          −
-                        </button>
-                        <span className="w-6 text-center text-xs">{item.quantity}</span>
-                        <button
-                          type="button"
-                          onClick={() => setQuantity(cartLineId(item), item.quantity + 1)}
-                          className="px-2.5 py-0.5 transition hover:text-gold"
-                          aria-label={`Increase ${item.name} quantity`}
-                        >
-                          +
+                          Remove
                         </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => removeItem(cartLineId(item))}
-                        className="text-[10px] uppercase tracking-widest text-wine hover:underline"
-                      >
-                        Remove
-                      </button>
                     </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
+                  </li>
+                ))}
+              </ul>
+              <CartUpsellRows active={isOpen} />
+            </div>
 
             <div className="space-y-3 border-t border-parchment px-5 py-4">
               <div className="flex justify-between text-sm">

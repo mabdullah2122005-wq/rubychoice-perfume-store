@@ -12,6 +12,10 @@ export type ShopQuery = {
   size: string;
   color: string;
   sale: boolean;
+  /** Price band key from PRICE_RANGES, or "". */
+  price: string;
+  /** Only products that can be ordered now. */
+  inStock: boolean;
   sort: string;
 };
 
@@ -21,6 +25,13 @@ export const SORTS = [
   { value: "price-asc", label: "Price: low to high" },
   { value: "price-desc", label: "Price: high to low" },
 ] as const;
+
+/** Price bands for the shop filter (paisa; max is inclusive). */
+export const PRICE_RANGES = [
+  { value: "under-1500", label: "Under Rs 1,500", max: 149_999 },
+  { value: "1500-3000", label: "Rs 1,500 – 3,000", min: 150_000, max: 300_000 },
+  { value: "over-3000", label: "Over Rs 3,000", min: 300_001 },
+] as const satisfies readonly { value: string; label: string; min?: number; max?: number }[];
 
 type ParamSource = URLSearchParams | Record<string, string | string[] | undefined>;
 
@@ -42,6 +53,8 @@ export function parseShopQuery(params: ParamSource, preset: CollectionFilter = {
     size: get(params, "size"),
     color: site.colorFamilies.some((c) => c.name === get(params, "color")) ? get(params, "color") : "",
     sale: preset.sale ?? get(params, "sale") === "1",
+    price: PRICE_RANGES.some((r) => r.value === get(params, "price")) ? get(params, "price") : "",
+    inStock: get(params, "stock") === "in",
     sort: SORTS.some((s) => s.value === sort) ? sort : "popular",
   };
 }
@@ -55,6 +68,9 @@ export function buildWhere(f: ShopQuery): Prisma.ProductWhereInput {
   if (f.size) and.push({ sizeOptions: { array_contains: [f.size] } });
   if (f.color) and.push({ colors: { array_contains: [{ name: f.color }] } });
   if (f.sale) and.push({ compareAtCents: { not: null } });
+  if (f.inStock) and.push({ stock: { gt: 0 } });
+  const band: { min?: number; max?: number } | undefined = PRICE_RANGES.find((r) => r.value === f.price);
+  if (band) and.push({ priceCents: { ...(band.min ? { gte: band.min } : {}), ...(band.max ? { lte: band.max } : {}) } });
   if (f.q) {
     // mode: "insensitive" — Postgres LIKE is case-sensitive by default.
     and.push({
@@ -115,6 +131,8 @@ export function toApiParams(f: ShopQuery): URLSearchParams {
   if (f.size) p.set("size", f.size);
   if (f.color) p.set("color", f.color);
   if (f.sale) p.set("sale", "1");
+  if (f.price) p.set("price", f.price);
+  if (f.inStock) p.set("stock", "in");
   if (f.sort !== "popular") p.set("sort", f.sort);
   return p;
 }

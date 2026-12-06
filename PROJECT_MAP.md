@@ -54,13 +54,14 @@ nonce-based CSP, auth gate for `/account` + `/admin`, sets `x-nonce` and
 UI: [src/components/AuthForm.tsx](src/components/AuthForm.tsx), `ForgotPasswordForm.tsx`, `ResetPasswordForm.tsx`
 
 **Cart** → [src/components/CartProvider.tsx](src/components/CartProvider.tsx) (client context + localStorage) →
-`CartDrawer.tsx`, [src/app/cart/page.tsx](src/app/cart/page.tsx) (both show automatic-discount savings + "add 1 more" hint via `CartSavings.tsx` ← public `api/discounts`). `replaceItems()` restores a saved cart. Cart lines are `{id, size, color, quantity}` keyed by `cartLineId()`; variant helpers (`isValidVariant`, `variantLabel`, `imageFor`…) live in [src/lib/catalog.ts](src/lib/catalog.ts) and are shared by client and server.
+`CartDrawer.tsx`, [src/app/cart/page.tsx](src/app/cart/page.tsx) (both show automatic-discount savings + "add 1 more" hint via `CartSavings.tsx` ← public `api/discounts`, and "Complete your order" picks via `CartUpsell.tsx` ← public `api/recommendations` — complementary categories to what's in the bag, in stock, max 2 per category). `replaceItems()` restores a saved cart. Cart lines are `{id, size, color, quantity}` keyed by `cartLineId()`; variant helpers (`isValidVariant`, `variantLabel`, `imageFor`…) live in [src/lib/catalog.ts](src/lib/catalog.ts) and are shared by client and server.
 
 **Catalog / shop** → collections (SEO landing pages `/shop/<slug>`) in [src/lib/collections.ts](src/lib/collections.ts) →
 [src/app/shop/[collection]/page.tsx](src/app/shop/[collection]/page.tsx) + `shop/page.tsx` → [src/components/ShopView.tsx](src/components/ShopView.tsx)
 (metadata, filtered views = noindex, JSON-LD) → `ShopFilters.tsx` + `InfiniteProductGrid.tsx` → `api/products`.
-Query parsing/filters/sorts: [src/lib/product-query.ts](src/lib/product-query.ts). Product page: `app/product/[slug]/page.tsx` →
+Query parsing/filters/sorts (category, tag, size, colour, sale, `price` band = `PRICE_RANGES`, `stock=in`): [src/lib/product-query.ts](src/lib/product-query.ts). Product page: `app/product/[slug]/page.tsx` →
 [src/components/ProductPurchase.tsx](src/components/ProductPurchase.tsx) (gallery + colour/size pickers + buy box + sticky mobile bar).
+Reviews: `ReviewForm.tsx` → `api/products/[slug]/reviews`; trust signals in [src/lib/reviews.ts](src/lib/reviews.ts) (`verifiedReviewIds` = reviewer has a CONFIRMED/PAID/SHIPPED/DELIVERED order with that product → `VerifiedBadge.tsx`; `storeRating` = store-wide average) → product page + `StoreReviews.tsx` ("Loved by our customers" row on product pages) + homepage "In their words".
 Sizing: [src/lib/size-charts.ts](src/lib/size-charts.ts) → `BraSizeCalculator.tsx`, `SizeCharts.tsx`, `SizeGuideDialog.tsx`, `app/size-guide/page.tsx`.
 Guides (articles): [src/lib/guides.ts](src/lib/guides.ts) → `app/guides/page.tsx`, `app/guides/[slug]/page.tsx`.
 Product photos: the `PHOTOS` map in [prisma/lingerie-catalog.js](prisma/lingerie-catalog.js) (photo per colour; first colour = main image) — placeholder Unsplash photos in `public/products/lingerie-photos/`; homepage editorial photos in `public/editorial/` (`hero-*.jpg` = the 2400px hero slides); collection tiles in `categoryPhotos` (src/lib/collections.ts).
@@ -129,7 +130,7 @@ shipped, reset password, back-in-stock, contact + order alerts). Resend; no key 
 
 **`src/lib/`** — `db.ts` (Prisma singleton) · `auth.ts` · `staff.ts` (back-office access) · `admin-dashboard.ts` / `admin-analytics.ts` / `admin-data.ts` / `admin-utils.ts` (back office) · `newsletter.ts` · `email.ts` · `payfast.ts` ·
 `pricing.ts` + `auto-discount-rules.ts` (discounts) · `attribution.ts` · `checkout-drafts.ts` · `track.ts` (pixel events) ·
-`coupons.ts` · `settings.ts` · `site.ts` (site URL/meta, shipping, categories, tags, size presets, colour palette) · `validation.ts` (all zod schemas) ·
+`coupons.ts` · `settings.ts` · `site.ts` (site URL/meta, `social` profile URLs → footer icons + JSON-LD sameAs via `socialProfiles()`, shipping, categories, tags, size presets, colour palette) · `reviews.ts` (verified buyers, store rating) · `validation.ts` (all zod schemas) ·
 `format.ts` (price/date formatting) · `http.ts` (fetch + response helpers) · `catalog.ts` (variant helpers) · `collections.ts` · `product-query.ts` · `size-charts.ts` · `guides.ts` ·
 `rate-limit.ts` (in-memory limiter)
 
@@ -143,17 +144,17 @@ the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 `globals.css` (all custom CSS/theme: ivory/claret/champagne tokens, square-cornered `.btn-*`, `.eyebrow`, `.ornament`, `.link-caps`) · `admin/not-found.tsx` for 404s inside admin
 
 **`src/app/api/`** — `products` (+`[slug]`, `[slug]/reviews`, `[slug]/notify`, `by-ids`) ·
-`orders` (+`track`) · `checkout` (+`draft`) · `coupons` · `discounts` (active automatic discounts) · `wishlist` · `newsletter` (+`unsubscribe`) · `contact` ·
+`orders` (+`track`) · `checkout` (+`draft`) · `coupons` · `discounts` (active automatic discounts) · `recommendations` (cart upsell picks, `?ids=`) · `wishlist` · `newsletter` (+`unsubscribe`) · `contact` ·
 `auth/*` · `admin/*` · `webhooks/stripe` · `payments/payfast/return`
 
-**`src/components/`** — storefront tracking/discounts: `TrackingPixels.tsx`, `PixelRouteEvents.tsx`, `AttributionCapture.tsx`, `PurchaseTracker.tsx`, `CartSavings.tsx`, `RestoreCart.tsx` · `Header.tsx` (sticky; turns to see-through frosted glass while a `[data-hero]` element is under/below it, i.e. the homepage slider) · `Footer.tsx` · `SearchBar.tsx` (249) ·
+**`src/components/`** — storefront tracking/discounts: `TrackingPixels.tsx`, `PixelRouteEvents.tsx`, `AttributionCapture.tsx`, `PurchaseTracker.tsx`, `CartSavings.tsx`, `CartUpsell.tsx` (drawer rows + cart-page grid), `RestoreCart.tsx` · `WelcomeOffer.tsx` (first-visit 10%-off email card after 20s; not on checkout/cart/account; "no thanks" = 14 days; mounted in layout for non-staff) · `Header.tsx` (sticky; turns to see-through frosted glass while a `[data-hero]` element is under/below it, i.e. the homepage slider) · `Footer.tsx` · `SearchBar.tsx` (249) ·
 `ProductCard.tsx` (colour swatches + size select + quantity stepper + add to bag, right on the card) · `ProductPurchase.tsx` · `ShopView.tsx` · `InfiniteProductGrid.tsx` · `ShopFilters.tsx` ·
 `BraSizeCalculator.tsx` · `SizeCharts.tsx` · `SizeGuideDialog.tsx` ·
 `HeroSlider.tsx` (homepage full-width hero: autoplay 6.5s synced to the progress bars, pauses on hover/focus, swipe/drag, arrows, pause button; first slide's heading is the page H1) ·
 `Lookbook.tsx` (homepage "Shop the look": photos with "+" hotspots that open a product card; looks = `lookConfig` in `app/page.tsx`, each photo is the linked product's catalog photo) ·
-`Carousel.tsx` · `ReviewForm.tsx` · `StarRating.tsx` ·
+`Carousel.tsx` · `ReviewForm.tsx` · `StarRating.tsx` · `StoreReviews.tsx` · `VerifiedBadge.tsx` ·
 `FavouriteButton.tsx` / `FavouritesProvider.tsx` / `FavouritesGrid.tsx` / `FavouritesReminder.tsx` ·
-`RecentlyViewed.tsx` · `FreeShippingBar.tsx` · `NewsletterForm.tsx` · `BackInStockForm.tsx` ·
+`RecentlyViewed.tsx` · `FreeShippingBar.tsx` · `NewsletterForm.tsx` (sets localStorage `rc-newsletter-joined`) · `BackInStockForm.tsx` ·
 `ContactForm.tsx` · `TrackOrderForm.tsx` (196) · `WhatsAppButton.tsx` ·
 `PolicyLayout.tsx` · `Skeleton.tsx` (loading primitives shared by `loading.tsx`) ·
 `ToastProvider.tsx` + `useToast()` (monochrome toast layer wrapped in `app/layout.tsx`)

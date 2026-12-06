@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+
+/** localStorage flag: this browser has joined the list (WelcomeOffer stays away). */
+export const NEWSLETTER_JOINED_KEY = "rc-newsletter-joined";
 
 /** `dark` styles the form for use on the dark footer. */
 export default function NewsletterForm({ dark = false }: { dark?: boolean }) {
+  const inputId = useId();
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
@@ -24,6 +28,11 @@ export default function NewsletterForm({ dark = false }: { dark?: boolean }) {
         return;
       }
       setState("done");
+      try {
+        localStorage.setItem(NEWSLETTER_JOINED_KEY, "1");
+      } catch {
+        // Private mode: the offer may show again, nothing more.
+      }
       setMessage("You're in! Use code WELCOME10 at checkout for 10% off (minimum order applies).");
       setEmail("");
     } catch {
@@ -34,11 +43,11 @@ export default function NewsletterForm({ dark = false }: { dark?: boolean }) {
 
   return (
     <form onSubmit={handleSubmit} className="relative flex max-w-sm flex-wrap gap-2 sm:flex-nowrap">
-      <label htmlFor="newsletter-email" className="sr-only">
+      <label htmlFor={inputId} className="sr-only">
         Email address
       </label>
       <input
-        id="newsletter-email"
+        id={inputId}
         type="email"
         required
         maxLength={254}

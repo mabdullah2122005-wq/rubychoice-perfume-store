@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { site } from "@/lib/site";
-import { SORTS } from "@/lib/product-query";
+import { PRICE_RANGES, SORTS } from "@/lib/product-query";
 
 /**
  * Filter bar for /shop and /shop/<collection>. Filters live in the URL
@@ -27,7 +27,7 @@ export default function ShopFilters({ sizes }: { sizes: string[] }) {
   }
 
   const color = params.get("color") ?? "";
-  const active = ["q", "size", "color", "sale"].some((k) => params.get(k));
+  const active = ["q", "size", "color", "sale", "price", "stock"].some((k) => params.get(k));
   const selectClass =
     "field !w-auto min-w-0 cursor-pointer !rounded-[2px] !py-2 !pl-3.5 !pr-8 text-sm";
 
@@ -73,6 +73,19 @@ export default function ShopFilters({ sizes }: { sizes: string[] }) {
           ))}
         </select>
 
+        <label className="sr-only" htmlFor="filter-price">Price</label>
+        <select
+          id="filter-price"
+          className={selectClass}
+          value={params.get("price") ?? ""}
+          onChange={(e) => apply({ price: e.target.value })}
+        >
+          <option value="">Any price</option>
+          {PRICE_RANGES.map((r) => (
+            <option key={r.value} value={r.value}>{r.label}</option>
+          ))}
+        </select>
+
         <label className="sr-only" htmlFor="filter-sort">Sort</label>
         <select
           id="filter-sort"
@@ -96,6 +109,19 @@ export default function ShopFilters({ sizes }: { sizes: string[] }) {
           }`}
         >
           On sale
+        </button>
+
+        <button
+          type="button"
+          aria-pressed={params.get("stock") === "in"}
+          onClick={() => apply({ stock: params.get("stock") === "in" ? "" : "in" })}
+          className={`rounded-[2px] border px-4 py-2 text-sm transition ${
+            params.get("stock") === "in"
+              ? "border-ink bg-ink text-cream"
+              : "border-parchment bg-surface hover:border-ink/40"
+          }`}
+        >
+          In stock
         </button>
 
         {active && (

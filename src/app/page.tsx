@@ -7,6 +7,8 @@ import { site } from "@/lib/site";
 import { formatPrice } from "@/lib/format";
 import { guides } from "@/lib/guides";
 import { cardSelect } from "@/lib/product-query";
+import { showStoreScore, storeRating, verifiedReviewIds } from "@/lib/reviews";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import ProductCard, { type ProductCardData } from "@/components/ProductCard";
 import StarRating from "@/components/StarRating";
 import Carousel from "@/components/Carousel";
@@ -199,7 +201,7 @@ function preferUnseen<T extends { id: string }>(items: T[], seen: Set<string>, c
 
 const getHomeData = unstable_cache(
   async () => {
-    const [bestAll, bridalAll, arrivalsAll, testimonials, lookProducts] = await Promise.all([
+    const [bestAll, bridalAll, arrivalsAll, testimonials, lookProducts, rating] = await Promise.all([
       getBestSellers(16), // extra candidates so 8 remain after skipping lookbook/bridal pieces
       db.product.findMany({
         where: { published: true, tags: { array_contains: ["bridal"] } },
@@ -223,7 +225,10 @@ const getHomeData = unstable_cache(
         where: { published: true, slug: { in: lookConfig.map((l) => l.slug) } },
         select: { id: true, slug: true, name: true, priceCents: true, compareAtCents: true },
       }),
+      storeRating(),
     ]);
+    // Plain array (the cache serialises its result as JSON).
+    const verifiedIds = [...(await verifiedReviewIds(testimonials))];
     const looks: Look[] = lookConfig.flatMap(({ slug, color, ...look }) => {
       const p = lookProducts.find((x) => x.slug === slug);
       if (!p) return [];
@@ -239,9 +244,9 @@ const getHomeData = unstable_cache(
     const bestSellers = preferUnseen(bestAll, seen, 8);
     bestSellers.forEach((p) => seen.add(p.id));
     const arrivals = preferUnseen(arrivalsAll, seen, 8);
-    return { bestSellers, bridal, arrivals, testimonials, looks };
+    return { bestSellers, bridal, arrivals, testimonials, looks, rating, verifiedIds };
   },
-  ["home-data-v4"],
+  ["home-data-v5"],
   { revalidate: 60, tags: ["catalog"] }
 );
 
@@ -314,7 +319,7 @@ function SectionHeader({
 }
 
 export default async function HomePage() {
-  const { bestSellers, bridal, arrivals, testimonials, looks } = await getHomeData();
+  const { bestSellers, bridal, arrivals, testimonials, looks, rating, verifiedIds } = await getHomeData();
   const journal = guides.slice(0, 3);
 
   return (
@@ -548,7 +553,11 @@ export default async function HomePage() {
               eyebrow="Word of mouth"
               title="In their"
               accent="words"
-              intro="What our customers say about the pieces they bought."
+              intro={
+                showStoreScore(rating)
+                  ? `Rated ${rating.average.toFixed(1)} out of 5 across ${rating.count.toLocaleString("en-PK")} reviews.`
+                  : "What our customers say about the pieces they bought."
+              }
             />
             <div className="grid gap-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-parchment">
               {testimonials.map((review) => (
@@ -564,6 +573,11 @@ export default async function HomePage() {
                     <Link href={`/product/${review.product.slug}`} className="text-gold hover:underline">
                       {review.product.name}
                     </Link>
+                    {verifiedIds.includes(review.id) && (
+                      <span className="mt-2 block">
+                        <VerifiedBadge />
+                      </span>
+                    )}
                   </figcaption>
                 </figure>
               ))}
