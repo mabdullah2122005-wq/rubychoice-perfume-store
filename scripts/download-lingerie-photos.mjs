@@ -52,16 +52,20 @@ const product = [
   ["robe-black-velvet", "photo-1759229874871-1dd3fb8c4619"],
 ];
 
-// Editorial shots for the homepage: natural aspect ratio, 1800px wide.
+// Editorial shots for the homepage: natural aspect ratio, 1800px wide
+// (2400px for the full-width hero slides).
 const editorial = [
-  ["hero-robe", "photo-1766056278976-87f269e3b69c"],
+  ["hero-robe", "photo-1766056278976-87f269e3b69c", 2400],
+  ["hero-bras", "photo-1568441556126-f36ae0900180", 2400],
+  ["hero-velvet", "photo-1759229874871-1dd3fb8c4619", 2400],
+  ["hero-bridal", "photo-1770294758942-7ce9ca052986", 2400],
+  ["robe-sky", "photo-1770294759006-356f25f4f156"],
   ["bridal-campaign", "photo-1782787231731-8d6e33a44d8e"],
   ["pyjamas-white", "photo-1766056278842-b754f1e093c0"],
   ["lace-blush", "photo-1769420290265-6359445daaa4"],
   ["lace-white", "photo-1634225234360-7c921a9d2400"],
   ["parcel", "photo-1575833948662-cc99178abbb8"],
   ["bra-blue-lace-hanger", "photo-1620228757753-b28dacf3015a"],
-  ["satin-pj-ivory", "photo-1770294758942-7ce9ca052986"],
 ];
 
 function productUrl(id, focal) {
@@ -76,7 +80,8 @@ function productUrl(id, focal) {
   return `https://images.unsplash.com/${id}?${q}`;
 }
 
-const editorialUrl = (id) => `https://images.unsplash.com/${id}?auto=format&fm=jpg&fit=max&w=1800&q=78`;
+const editorialUrl = (id, width = 1800) =>
+  `https://images.unsplash.com/${id}?auto=format&fm=jpg&fit=max&w=${width}&q=78`;
 
 async function save(url, file) {
   if (existsSync(file) && !force) return "kept";
@@ -98,9 +103,9 @@ for (const [name, id, focal] of product) {
     console.error("FAILED", e.message);
   }
 }
-for (const [name, id] of editorial) {
+for (const [name, id, width] of editorial) {
   try {
-    console.log(await save(editorialUrl(id), join(EDITORIAL_DIR, `${name}.jpg`)), `editorial/${name}`);
+    console.log(await save(editorialUrl(id, width), join(EDITORIAL_DIR, `${name}.jpg`)), `editorial/${name}`);
   } catch (e) {
     failed++;
     console.error("FAILED", e.message);

@@ -59,7 +59,7 @@ Query parsing/filters/sorts: [src/lib/product-query.ts](src/lib/product-query.ts
 [src/components/ProductPurchase.tsx](src/components/ProductPurchase.tsx) (gallery + colour/size pickers + buy box + sticky mobile bar).
 Sizing: [src/lib/size-charts.ts](src/lib/size-charts.ts) → `BraSizeCalculator.tsx`, `SizeCharts.tsx`, `SizeGuideDialog.tsx`, `app/size-guide/page.tsx`.
 Guides (articles): [src/lib/guides.ts](src/lib/guides.ts) → `app/guides/page.tsx`, `app/guides/[slug]/page.tsx`.
-Product photos: the `PHOTOS` map in [prisma/lingerie-catalog.js](prisma/lingerie-catalog.js) (photo per colour; first colour = main image) — placeholder Unsplash photos in `public/products/lingerie-photos/`; homepage editorial photos in `public/editorial/`; collection tiles in `categoryPhotos` (src/lib/collections.ts).
+Product photos: the `PHOTOS` map in [prisma/lingerie-catalog.js](prisma/lingerie-catalog.js) (photo per colour; first colour = main image) — placeholder Unsplash photos in `public/products/lingerie-photos/`; homepage editorial photos in `public/editorial/` (`hero-*.jpg` = the 2400px hero slides); collection tiles in `categoryPhotos` (src/lib/collections.ts).
 
 **Checkout** → [src/app/checkout/page.tsx](src/app/checkout/page.tsx) →
 [src/components/CheckoutForm.tsx](src/components/CheckoutForm.tsx) *(513 lines — the biggest file here)* →
@@ -90,7 +90,7 @@ shipped, reset password, back-in-stock, contact + order alerts). Resend; no key 
 `format.ts` (price/date formatting) · `http.ts` (fetch + response helpers) · `catalog.ts` (variant helpers) · `collections.ts` · `product-query.ts` · `size-charts.ts` · `guides.ts` ·
 `rate-limit.ts` (in-memory limiter)
 
-**`src/app/`** — storefront: `page.tsx` (304, homepage) · `shop` · `product/[slug]` · `cart` · `checkout` ·
+**`src/app/`** — storefront: `page.tsx` (homepage; the hero's slides — photo, text, links — are the `heroSlides` array at the top) · `shop` · `product/[slug]` · `cart` · `checkout` ·
 `favourites` · `account` · `track` (order tracking) · `login`/`register`/`forgot`/`reset` ·
 content pages: `about`, `contact`, `faq`, `shipping`, `returns`, `privacy`, `terms`, `size-guide`, `guides` ·
 SEO: `sitemap.ts` (lists every collection + guide automatically), `robots.ts`, `manifest.ts`, `opengraph-image.tsx` (default share card)
@@ -106,6 +106,7 @@ the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 **`src/components/`** — `Header.tsx` (216) · `Footer.tsx` · `SearchBar.tsx` (249) ·
 `ProductCard.tsx` (colour swatches + size select + quantity stepper + add to bag, right on the card) · `ProductPurchase.tsx` · `ShopView.tsx` · `InfiniteProductGrid.tsx` · `ShopFilters.tsx` ·
 `BraSizeCalculator.tsx` · `SizeCharts.tsx` · `SizeGuideDialog.tsx` ·
+`HeroSlider.tsx` (homepage full-width hero: autoplay 6.5s synced to the progress bars, pauses on hover/focus, swipe/drag, arrows, pause button; first slide's heading is the page H1) ·
 `Carousel.tsx` · `ReviewForm.tsx` · `StarRating.tsx` ·
 `FavouriteButton.tsx` / `FavouritesProvider.tsx` / `FavouritesGrid.tsx` / `FavouritesReminder.tsx` ·
 `RecentlyViewed.tsx` · `FreeShippingBar.tsx` · `NewsletterForm.tsx` · `BackInStockForm.tsx` ·

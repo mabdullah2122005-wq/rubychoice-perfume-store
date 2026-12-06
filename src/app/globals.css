@@ -153,6 +153,21 @@ body {
   animation: float 7s ease-in-out infinite;
 }
 
+/* Hero slider: the active slide's progress bar (its end advances the slide). */
+@keyframes hero-progress {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+.animate-hero-progress {
+  animation-name: hero-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
 /* Horizontal carousels scroll without a visible scrollbar. */
 .no-scrollbar {
   scrollbar-width: none;

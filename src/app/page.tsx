@@ -13,6 +13,7 @@ import Carousel from "@/components/Carousel";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import FavouritesReminder from "@/components/FavouritesReminder";
 import BraSizeCalculator from "@/components/BraSizeCalculator";
+import HeroSlider, { type HeroSlide } from "@/components/HeroSlider";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -58,6 +59,61 @@ const homeFaqJsonLd = {
 };
 
 const photo = (file: string) => `/products/lingerie-photos/${file}.jpg`;
+
+// Hero slides. Each photo is full width; `side` puts the text beside the
+// model on desktop, `position` keeps the model in frame on phones.
+const heroSlides: HeroSlide[] = [
+  {
+    image: "/editorial/hero-robe.jpg",
+    alt: "Woman in a blush satin wrap robe in a light, airy room",
+    position: "object-[44%_20%] lg:object-[50%_16%]",
+    side: "right",
+    tone: "dark",
+    eyebrow: "The Ruby Choice Edit",
+    title: "Bras & lingerie,",
+    titleItalic: "made to fit you.",
+    text: "Lace, cotton and satin in sizes 30A to 44DD, delivered anywhere in Pakistan in plain, unbranded packaging, with Cash on Delivery.",
+    primary: { href: "/shop", label: "Shop the collection" },
+    secondary: { href: "/size-guide", label: "Find your size" },
+  },
+  {
+    image: "/editorial/hero-bras.jpg",
+    alt: "Nude lace bra and black T-shirt bras laid flat",
+    position: "object-[40%_50%] lg:object-[50%_40%]",
+    side: "left",
+    tone: "light",
+    eyebrow: "Everyday essentials",
+    title: "The perfect bra,",
+    titleItalic: "in your size.",
+    text: "Padded, non-padded, push-up and cotton bras from 30A to 44DD. Not sure of your size? Our calculator finds it in a minute.",
+    primary: { href: "/shop/bras", label: "Shop bras" },
+    secondary: { href: "/size-guide", label: "Size calculator" },
+  },
+  {
+    image: "/editorial/hero-velvet.jpg",
+    alt: "Woman in a black velvet robe against a warm wooden wall",
+    position: "object-[40%_20%] lg:object-[50%_16%]",
+    side: "right",
+    tone: "light",
+    eyebrow: "Nightwear",
+    title: "Velvet, satin",
+    titleItalic: "& slow evenings.",
+    text: "Robes, pyjama sets and nighties in soft, fluid fabrics, made for staying in.",
+    primary: { href: "/shop/nightwear", label: "Shop nightwear" },
+  },
+  {
+    image: "/editorial/hero-bridal.jpg",
+    alt: "Woman in an ivory satin pyjama set with lace cuffs",
+    position: "object-[36%_20%] lg:object-[50%_14%]",
+    side: "right",
+    tone: "dark",
+    eyebrow: "For the trousseau",
+    title: "The Bridal Edit",
+    titleItalic: "ivory, lace & satin.",
+    text: "Lace sets, satin gown sets and robes for your most important days, gift-wrapped inside a plain parcel.",
+    primary: { href: "/shop/bridal-lingerie", label: "Shop bridal" },
+  },
+];
 
 // Editorial category mosaic. Grid placement (2 columns on phones, 4 on
 // desktop) relies on this order: the large Bras tile, a tall Nightwear tile,
@@ -208,49 +264,8 @@ export default async function HomePage() {
 
   return (
     <div>
-      {/* ————— Hero: full-bleed photograph on phones; text panel + photograph on desktop ————— */}
-      <section className="relative lg:grid lg:h-[calc(100svh-152px)] lg:max-h-[860px] lg:min-h-[600px] lg:grid-cols-2">
-        <div className="relative h-[74svh] max-h-[760px] min-h-[460px] overflow-hidden sm:h-[80svh] lg:order-2 lg:h-auto lg:max-h-none lg:min-h-0">
-          <Image
-            src="/editorial/hero-robe.jpg"
-            alt="Woman in a blush satin wrap robe in a light, airy room"
-            fill
-            preload
-            sizes="(max-width: 1024px) 100vw, 50vw"
-            className="object-cover object-[42%_30%] lg:object-[24%_30%]"
-          />
-          {/* Legibility: dark fade under the text on phones and tablets */}
-          <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-ink/75 via-ink/30 to-transparent lg:hidden" />
-        </div>
-
-        <div className="absolute inset-x-0 bottom-0 lg:static lg:order-1 lg:flex lg:items-center lg:bg-cream">
-          <div className="w-full px-5 pb-10 sm:px-8 sm:pb-14 lg:px-14 lg:pb-0 xl:pl-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))] xl:pr-16">
-            <div className="max-w-xl animate-fade-up text-cream lg:text-ink">
-              <p className="text-[10.5px] font-medium uppercase tracking-[0.36em] text-cream/85 lg:text-gold">
-                The Ruby Choice Edit
-              </p>
-              <h1 className="mt-4 font-serif text-[2.6rem] leading-[1.04] sm:text-6xl lg:text-[3.6rem] xl:text-[4.2rem]">
-                Bras &amp; lingerie,
-                <br />
-                <em className="font-normal">made to fit you.</em>
-              </h1>
-              <Ornament className="mt-7 hidden justify-start lg:flex" />
-              <p className="mt-5 max-w-md text-[15px] leading-relaxed text-cream/85 lg:mt-7 lg:text-ink-soft">
-                Lace, cotton and satin in sizes 30A to 44DD, delivered anywhere in Pakistan in
-                plain, unbranded packaging, with Cash on Delivery.
-              </p>
-              <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4 lg:mt-10">
-                <Link href="/shop" className="btn-light lg:bg-ink lg:text-cream lg:hover:bg-gold">
-                  Shop the collection
-                </Link>
-                <Link href="/size-guide" className="link-caps text-cream lg:text-ink">
-                  Find your size
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* ————— Hero: full-width photo slider (autoplay, swipe/drag, arrows) ————— */}
+      <HeroSlider slides={heroSlides} />
 
       {/* ————— Promise strip ————— */}
       <section className="border-b border-parchment bg-surface">
@@ -433,11 +448,11 @@ export default async function HomePage() {
       <section className="relative">
         <div className="relative h-[70svh] min-h-[420px] max-h-[720px] overflow-hidden">
           <Image
-            src="/editorial/satin-pj-ivory.jpg"
-            alt="Woman in an ivory satin pyjama set"
+            src="/editorial/robe-sky.jpg"
+            alt="Woman in a sky-blue satin robe with a white shawl collar"
             fill
             sizes="100vw"
-            className="object-cover object-[50%_35%]"
+            className="object-cover object-[50%_30%]"
           />
           <div className="absolute inset-0 bg-ink/35" />
           <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-cream">
