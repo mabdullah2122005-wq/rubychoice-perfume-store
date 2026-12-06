@@ -4,7 +4,7 @@ import { checkCoupon } from "@/lib/coupons";
 import { couponPreviewSchema } from "@/lib/validation";
 import { csrfGuard, getClientIp, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 import { rateLimit } from "@/lib/rate-limit";
-import { findSize } from "@/lib/sizes";
+import { isValidVariant } from "@/lib/catalog";
 
 // "Apply code" preview for the checkout page. Computes the discount from
 // catalog prices; checkout revalidates everything again when the order is
@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
     const productIds = [...new Set(parsed.data.items.map((i) => i.id))];
     const products = await db.product.findMany({
       where: { id: { in: productIds }, published: true },
-      select: { id: true, priceCents: true, sizeMl: true, compareAtCents: true, sizes: true },
+      select: { id: true, priceCents: true, image: true, colors: true, sizeOptions: true },
     });
     const productById = new Map(products.map((p) => [p.id, p]));
     if (products.length !== productIds.length) {
@@ -34,11 +34,10 @@ export async function POST(request: NextRequest) {
     let subtotalCents = 0;
     for (const item of parsed.data.items) {
       const product = productById.get(item.id);
-      const size = product ? findSize(product, item.sizeMl) : null;
-      if (!size) {
+      if (!product || !isValidVariant(product, item.size, item.color)) {
         return jsonError("Some items are no longer available. Please refresh your cart.", 409);
       }
-      subtotalCents += size.priceCents * Math.min(10, item.quantity);
+      subtotalCents += product.priceCents * Math.min(10, item.quantity);
     }
 
     const check = await checkCoupon(parsed.data.code, subtotalCents);

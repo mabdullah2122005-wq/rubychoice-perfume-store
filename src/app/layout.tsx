@@ -11,7 +11,6 @@ import Footer from "@/components/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import CoverPage from "@/components/CoverPage";
 import CartDrawer from "@/components/CartDrawer";
-import WelcomeIntro from "@/components/WelcomeIntro";
 import { CartProvider } from "@/components/CartProvider";
 import { FavouritesProvider } from "@/components/FavouritesProvider";
 import { ToastProvider } from "@/components/ToastProvider";
@@ -31,7 +30,7 @@ const body = Inter({
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#100e0b",
+  themeColor: "#2b1d24",
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -57,15 +56,14 @@ export async function generateMetadata(): Promise<Metadata> {
     // No canonical/og:url here — they'd be inherited by every page and point
     // them all at the homepage. Each indexable page sets its own canonical.
     // og/twitter title + description fall back to each page's own.
+    // The default share image comes from app/opengraph-image.tsx.
     openGraph: {
       siteName: site.name,
       type: "website",
       locale: "en_PK",
-      images: [{ url: "/hero.jpg", alt: `${site.name} perfumes and attars` }],
     },
     twitter: {
       card: "summary_large_image",
-      images: ["/hero.jpg"],
     },
     // Paste the token from Google Search Console / Bing Webmaster Tools into
     // these env vars (HTML-tag verification method) to prove ownership.
@@ -100,16 +98,16 @@ const siteJsonLd = {
       "@type": "OnlineStore",
       "@id": `${site.url}/#organization`,
       name: site.name,
-      alternateName: ["RubyChoice", "Ruby Choice Perfumes", "Ruby Choice Pakistan"],
+      alternateName: ["RubyChoice", "Ruby Choice Lingerie", "Ruby Choice Pakistan"],
       legalName: site.legalName,
       url: site.url,
       logo: `${site.url}/icon.svg`,
-      image: `${site.url}/hero.jpg`,
+      image: `${site.url}/opengraph-image`,
       description: site.seo.homeDescription,
       address: { "@type": "PostalAddress", addressCountry: "PK" },
       areaServed: { "@type": "Country", name: "Pakistan" },
       currenciesAccepted: "PKR",
-      paymentAccepted: "Cash on Delivery, Bank Transfer, Card",
+      paymentAccepted: "Cash on Delivery",
       contactPoint: {
         "@type": "ContactPoint",
         contactType: "customer service",
@@ -143,10 +141,10 @@ export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   // Reading headers() opts every route into dynamic rendering, which the
-  // nonce-based CSP requires (a fresh nonce must be issued per request).
+  // nonce-based CSP requires (a fresh nonce must be issued per request;
+  // Next applies it to its own scripts).
   const requestHeaders = await headers();
   const pathname = requestHeaders.get("x-pathname") ?? "/";
-  const nonce = requestHeaders.get("x-nonce") ?? undefined;
   const [user, settings] = await Promise.all([getCurrentUser(), getStoreSettings()]);
 
   // Cover-page gate: while the store is in COMING_SOON/MAINTENANCE mode,
@@ -161,16 +159,6 @@ export default async function RootLayout({
   return (
     <html lang="en" className={`${display.variable} ${body.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
-        {/* Runs before paint: skips the welcome overlay on repeat visits (no flash).
-           Uses the same 7-day TTL as WelcomeIntro so SSR + client agree. */}
-        <script
-          nonce={nonce}
-          dangerouslySetInnerHTML={{
-            __html:
-              "try{var t=localStorage.getItem('rc_seen');if(t&&isFinite(+t)&&(Date.now()-+t)<7*24*60*60*1000)document.documentElement.setAttribute('data-welcomed','1')}catch(e){}",
-          }}
-        />
-        <WelcomeIntro />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

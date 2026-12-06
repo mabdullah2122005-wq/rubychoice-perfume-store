@@ -13,14 +13,14 @@ export default function CoverPage({ settings }: { settings: StoreSettingsData })
   const message =
     settings.coverMessage ||
     (comingSoon
-      ? "Something beautiful is being bottled. Small-batch eaux de parfum and traditional attars, crafted in Pakistan — Cash on Delivery nationwide from day one."
+      ? "Bras, panties, nightwear and shapewear that fit, delivered in plain packaging anywhere in Pakistan, with Cash on Delivery from day one."
       : "The boutique is closed for a short maintenance break. Your carts and orders are safe — please check back in a little while.");
   const showCountdown =
     comingSoon && settings.launchAt !== null && settings.launchAt.getTime() > Date.now();
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center px-6 py-16 text-center">
-      <p className="chip">Perfumes &amp; Attars · Pakistan</p>
+      <p className="chip">Lingerie · Nightwear · Pakistan</p>
       <p className="mt-8 font-serif text-3xl tracking-[0.22em] text-gradient-ink sm:text-4xl">
         {site.name.toUpperCase()}
       </p>

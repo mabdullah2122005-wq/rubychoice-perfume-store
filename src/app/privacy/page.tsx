@@ -36,7 +36,7 @@ export default function PrivacyPolicyPage() {
       <p>
         We use your information to process and deliver your orders, send order and
         delivery updates, respond to your messages, prevent fraud, and — only if you
-        opt in — send occasional news about new fragrances and offers. You can
+        opt in — send occasional news about new arrivals and offers. You can
         unsubscribe from marketing emails at any time.
       </p>
 

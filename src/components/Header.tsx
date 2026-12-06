@@ -7,14 +7,33 @@ import { useCart } from "./CartProvider";
 import { useFavourites } from "./FavouritesProvider";
 import SearchBar from "./SearchBar";
 import { site } from "@/lib/site";
+import { formatPrice } from "@/lib/format";
 
-const navLinks = [
-  { href: "/shop", label: "All Fragrances" },
-  { href: "/shop?type=Eau+de+Parfum", label: "Perfumes" },
-  { href: "/shop?type=Attar+Oil", label: "Attars" },
-  { href: "/faq", label: "FAQ" },
-  { href: "/about", label: "Our Story" },
-  { href: "/contact", label: "Contact" },
+type NavLink = { href: string; label: string; children?: { href: string; label: string }[]; accent?: boolean };
+
+const navLinks: NavLink[] = [
+  {
+    href: "/shop/bras",
+    label: "Bras",
+    children: [
+      { href: "/shop/bras", label: "All bras" },
+      { href: "/shop/padded-bras", label: "Padded bras" },
+      { href: "/shop/non-padded-bras", label: "Non-padded bras" },
+      { href: "/shop/push-up-bras", label: "Push-up bras" },
+      { href: "/shop/cotton-bras", label: "Cotton bras" },
+      { href: "/shop/sports-bras", label: "Sports bras" },
+      { href: "/shop/plus-size-lingerie", label: "Plus size" },
+      { href: "/shop/maternity-nursing-bras", label: "Maternity & nursing" },
+    ],
+  },
+  { href: "/shop/panties", label: "Panties" },
+  { href: "/shop/bra-panty-sets", label: "Sets" },
+  { href: "/shop/nightwear", label: "Nightwear" },
+  { href: "/shop/shapewear", label: "Shapewear" },
+  { href: "/shop/camisoles-slips", label: "Camisoles" },
+  { href: "/shop/bridal-lingerie", label: "Bridal" },
+  { href: "/shop/sale", label: "Sale", accent: true },
+  { href: "/size-guide", label: "Size guide" },
 ];
 
 export default function Header({
@@ -33,15 +52,16 @@ export default function Header({
   return (
     <header className="sticky top-0 z-50">
       {/* Announcement bar */}
-      <div className="bg-ink text-center text-[11px] font-medium uppercase tracking-[0.18em] text-cream">
+      <div className="bg-ink text-center text-[11px] font-medium tracking-wide text-cream sm:text-xs">
         <p className="px-4 py-2">
-          {announcement || "Cash on Delivery nationwide · Free shipping over Rs 5,000"}
+          {announcement ||
+            `Discreet packaging · Cash on Delivery · Free delivery over ${formatPrice(site.freeShippingThresholdCents)}`}
         </p>
       </div>
 
       <div className="border-b border-parchment bg-cream/95 shadow-sm shadow-black/[0.04] backdrop-blur-xl">
         {/* Main row: logo · search · actions */}
-        <div className="mx-auto flex h-20 max-w-6xl items-center gap-4 px-4 sm:gap-8 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:h-20 sm:gap-8 sm:px-6">
           <button
             type="button"
             className="-ml-1 p-1 lg:hidden"
@@ -58,11 +78,13 @@ export default function Header({
             </svg>
           </button>
 
-          <Link
-            href="/"
-            className="shrink-0 font-serif text-2xl tracking-[0.22em] text-ink sm:text-3xl"
-          >
-            {site.name.toUpperCase()}
+          <Link href="/" className="shrink-0 leading-none" aria-label={`${site.name} home`}>
+            <span className="block font-serif text-[1.15rem] tracking-[0.12em] text-ink min-[400px]:text-[1.35rem] min-[400px]:tracking-[0.16em] sm:text-3xl sm:tracking-[0.2em]">
+              {site.name.toUpperCase()}
+            </span>
+            <span className="mt-0.5 block text-[9px] uppercase tracking-[0.32em] text-gold sm:text-[10px]">
+              Lingerie · Pakistan
+            </span>
           </Link>
 
           <div className="hidden flex-1 justify-center px-4 md:flex">
@@ -159,34 +181,88 @@ export default function Header({
         )}
 
         {/* Desktop category nav */}
-        <nav className="hidden justify-center gap-8 border-t border-parchment/70 py-3 lg:flex">
-          {navLinks.map((l) => (
-            <Link
-              key={l.label}
-              href={l.href}
-              className="nav-link text-[13px] uppercase tracking-[0.14em] text-ink-soft transition hover:text-ink"
-            >
-              {l.label}
-            </Link>
-          ))}
+        <nav className="hidden justify-center gap-5 border-t border-parchment/70 lg:flex xl:gap-7" aria-label="Main">
+          {navLinks.map((l) =>
+            l.children ? (
+              <div key={l.label} className="group relative">
+                <Link
+                  href={l.href}
+                  className="nav-link flex items-center gap-1 py-3 text-[13px] font-medium uppercase tracking-[0.1em] text-ink-soft transition hover:text-ink"
+                  aria-haspopup="true"
+                >
+                  {l.label}
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </Link>
+                <div className="invisible absolute left-1/2 top-full z-50 w-56 -translate-x-1/2 translate-y-1 rounded-2xl border border-parchment bg-surface p-2 opacity-0 shadow-xl shadow-ink/10 transition group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+                  {l.children.map((c) => (
+                    <Link
+                      key={c.href}
+                      href={c.href}
+                      className="block rounded-xl px-3 py-2 text-sm text-ink-soft transition hover:bg-cream-dark hover:text-gold-dark"
+                    >
+                      {c.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <Link
+                key={l.label}
+                href={l.href}
+                className={`nav-link py-3 text-[13px] font-medium uppercase tracking-[0.1em] transition ${
+                  l.accent ? "text-wine hover:text-gold-dark" : "text-ink-soft hover:text-ink"
+                }`}
+              >
+                {l.label}
+              </Link>
+            )
+          )}
         </nav>
 
         {/* Mobile menu */}
         {open && (
           <nav
-            className="border-t border-parchment bg-cream px-4 pb-5 pt-2 lg:hidden"
+            className="max-h-[calc(100dvh-7rem)] overflow-y-auto border-t border-parchment bg-cream px-4 pb-5 pt-2 lg:hidden"
             key={pathname}
+            aria-label="Main"
           >
-            {navLinks.map((l) => (
-              <Link
-                key={l.label}
-                href={l.href}
-                onClick={() => setOpen(false)}
-                className="block border-b border-parchment/60 py-3 text-sm uppercase tracking-[0.14em] text-ink-soft transition hover:text-ink"
-              >
-                {l.label}
-              </Link>
-            ))}
+            {navLinks.map((l) =>
+              l.children ? (
+                <details key={l.label} className="group border-b border-parchment/60">
+                  <summary className="flex cursor-pointer list-none items-center justify-between py-3 text-sm font-medium uppercase tracking-[0.1em] text-ink">
+                    {l.label}
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="text-ink-soft transition group-open:rotate-180" aria-hidden="true">
+                      <path d="M6 9l6 6 6-6" />
+                    </svg>
+                  </summary>
+                  <div className="grid grid-cols-2 gap-1 pb-3">
+                    {l.children.map((c) => (
+                      <Link
+                        key={c.href}
+                        href={c.href}
+                        onClick={() => setOpen(false)}
+                        className="rounded-lg bg-cream-dark px-3 py-2 text-sm text-ink-soft"
+                      >
+                        {c.label}
+                      </Link>
+                    ))}
+                  </div>
+                </details>
+              ) : (
+                <Link
+                  key={l.label}
+                  href={l.href}
+                  onClick={() => setOpen(false)}
+                  className={`block border-b border-parchment/60 py-3 text-sm font-medium uppercase tracking-[0.1em] transition ${
+                    l.accent ? "text-wine" : "text-ink"
+                  }`}
+                >
+                  {l.label}
+                </Link>
+              )
+            )}
             <Link
               href="/favourites"
               onClick={() => setOpen(false)}

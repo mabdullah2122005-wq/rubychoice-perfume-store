@@ -15,7 +15,10 @@ export type CartItem = {
   name: string;
   priceCents: number;
   image: string;
-  sizeMl: number;
+  /** e.g. "34B", "M" or "One Size". */
+  size: string;
+  /** Colour name, "" when the product has no colour options. */
+  color: string;
   quantity: number;
 };
 
@@ -34,13 +37,15 @@ type CartContextValue = {
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
-const STORAGE_KEY = "rubychoice-cart-v1";
+// v2: lingerie lines (size + colour). v1 carts held perfume sizes in ml and
+// are simply ignored.
+const STORAGE_KEY = "rubychoice-cart-v2";
 const MAX_QTY = 10;
 
-// A cart line is a product at a specific size — so 5 ml and 30 ml of the same
-// perfume are two separate lines.
-export function cartLineId(item: { id: string; sizeMl: number }): string {
-  return `${item.id}:${item.sizeMl}`;
+// A cart line is a product in one size and colour — so a 34B Black and a
+// 36C Black of the same bra are two separate lines.
+export function cartLineId(item: { id: string; size: string; color: string }): string {
+  return `${item.id}:${item.size}:${item.color}`;
 }
 
 function loadCart(): CartItem[] {
@@ -54,6 +59,8 @@ function loadCart(): CartItem[] {
         (i) =>
           i &&
           typeof i.id === "string" &&
+          typeof i.size === "string" &&
+          typeof i.color === "string" &&
           typeof i.priceCents === "number" &&
           typeof i.quantity === "number"
       )
@@ -88,12 +95,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const addItem = useCallback(
     (item: Omit<CartItem, "quantity">, quantity = 1) => {
       setItems((prev) => {
-        const existing = prev.find(
-          (i) => i.id === item.id && i.sizeMl === item.sizeMl
-        );
+        const lineId = cartLineId(item);
+        const existing = prev.find((i) => cartLineId(i) === lineId);
         if (existing) {
           return prev.map((i) =>
-            i.id === item.id && i.sizeMl === item.sizeMl
+            cartLineId(i) === lineId
               ? { ...i, quantity: Math.min(MAX_QTY, i.quantity + quantity) }
               : i
           );

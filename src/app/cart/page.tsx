@@ -6,6 +6,7 @@ import { useCart, cartLineId } from "@/components/CartProvider";
 import FreeShippingBar from "@/components/FreeShippingBar";
 import { formatPrice } from "@/lib/format";
 import { site } from "@/lib/site";
+import { variantLabel } from "@/lib/catalog";
 
 export default function CartPage() {
   const { items, subtotalCents, setQuantity, removeItem } = useCart();
@@ -18,20 +19,25 @@ export default function CartPage() {
   if (items.length === 0) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-24 text-center">
-        <h1 className="font-serif text-4xl">Your cart is empty</h1>
+        <h1 className="font-serif text-4xl">Your bag is empty</h1>
         <p className="mt-3 text-ink-soft">
-          The collection is waiting to be discovered.
+          Find your fit in bras, panties, nightwear and shapewear.
         </p>
-        <Link href="/shop" className="btn-primary mt-8">
-          Browse fragrances
-        </Link>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link href="/shop" className="btn-primary">
+            Start shopping
+          </Link>
+          <Link href="/size-guide" className="btn-outline">
+            Find my size
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="mx-auto max-w-4xl px-4 pb-28 pt-10 sm:px-6 md:pb-10">
-      <h1 className="font-serif text-4xl">Your cart</h1>
+      <h1 className="font-serif text-4xl">Your bag</h1>
 
       <ul className="mt-8 divide-y divide-parchment border-y border-parchment">
         {items.map((item) => (
@@ -45,7 +51,9 @@ export default function CartPage() {
                   <Link href={`/product/${item.slug}`} className="font-serif text-lg hover:text-gold-dark">
                     {item.name}
                   </Link>
-                  <p className="text-xs text-ink-soft">{item.sizeMl} ml</p>
+                  {variantLabel(item.color, item.size) && (
+                    <p className="text-xs text-ink-soft">{variantLabel(item.color, item.size)}</p>
+                  )}
                 </div>
                 <p className="text-sm font-medium">
                   {formatPrice(item.priceCents * item.quantity)}
@@ -93,8 +101,8 @@ export default function CartPage() {
       <ul className="mt-4 grid grid-cols-3 gap-3 text-center text-[11px] text-ink-soft">
         {[
           { t: "Cash on Delivery", s: "Pay when it arrives" },
-          { t: "2–4 day delivery", s: "TCS / Leopards" },
-          { t: "7-day returns", s: "On unopened bottles" },
+          { t: "Discreet packaging", s: "Plain, unbranded parcel" },
+          { t: `${site.exchangeDays}-day exchange`, s: "Unworn, tags on" },
         ].map((b) => (
           <li key={b.t} className="rounded-xl border border-parchment bg-surface px-2 py-3">
             <p className="font-medium text-ink">{b.t}</p>

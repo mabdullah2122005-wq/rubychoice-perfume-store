@@ -3,8 +3,8 @@ import { site } from "@/lib/site";
 import PolicyLayout from "@/components/PolicyLayout";
 
 export const metadata = {
-  title: "Return & Refund Policy",
-  description: `${site.name}'s return, exchange and refund policy for perfumes and attars.`,
+  title: "Exchange & Return Policy",
+  description: `${site.name}'s size exchange, return and refund policy for bras, panties, nightwear and shapewear. ${site.exchangeDays}-day size exchanges.`,
   alternates: { canonical: "/returns" },
 };
 
@@ -14,28 +14,37 @@ const H = ({ children }: { children: React.ReactNode }) => (
 
 export default function ReturnsPolicyPage() {
   return (
-    <PolicyLayout title="Return & Refund Policy" updated="5 July 2026">
+    <PolicyLayout title="Exchange & Return Policy" updated="6 December 2026">
       <p>
-        We want you to love what you receive. If something isn&apos;t right, here&apos;s
-        how returns, exchanges and refunds work.
+        Getting the right fit matters. If something isn&apos;t right, here&apos;s how
+        exchanges, returns and refunds work.
       </p>
 
-      <H>7-day returns on unopened items</H>
+      <H>{site.exchangeDays}-day size exchanges</H>
       <p>
-        Unopened, unused fragrances in their original, sealed packaging may be
-        returned within 7 days of delivery for a refund of the product price.
-        For hygiene and authenticity reasons, we cannot accept returns of opened
-        or used perfumes and attars unless the item is faulty or was sent in error.
+        Bras, nightwear, shapewear, camisoles and slips can be exchanged for a different size
+        or colour within {site.exchangeDays} days of delivery, as long as they are unworn,
+        unwashed, and have all tags and original packaging attached. Exchanges are subject
+        to stock availability.
+      </p>
+
+      <H>Hygiene rules</H>
+      <p>
+        For your health and the health of every customer, panties, briefs and any item
+        worn next to intimate areas can only be exchanged or returned if they are still in
+        their <strong className="text-ink">original sealed pack</strong>. Items that have
+        been worn, washed, or had their hygiene liner removed cannot be accepted, unless
+        they are faulty.
       </p>
 
       <H>Damaged, faulty or wrong items</H>
       <p>
-        If your order arrives damaged, leaking, faulty, or is not what you
-        ordered, please contact us within 48 hours of delivery with a photo. We&apos;ll
-        arrange a free replacement or a full refund, including any delivery charge.
+        If your order arrives damaged, faulty, or is not what you ordered, please contact us
+        within 48 hours of delivery with a photo. We&apos;ll send a free replacement or give a
+        full refund, including any delivery charge.
       </p>
 
-      <H>How to start a return</H>
+      <H>How to start an exchange or return</H>
       <p>
         Message us on WhatsApp at{" "}
         <a
@@ -48,26 +57,36 @@ export default function ReturnsPolicyPage() {
         <Link href="/contact" className="text-gold-dark underline hover:no-underline">
           contact page
         </Link>{" "}
-        with your order number and the reason for the return. We&apos;ll confirm the
-        return address and next steps. Please don&apos;t send items back without
-        contacting us first.
+        with your order number, the item, and the size you&apos;d like instead. We&apos;ll confirm
+        the return address and next steps. Please don&apos;t send items back without
+        contacting us first. Not sure which size to swap to? See our{" "}
+        <Link href="/size-guide" className="text-gold-dark underline hover:no-underline">
+          size guide
+        </Link>
+        .
+      </p>
+
+      <H>Delivery costs for exchanges</H>
+      <p>
+        Return shipping for a size exchange is the customer&apos;s responsibility. If the item
+        was faulty or we sent the wrong item, we cover all delivery costs.
       </p>
 
       <H>Refunds</H>
       <p>
-        Once we receive and inspect the returned item, we issue your refund within
-        3–5 working days. Card and PayFast payments are refunded to the original
-        payment method; bank-transfer and Cash-on-Delivery orders are refunded by
-        bank transfer to an account you provide. Original delivery charges are
-        non-refundable except where the item was faulty or sent in error. Return
-        shipping is the customer&apos;s responsibility unless the item was faulty or
-        incorrect.
+        Where an exchange isn&apos;t possible (for example, the size is out of stock), we issue a
+        refund of the product price within 3–5 working days of receiving and inspecting the
+        item. Card and PayFast payments are refunded to the original payment method;
+        Cash-on-Delivery orders are refunded by bank transfer to an account you provide.
+        Original delivery charges are non-refundable unless the item was faulty or sent in
+        error.
       </p>
 
       <H>Non-returnable items</H>
       <p>
-        Opened or used products, items without their original packaging, gift
-        cards, and items marked as final sale cannot be returned unless faulty.
+        Worn or washed items, panties and briefs that are no longer sealed, items without
+        tags or original packaging, and items marked as final sale cannot be exchanged or
+        returned unless faulty.
       </p>
     </PolicyLayout>
   );

@@ -1,47 +1,52 @@
-// Central brand configuration — rename the brand in one place.
+// Central brand configuration — rename the brand or change policies in one place.
 export const site = {
   name: "Ruby Choice",
   legalName: "Ruby Choice, Pakistan",
-  tagline: "Fragrances composed to be remembered",
+  tagline: "Lingerie that fits. Delivered discreetly.",
   description:
-    "Ruby Choice is a Pakistani perfume house crafting small-batch eaux de parfum and traditional attars. Cash on Delivery nationwide, free shipping over Rs 5,000.",
+    "Ruby Choice is a Pakistani lingerie store for bras, panties, nightwear and shapewear in sizes 30A–44DD. Discreet packaging, Cash on Delivery nationwide and 7-day size exchange.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   // Search-engine copy. Titles stay under ~60 chars and descriptions under
   // ~160 so Google shows them in full. Keywords are the phrases Pakistani
   // shoppers actually type; they're woven into visible copy too (Google
   // ignores the keywords meta tag — the on-page text is what ranks).
   seo: {
-    homeTitle: "Ruby Choice — Perfumes & Attars Online in Pakistan",
+    homeTitle: "Ruby Choice — Bras, Lingerie & Nightwear Online in Pakistan",
     homeDescription:
-      "Shop long-lasting perfumes & pure attars online in Pakistan at Ruby Choice. Impression fragrances for men & women, Cash on Delivery nationwide, free shipping over Rs 5,000.",
+      "Shop bras, panties, nighties & shapewear online in Pakistan. Sizes 30A–44DD, discreet packaging, Cash on Delivery nationwide and easy 7-day size exchange.",
     keywords: [
       "Ruby Choice",
-      "Ruby Choice perfume",
+      "Ruby Choice lingerie",
       "rubychoice",
-      "perfume in Pakistan",
-      "online perfume shop Pakistan",
-      "buy perfume online Pakistan",
-      "long lasting perfume Pakistan",
-      "impression perfumes Pakistan",
-      "inspired perfumes Pakistan",
-      "attar in Pakistan",
-      "pure attar oil",
-      "oud perfume Pakistan",
-      "perfume for men Pakistan",
-      "perfume for women Pakistan",
-      "unisex perfume",
-      "perfume price in Pakistan",
-      "cash on delivery perfume",
-      "gift perfume Pakistan",
+      "lingerie in Pakistan",
+      "bra online Pakistan",
+      "bra price in Pakistan",
+      "undergarments for ladies in Pakistan",
+      "ladies undergarments online",
+      "padded bra Pakistan",
+      "non padded bra",
+      "push up bra Pakistan",
+      "cotton bra Pakistan",
+      "bra panty set Pakistan",
+      "nighty for women Pakistan",
+      "nightwear for women Pakistan",
+      "bridal lingerie Pakistan",
+      "shapewear Pakistan",
+      "panties for women Pakistan",
+      "plus size bra Pakistan",
+      "bra size calculator",
+      "cash on delivery lingerie",
+      "discreet packaging lingerie",
     ],
     // Add the brand's real profiles here (Instagram, Facebook, TikTok…) —
     // they link the site to the brand in Google's Knowledge Graph.
     sameAs: [] as string[],
   },
   currency: "pkr",
-  freeShippingThresholdCents: 500_000, // Rs 5,000 (stored in paisa)
-  shippingFlatCents: 30_000, // Rs 300 nationwide (TCS / Leopards)
-  deliveryNote: "Ships nationwide in 2–4 working days via TCS / Leopards",
+  freeShippingThresholdCents: 300_000, // Rs 3,000 (stored in paisa)
+  shippingFlatCents: 25_000, // Rs 250 nationwide (TCS / Leopards)
+  deliveryNote: "Delivered in plain, unbranded packaging in 2–4 working days",
+  exchangeDays: 7,
   // WhatsApp business number: digits only for wa.me links + a display form.
   whatsapp: { number: "923395225607", display: "+92 339 5225607" },
   // Shown to customers who choose bank transfer.
@@ -51,9 +56,52 @@ export const site = {
     bank: "Meezan Bank",
     iban: "PK00 MEZN 0000 0000 0000 0000",
   },
-  productTypes: ["Eau de Parfum", "Attar Oil"] as const,
-  scentFamilies: ["Floral", "Woody", "Fresh", "Amber", "Citrus", "Gourmand"] as const,
-  genders: ["Women", "Men", "Unisex"] as const,
+  // Top-level product categories (Product.category must be one of these).
+  categories: [
+    "Bras",
+    "Panties",
+    "Bra & Panty Sets",
+    "Nightwear",
+    "Shapewear",
+    "Camisoles & Slips",
+  ] as const,
+  // Filterable attributes (Product.tags). Slugs are what's stored.
+  tags: [
+    { slug: "padded", label: "Padded" },
+    { slug: "non-padded", label: "Non-padded" },
+    { slug: "wire-free", label: "Wire-free" },
+    { slug: "underwired", label: "Underwired" },
+    { slug: "cotton", label: "Cotton" },
+    { slug: "lace", label: "Lace" },
+    { slug: "seamless", label: "Seamless" },
+    { slug: "everyday", label: "Everyday" },
+    { slug: "bridal", label: "Bridal" },
+    { slug: "plus-size", label: "Plus size" },
+    { slug: "maternity", label: "Maternity & nursing" },
+    { slug: "teen", label: "First bra / teen" },
+    { slug: "value-pack", label: "Value pack" },
+  ] as const,
+  // Size sets offered in the admin as one-click presets.
+  sizePresets: {
+    bra: ["30A", "32A", "32B", "34B", "34C", "36B", "36C", "36D", "38B", "38C", "38D", "40C", "40D", "42C", "42D", "44D", "44DD"],
+    letter: ["S", "M", "L", "XL", "XXL"],
+    letterPlus: ["M", "L", "XL", "XXL", "3XL", "4XL"],
+  },
+  // Colour palette used for swatches + the colour filter.
+  colorFamilies: [
+    { name: "Skin", hex: "#e8c4a8" },
+    { name: "Mocha", hex: "#a87a5c" },
+    { name: "Black", hex: "#1f1a1c" },
+    { name: "White", hex: "#f7f4f1" },
+    { name: "Blush", hex: "#f1bfc4" },
+    { name: "Ruby", hex: "#9b1b30" },
+    { name: "Maroon", hex: "#5e1224" },
+    { name: "Navy", hex: "#22304f" },
+    { name: "Lavender", hex: "#b9a7d6" },
+    { name: "Teal", hex: "#1f6f72" },
+    { name: "Peach", hex: "#f4b493" },
+    { name: "Grey", hex: "#9a979b" },
+  ] as const,
   provinces: [
     "Punjab",
     "Sindh",
@@ -93,6 +141,7 @@ export function shippingCentsFor(
     : site.shippingFlatCents;
 }
 
-export type ScentFamily = (typeof site.scentFamilies)[number];
+export type Category = (typeof site.categories)[number];
+export type TagSlug = (typeof site.tags)[number]["slug"];
 export type OrderStatus = (typeof site.orderStatuses)[number];
 export type PaymentMethod = (typeof site.paymentMethods)[number];

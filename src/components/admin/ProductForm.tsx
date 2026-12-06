@@ -3,23 +3,23 @@
 import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { site } from "@/lib/site";
+import { site, type TagSlug } from "@/lib/site";
 
 export type ProductFormValues = {
   slug: string;
   name: string;
   tagline: string;
   description: string;
-  productType: string;
-  scentFamily: string;
-  gender: string;
-  notesTop: string;
-  notesHeart: string;
-  notesBase: string;
+  category: string;
+  style: string;
+  fabric: string;
+  features: string;
+  care: string;
+  tags: TagSlug[];
+  sizeOptions: string[];
+  colors: { name: string; hex: string; image: string }[];
   priceCents: number;
   compareAtCents: number | null;
-  sizeMl: number;
-  sizes: { ml: number; priceCents: number }[];
   stock: number;
   image: string;
   featured: boolean;
@@ -31,28 +31,62 @@ const empty: ProductFormValues = {
   name: "",
   tagline: "",
   description: "",
-  productType: "Eau de Parfum",
-  scentFamily: "Floral",
-  gender: "Unisex",
-  notesTop: "",
-  notesHeart: "",
-  notesBase: "",
-  priceCents: 350000,
+  category: "Bras",
+  style: "",
+  fabric: "",
+  features: "",
+  care: "Hand wash cold in a lingerie bag. Do not tumble dry. Dry flat in shade.",
+  tags: [],
+  sizeOptions: [...site.sizePresets.bra],
+  colors: [],
+  priceCents: 150000,
   compareAtCents: null,
-  sizeMl: 30,
-  sizes: [
-    { ml: 5, priceCents: 100000 },
-    { ml: 15, priceCents: 250000 },
-    { ml: 50, priceCents: 550000 },
-  ],
   stock: 20,
-  image: "/products/photos/aurore.jpg",
+  image: "/products/lingerie/categories/bras.svg",
   featured: false,
   published: true,
 };
 
 const inputClass = "field";
 const labelClass = "mb-1 block text-xs uppercase tracking-widest text-ink-soft";
+
+const presets: { label: string; sizes: readonly string[] }[] = [
+  { label: "Bra sizes (30A–44DD)", sizes: site.sizePresets.bra },
+  { label: "S–XXL", sizes: site.sizePresets.letter },
+  { label: "M–4XL (plus)", sizes: site.sizePresets.letterPlus },
+  { label: "One size", sizes: [] },
+];
+
+/** Rupee input backed by an integer-paisa value. */
+function RupeeInput({
+  id,
+  value,
+  onChange,
+  required,
+}: {
+  id: string;
+  value: number | null;
+  onChange: (cents: number | null) => void;
+  required?: boolean;
+}) {
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-soft">Rs</span>
+      <input
+        id={id}
+        type="number"
+        inputMode="numeric"
+        className={`${inputClass} pl-9`}
+        required={required}
+        min={1}
+        max={100000}
+        step={1}
+        value={value === null ? "" : Math.round(value / 100)}
+        onChange={(e) => onChange(e.target.value ? Math.round(Number(e.target.value) * 100) : null)}
+      />
+    </div>
+  );
+}
 
 export default function ProductForm({
   productId,
@@ -63,6 +97,7 @@ export default function ProductForm({
 }) {
   const router = useRouter();
   const [form, setForm] = useState<ProductFormValues>(initial ?? empty);
+  const [sizeText, setSizeText] = useState((initial ?? empty).sizeOptions.join(", "));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -70,17 +105,34 @@ export default function ProductForm({
     setForm((f) => ({ ...f, [key]: value }));
   }
 
-  function updateSize(i: number, key: "ml" | "priceCents", value: number) {
+  function setSizes(text: string) {
+    setSizeText(text);
+    const list = [...new Set(text.split(/[,\n]/).map((s) => s.trim()).filter(Boolean))];
+    set("sizeOptions", list);
+  }
+
+  function toggleTag(slug: TagSlug) {
     setForm((f) => ({
       ...f,
-      sizes: f.sizes.map((s, idx) => (idx === i ? { ...s, [key]: value } : s)),
+      tags: f.tags.includes(slug) ? f.tags.filter((t) => t !== slug) : [...f.tags, slug],
     }));
   }
-  function addSize() {
-    setForm((f) => ({ ...f, sizes: [...f.sizes, { ml: 10, priceCents: 200000 }] }));
+
+  function updateColor(i: number, key: "name" | "hex" | "image", value: string) {
+    setForm((f) => ({
+      ...f,
+      colors: f.colors.map((c, idx) => (idx === i ? { ...c, [key]: value } : c)),
+    }));
   }
-  function removeSize(i: number) {
-    setForm((f) => ({ ...f, sizes: f.sizes.filter((_, idx) => idx !== i) }));
+  function addColor(c?: { name: string; hex: string }) {
+    setForm((f) =>
+      c && f.colors.some((x) => x.name === c.name)
+        ? f
+        : { ...f, colors: [...f.colors, { name: c?.name ?? "", hex: c?.hex ?? "#f1bfc4", image: "" }] }
+    );
+  }
+  function removeColor(i: number) {
+    setForm((f) => ({ ...f, colors: f.colors.filter((_, idx) => idx !== i) }));
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -135,27 +187,136 @@ export default function ProductForm({
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
-          <label className={labelClass} htmlFor="pf-type">Product type</label>
-          <select id="pf-type" className={inputClass} value={form.productType} onChange={(e) => set("productType", e.target.value)}>
-            {site.productTypes.map((t) => <option key={t}>{t}</option>)}
+          <label className={labelClass} htmlFor="pf-category">Category</label>
+          <select id="pf-category" className={inputClass} value={form.category} onChange={(e) => set("category", e.target.value)}>
+            {site.categories.map((c) => <option key={c}>{c}</option>)}
           </select>
         </div>
         <div>
-          <label className={labelClass} htmlFor="pf-family">Scent family</label>
-          <select id="pf-family" className={inputClass} value={form.scentFamily} onChange={(e) => set("scentFamily", e.target.value)}>
-            {site.scentFamilies.map((f) => <option key={f}>{f}</option>)}
-          </select>
+          <label className={labelClass} htmlFor="pf-style">Style</label>
+          <input id="pf-style" className={inputClass} maxLength={60} placeholder="e.g. T-Shirt Bra" value={form.style} onChange={(e) => set("style", e.target.value)} />
         </div>
         <div>
-          <label className={labelClass} htmlFor="pf-gender">For</label>
-          <select id="pf-gender" className={inputClass} value={form.gender} onChange={(e) => set("gender", e.target.value)}>
-            {site.genders.map((g) => <option key={g}>{g}</option>)}
-          </select>
+          <label className={labelClass} htmlFor="pf-fabric">Fabric</label>
+          <input id="pf-fabric" className={inputClass} maxLength={200} placeholder="e.g. 95% cotton, 5% spandex" value={form.fabric} onChange={(e) => set("fabric", e.target.value)} />
         </div>
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className={labelClass} htmlFor="pf-features">Features (one per line)</label>
+          <textarea id="pf-features" className={inputClass} maxLength={1500} rows={5} value={form.features} onChange={(e) => set("features", e.target.value)} />
+        </div>
+        <div>
+          <label className={labelClass} htmlFor="pf-care">Care instructions</label>
+          <textarea id="pf-care" className={inputClass} maxLength={400} rows={5} value={form.care} onChange={(e) => set("care", e.target.value)} />
+        </div>
+      </div>
+
+      <fieldset className="rounded-2xl border border-parchment p-4">
+        <legend className="px-1 text-xs uppercase tracking-widest text-ink-soft">Tags (used by filters and collections)</legend>
+        <div className="mt-1 flex flex-wrap gap-2">
+          {site.tags.map((t) => (
+            <label
+              key={t.slug}
+              className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs transition ${
+                form.tags.includes(t.slug) ? "border-gold bg-gold text-white" : "border-parchment bg-surface"
+              }`}
+            >
+              <input type="checkbox" className="sr-only" checked={form.tags.includes(t.slug)} onChange={() => toggleTag(t.slug)} />
+              {t.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="rounded-2xl border border-parchment p-4">
+        <label className={labelClass} htmlFor="pf-sizes">Sizes (comma separated — leave empty for One Size)</label>
+        <textarea id="pf-sizes" className={inputClass} rows={2} value={sizeText} onChange={(e) => setSizes(e.target.value)} />
+        <div className="mt-2 flex flex-wrap gap-2">
+          {presets.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              onClick={() => setSizes(p.sizes.join(", "))}
+              className="rounded-full border border-parchment px-3 py-1 text-xs text-gold-dark hover:border-gold"
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-ink-soft">
+          {form.sizeOptions.length ? `${form.sizeOptions.length} sizes: ${form.sizeOptions.join(" · ")}` : "One Size"}
+        </p>
+      </div>
+
+      <div className="rounded-2xl border border-parchment p-4">
+        <div className="mb-2 flex items-center justify-between">
+          <p className="text-xs uppercase tracking-widest text-ink-soft">Colours</p>
+          <button type="button" onClick={() => addColor()} className="text-xs uppercase tracking-widest text-gold-dark hover:underline">
+            + Custom colour
+          </button>
+        </div>
+        <div className="mb-3 flex flex-wrap gap-1.5">
+          {site.colorFamilies.map((c) => (
+            <button
+              key={c.name}
+              type="button"
+              onClick={() => addColor(c)}
+              title={`Add ${c.name}`}
+              className="flex items-center gap-1 rounded-full border border-parchment bg-surface px-2 py-1 text-[11px] hover:border-gold"
+            >
+              <span className="h-3 w-3 rounded-full border border-black/10" style={{ backgroundColor: c.hex }} />
+              {c.name}
+            </button>
+          ))}
+        </div>
+        {form.colors.length === 0 ? (
+          <p className="text-xs text-ink-soft">No colours — the main image is used and no swatches are shown.</p>
+        ) : (
+          <div className="space-y-2">
+            {form.colors.map((c, i) => (
+              <div key={i} className="grid grid-cols-[auto_1fr_auto] items-center gap-2 sm:grid-cols-[auto_1fr_2fr_auto]">
+                <input
+                  type="color"
+                  aria-label={`Colour ${i + 1} swatch`}
+                  className="h-9 w-10 cursor-pointer rounded border border-parchment bg-surface"
+                  value={c.hex}
+                  onChange={(e) => updateColor(i, "hex", e.target.value)}
+                />
+                <input
+                  aria-label={`Colour ${i + 1} name`}
+                  className={`${inputClass} !py-1.5`}
+                  required
+                  maxLength={40}
+                  placeholder="Name"
+                  value={c.name}
+                  onChange={(e) => updateColor(i, "name", e.target.value)}
+                />
+                <button
+                  type="button"
+                  onClick={() => removeColor(i)}
+                  aria-label={`Remove colour ${i + 1}`}
+                  className="shrink-0 rounded-full border border-parchment px-3 py-1.5 text-xs text-wine hover:border-wine sm:order-last"
+                >
+                  ✕
+                </button>
+                <input
+                  aria-label={`Colour ${i + 1} image path`}
+                  className={`${inputClass} col-span-3 !py-1.5 sm:col-span-1`}
+                  maxLength={300}
+                  placeholder="/products/lingerie/name-colour.svg (optional)"
+                  value={c.image}
+                  onChange={(e) => updateColor(i, "image", e.target.value)}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       <div>
-        <label className={labelClass} htmlFor="pf-image">Image path</label>
+        <label className={labelClass} htmlFor="pf-image">Main image path</label>
         <input id="pf-image" className={inputClass} required maxLength={300} value={form.image} onChange={(e) => set("image", e.target.value)} />
         {form.image ? (
           <div className="mt-3 inline-block overflow-hidden rounded-xl border border-parchment bg-cream-dark">
@@ -173,93 +334,20 @@ export default function ProductForm({
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
-          <label className={labelClass} htmlFor="pf-top">Top notes</label>
-          <input id="pf-top" className={inputClass} required maxLength={200} value={form.notesTop} onChange={(e) => set("notesTop", e.target.value)} />
+          <label className={labelClass} htmlFor="pf-price">Price</label>
+          <RupeeInput id="pf-price" required value={form.priceCents} onChange={(v) => set("priceCents", v ?? 0)} />
         </div>
         <div>
-          <label className={labelClass} htmlFor="pf-heart">Heart notes</label>
-          <input id="pf-heart" className={inputClass} required maxLength={200} value={form.notesHeart} onChange={(e) => set("notesHeart", e.target.value)} />
+          <label className={labelClass} htmlFor="pf-compare">Was (optional)</label>
+          <RupeeInput id="pf-compare" value={form.compareAtCents} onChange={(v) => set("compareAtCents", v)} />
         </div>
         <div>
-          <label className={labelClass} htmlFor="pf-base">Base notes</label>
-          <input id="pf-base" className={inputClass} required maxLength={200} value={form.notesBase} onChange={(e) => set("notesBase", e.target.value)} />
-        </div>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-4">
-        <div>
-          <label className={labelClass} htmlFor="pf-size">Default size (ml)</label>
-          <input id="pf-size" type="number" className={inputClass} required min={1} max={1000} value={form.sizeMl} onChange={(e) => set("sizeMl", Number(e.target.value))} />
-        </div>
-        <div>
-          <label className={labelClass} htmlFor="pf-price">Default price (cents)</label>
-          <input id="pf-price" type="number" className={inputClass} required min={100} max={10000000} value={form.priceCents} onChange={(e) => set("priceCents", Number(e.target.value))} />
-        </div>
-        <div>
-          <label className={labelClass} htmlFor="pf-compare">Compare-at (cents)</label>
-          <input id="pf-compare" type="number" className={inputClass} min={100} max={10000000} value={form.compareAtCents ?? ""} onChange={(e) => set("compareAtCents", e.target.value ? Number(e.target.value) : null)} />
-        </div>
-        <div>
-          <label className={labelClass} htmlFor="pf-stock">Stock</label>
+          <label className={labelClass} htmlFor="pf-stock">Stock (all sizes)</label>
           <input id="pf-stock" type="number" className={inputClass} required min={0} max={1000000} value={form.stock} onChange={(e) => set("stock", Number(e.target.value))} />
         </div>
       </div>
 
-      {/* Extra size options (the ml buttons customers pick from) */}
-      <div className="rounded-2xl border border-parchment p-4">
-        <div className="mb-2 flex items-center justify-between">
-          <p className="text-xs uppercase tracking-widest text-ink-soft">
-            Size options (ml buttons)
-          </p>
-          <button type="button" onClick={addSize} className="text-xs uppercase tracking-widest text-gold-dark hover:underline">
-            + Add size
-          </button>
-        </div>
-        <p className="mb-3 text-xs text-ink-soft">
-          The default size above is always shown. Add other sizes customers can
-          choose — each changes the price. Prices are in cents (Rs × 100).
-        </p>
-        {form.sizes.length === 0 ? (
-          <p className="text-xs text-ink-soft">No extra sizes — only the default size is offered.</p>
-        ) : (
-          <div className="space-y-2">
-            {form.sizes.map((s, i) => (
-              <div key={i} className="flex items-center gap-2">
-                <input
-                  type="number"
-                  aria-label={`Size ${i + 1} ml`}
-                  className={`${inputClass} !py-1.5`}
-                  min={1}
-                  max={1000}
-                  placeholder="ml"
-                  value={s.ml}
-                  onChange={(e) => updateSize(i, "ml", Number(e.target.value))}
-                />
-                <input
-                  type="number"
-                  aria-label={`Size ${i + 1} price in cents`}
-                  className={`${inputClass} !py-1.5`}
-                  min={100}
-                  max={10000000}
-                  placeholder="price (cents)"
-                  value={s.priceCents}
-                  onChange={(e) => updateSize(i, "priceCents", Number(e.target.value))}
-                />
-                <button
-                  type="button"
-                  onClick={() => removeSize(i)}
-                  aria-label={`Remove size ${i + 1}`}
-                  className="shrink-0 rounded-full border border-parchment px-3 py-1.5 text-xs text-wine hover:border-wine"
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="flex gap-6 text-sm">
+      <div className="flex flex-wrap gap-6 text-sm">
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={form.featured} onChange={(e) => set("featured", e.target.checked)} />
           Featured on homepage

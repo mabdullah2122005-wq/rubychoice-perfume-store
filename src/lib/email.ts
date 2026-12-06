@@ -53,7 +53,7 @@ function shell(heading: string, bodyHtml: string): string {
   return `<!doctype html><html><body style="margin:0;padding:0;background:#f6f6f4;font-family:Georgia,'Times New Roman',serif;color:#121212;">
   <div style="max-width:560px;margin:0 auto;padding:32px 20px;">
     <p style="text-align:center;letter-spacing:6px;font-size:20px;margin:0 0 4px;">${esc(site.name.toUpperCase())}</p>
-    <p style="text-align:center;letter-spacing:3px;font-size:10px;color:#6f6f6a;text-transform:uppercase;margin:0 0 28px;">Maison de parfum · Pakistan</p>
+    <p style="text-align:center;letter-spacing:3px;font-size:10px;color:#6f6f6a;text-transform:uppercase;margin:0 0 28px;">Lingerie · Pakistan</p>
     <div style="background:#ffffff;border:1px solid #e7e5e0;border-radius:16px;padding:28px 24px;">
       <h1 style="font-size:24px;font-weight:normal;margin:0 0 16px;">${heading}</h1>
       ${bodyHtml}
@@ -100,7 +100,7 @@ function buildOrderEmail(kind: OrderEmailKind, order: EmailOrder): { subject: st
       subject: `Order received — transfer details inside (${shortId})`,
       html: shell(
         `Shukriya, ${name} — your order is reserved`,
-        `<p style="font-size:14px;line-height:1.6;">We've reserved your bottles. Transfer the total below and we ship the same day the payment clears.</p>
+        `<p style="font-size:14px;line-height:1.6;">We've reserved your items. Transfer the total below and we ship the same day the payment clears.</p>
          ${itemsTable(order)}
          <div style="background:#f6f6f4;border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.8;">
            <strong>Bank transfer details</strong><br/>
@@ -165,8 +165,9 @@ function buildOrderEmail(kind: OrderEmailKind, order: EmailOrder): { subject: st
     subject: `Delivered — enjoy! (${shortId})`,
     html: shell(
       `Delivered — enjoy, ${name}`,
-      `<p style="font-size:14px;line-height:1.6;">Your order has been delivered. Let it settle on your skin, live with it a few days — and if it moves you, a review on the product page means the world to a small maison.</p>
-       <p style="font-size:14px;"><a href="${site.url}/shop" style="color:#121212;">Browse the collection again →</a></p>`
+      `<p style="font-size:14px;line-height:1.6;">Your order has been delivered in plain packaging. We hope it fits beautifully. If the size isn't right, you can exchange unworn items with tags within ${site.exchangeDays} days. Just message us on WhatsApp.</p>
+       <p style="font-size:14px;line-height:1.6;">Happy with your order? A short review on the product page helps other women choose their size.</p>
+       <p style="font-size:14px;"><a href="${site.url}/shop" style="color:#121212;">Shop again →</a></p>`
     ),
   };
 }

@@ -4,8 +4,8 @@ import { formatPrice } from "@/lib/format";
 import PolicyLayout from "@/components/PolicyLayout";
 
 export const metadata = {
-  title: "Shipping & Delivery Policy",
-  description: `How ${site.name} ships across Pakistan — timeframes, charges, and Cash on Delivery.`,
+  title: "Shipping & Discreet Delivery",
+  description: `How ${site.name} ships lingerie across Pakistan: plain, unbranded packaging, delivery times, charges and Cash on Delivery.`,
   alternates: { canonical: "/shipping" },
 };
 
@@ -15,9 +15,16 @@ const H = ({ children }: { children: React.ReactNode }) => (
 
 export default function ShippingPolicyPage() {
   return (
-    <PolicyLayout title="Shipping & Delivery" updated="5 July 2026">
+    <PolicyLayout title="Shipping & Discreet Delivery" updated="6 December 2026">
       <p>
         We ship nationwide across Pakistan. {site.deliveryNote}.
+      </p>
+
+      <H>Discreet packaging</H>
+      <p>
+        Every order is packed in a plain, unbranded mailer. There is no product name,
+        picture or description on the outside, only your name, address and phone number for
+        the courier.
       </p>
 
       <H>Charges</H>

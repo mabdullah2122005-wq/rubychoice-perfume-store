@@ -30,16 +30,28 @@ model Product {
   name           String
   tagline        String
   description    String
-  productType    String         @default("Eau de Parfum") // Eau de Parfum | Attar Oil
-  scentFamily    String // Floral | Woody | Fresh | Amber | Citrus | Gourmand
-  gender         String         @default("Unisex") // Women | Men | Unisex
-  notesTop       String
-  notesHeart     String
-  notesBase      String
+  // ---- Lingerie catalog (current) — allowed values live in src/lib/site.ts ----
+  category       String         @default("") // Bras | Panties | Bra & Panty Sets | Nightwear | Shapewear | Camisoles & Slips
+  style          String         @default("") // e.g. "T-Shirt Bra", "Push-Up Bra", "High-Waist Brief"
+  fabric         String         @default("") // e.g. "95% cotton, 5% spandex"
+  features       String         @default("") // one highlight per line
+  care           String         @default("") // washing instructions
+  tags           Json? // ["padded", "cotton", "bridal", …] — see site.tags
+  colors         Json? // [{ name, hex, image }] — first colour is the default
+  sizeOptions    Json? // ["32B", "34B", …] or ["S", "M", "L"]; empty = One Size
+  // ---- Legacy perfume fields (unused since the lingerie relaunch; kept so
+  // the old catalog and its order history stay readable) ----
+  productType    String         @default("")
+  scentFamily    String         @default("")
+  gender         String         @default("Women")
+  notesTop       String         @default("")
+  notesHeart     String         @default("")
+  notesBase      String         @default("")
+  sizeMl         Int            @default(0)
+  sizes          Json?
+  // ----
   priceCents     Int
   compareAtCents Int?
-  sizeMl         Int            @default(50) // the default/base size shown first
-  sizes          Json? // extra size options: [{ ml, priceCents, compareAtCents? }]
   stock          Int            @default(0)
   image          String
   featured       Boolean        @default(false)
@@ -50,6 +62,8 @@ model Product {
   orderItems     OrderItem[]
   wishlistedBy   WishlistItem[]
   stockAlerts    StockNotification[]
+
+  @@index([published, category])
 }
 
 model Review {

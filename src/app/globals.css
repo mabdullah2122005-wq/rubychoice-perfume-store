@@ -1,23 +1,24 @@
 @import "tailwindcss";
 
-/* ————— Monochrome editorial theme — white-dominant, black accents —————
+/* ————— Ruby & blush theme (lingerie relaunch) —————
    Token names are kept from earlier themes (cream/ink/parchment/gold…) so
    every existing utility class re-themes consistently:
-   cream = backgrounds (white), ink = text (near-black),
-   gold = accent (now black), wine = sale/error red. */
+   cream = warm-white backgrounds, ink = deep plum text,
+   gold = the ruby accent (CTAs, links), wine = sale/error rose.
+   All text colours pass WCAG AA on the cream background. */
 @theme {
-  --color-cream: #ffffff; /* page background */
-  --color-cream-dark: #f6f6f4; /* alternate section background */
+  --color-cream: #fffaf9; /* page background */
+  --color-cream-dark: #fbefee; /* blush section background */
   --color-surface: #ffffff; /* cards, inputs */
-  --color-surface-2: #f1f1ef; /* hovered / raised surface */
-  --color-parchment: #e7e5e0; /* hairline borders */
-  --color-ink: #121212; /* primary text */
-  --color-ink-soft: #6f6f6a; /* muted text */
-  --color-gold: #121212; /* accent — black in this theme */
-  --color-gold-dark: #2e2e2e; /* hover accent */
-  --color-blush: #d8d5cf;
-  --color-sage: #9a9a92;
-  --color-wine: #b3372f; /* sale badges / errors */
+  --color-surface-2: #fcf3f2; /* hovered / raised surface */
+  --color-parchment: #efdfe0; /* hairline borders */
+  --color-ink: #2b1d24; /* primary text */
+  --color-ink-soft: #6e5a64; /* muted text */
+  --color-gold: #a3173a; /* ruby accent */
+  --color-gold-dark: #7d1030; /* hover accent */
+  --color-blush: #f4c9cf;
+  --color-sage: #b39aa4;
+  --color-wine: #c81e4a; /* sale badges / errors */
 }
 
 @theme inline {
@@ -32,8 +33,8 @@ body {
 }
 
 ::selection {
-  background-color: var(--color-ink);
-  color: var(--color-cream);
+  background-color: var(--color-gold);
+  color: #ffffff;
 }
 
 @keyframes shimmer {
@@ -48,20 +49,20 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid rgb(18 18 18 / 0.55);
+  outline: 2px solid rgb(163 23 58 / 0.6);
   outline-offset: 2px;
 }
 
 /* ————— Shared components ————— */
 @layer components {
   .field {
-    @apply w-full rounded-xl border border-parchment bg-surface px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-ink-soft/70 focus:border-ink/60 focus:ring-1 focus:ring-ink/20;
+    @apply w-full rounded-xl border border-parchment bg-surface px-3.5 py-2.5 text-base text-ink outline-none transition placeholder:text-ink-soft/70 focus:border-gold/60 focus:ring-1 focus:ring-gold/20 sm:text-sm;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink px-8 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] text-cream transition hover:bg-gold-dark hover:shadow-lg hover:shadow-black/15 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-gold px-8 py-3.5 text-xs font-semibold uppercase tracking-[0.16em] text-white transition hover:bg-gold-dark hover:shadow-lg hover:shadow-gold/25 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
   }
   .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-ink/30 px-8 py-3.5 text-xs uppercase tracking-[0.2em] text-ink transition hover:border-ink hover:bg-ink hover:text-cream active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-ink/25 px-8 py-3.5 text-xs font-semibold uppercase tracking-[0.16em] text-ink transition hover:border-ink hover:bg-ink hover:text-cream active:scale-[0.98];
   }
   .card-panel {
     @apply rounded-2xl border border-parchment bg-surface;
@@ -87,6 +88,18 @@ body {
   animation: fade-up 0.7s ease-out both;
 }
 
+@keyframes fade-in {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.animate-fade-in {
+  animation: fade-in 0.35s ease-out both;
+}
+
 @keyframes float {
   0%,
   100% {
@@ -110,131 +123,10 @@ body {
   display: none;
 }
 
-/* Welcome intro — covers the page from first paint, then lifts away.
-   Sizing is fluid so it fits every screen without overflow. */
-:root[data-welcomed] .welcome-overlay {
-  display: none !important;
-}
-.welcome-overlay {
-  cursor: pointer;
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.25rem;
-  overflow: hidden;
-  background: var(--color-cream);
-  animation: welcome-out 2.4s ease forwards;
-}
-.welcome-inner {
-  width: 100%;
-  max-width: 100%;
-  text-align: center;
-}
-@keyframes welcome-out {
-  0%,
-  62% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.05);
-    visibility: hidden;
-  }
-}
-.welcome-brand {
-  margin: 0;
-  /* fluid: never overflows a small phone, grows large on desktop */
-  font-size: clamp(1.75rem, 8.5vw, 4.75rem);
-  line-height: 1.08;
-  color: var(--color-ink);
-  /* tracking values (narrower on mobile so the name always fits) */
-  --ls-start: 0.28em;
-  --ls-end: 0.16em;
-  animation: welcome-brand 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-@keyframes welcome-brand {
-  0% {
-    opacity: 0;
-    letter-spacing: var(--ls-start);
-    transform: translateY(10px);
-    filter: blur(6px);
-  }
-  100% {
-    opacity: 1;
-    letter-spacing: var(--ls-end);
-    transform: translateY(0);
-    filter: blur(0);
-  }
-}
-.welcome-rule {
-  display: block;
-  height: 1px;
-  width: 0;
-  margin: 0.9rem auto 0;
-  background: color-mix(in srgb, var(--color-ink) 45%, transparent);
-  animation: welcome-rule 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.5s forwards;
-}
-@keyframes welcome-rule {
-  to {
-    width: clamp(3.5rem, 22vw, 5.5rem);
-  }
-}
-.welcome-tag {
-  margin: 0.85rem 0 0;
-  font-size: clamp(8px, 2.4vw, 12px);
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  color: var(--color-ink-soft);
-  opacity: 0;
-  animation: welcome-tag 0.7s ease 0.85s forwards;
-}
-@keyframes welcome-tag {
-  to {
-    opacity: 1;
-  }
-}
-/* Wider, more dramatic tracking on larger screens where there's room. */
-@media (min-width: 640px) {
-  .welcome-brand {
-    --ls-start: 0.6em;
-    --ls-end: 0.28em;
-  }
-  .welcome-tag {
-    letter-spacing: 0.42em;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .welcome-overlay {
-    animation: welcome-out-quick 0.7s ease forwards;
-  }
-  @keyframes welcome-out-quick {
-    0%,
-    40% {
-      opacity: 1;
-    }
-    100% {
-      opacity: 0;
-      visibility: hidden;
-    }
-  }
-  .welcome-brand,
-  .welcome-tag {
-    animation: none;
-    opacity: 1;
-    letter-spacing: var(--ls-end);
-  }
-  .welcome-rule {
-    animation: none;
-    width: clamp(3.5rem, 22vw, 5.5rem);
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up,
+  .animate-fade-in,
   .animate-float {
     animation: none;
   }
@@ -250,13 +142,11 @@ body {
   }
 }
 
-/* Animated gradient text — deep monochrome.
-   Renamed from `text-gradient-gold` to match what it actually renders
-   (black→gray, no gold). The old class is kept as an alias so older markup
-   still styles correctly. */
+/* Gradient text — plum to ruby. `text-gradient-gold` is kept as an alias so
+   older markup still styles correctly. */
 .text-gradient-ink,
 .text-gradient-gold {
-  background: linear-gradient(100deg, #121212 0%, #3a3a3a 60%, #6b6b6b 100%);
+  background: linear-gradient(100deg, #2b1d24 0%, #7d1030 55%, #c81e4a 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -273,7 +163,7 @@ body {
   bottom: -4px;
   height: 1.5px;
   width: 100%;
-  background: var(--color-ink);
+  background: var(--color-gold);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.25s ease;

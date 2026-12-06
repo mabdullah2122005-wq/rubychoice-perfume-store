@@ -35,12 +35,14 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
       }
     }
 
-    const { sizes, ...rest } = parsed.data;
+    const { tags, sizeOptions, colors, ...rest } = parsed.data;
     const product = await db.product.update({
       where: { id },
       data: {
         ...rest,
-        ...(sizes !== undefined ? { sizes: sizes as Prisma.InputJsonValue } : {}),
+        ...(tags !== undefined ? { tags: tags as Prisma.InputJsonValue } : {}),
+        ...(sizeOptions !== undefined ? { sizeOptions: sizeOptions as Prisma.InputJsonValue } : {}),
+        ...(colors !== undefined ? { colors: colors as Prisma.InputJsonValue } : {}),
       },
     });
 

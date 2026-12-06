@@ -1,11 +1,17 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { site } from "@/lib/site";
+import { SORTS } from "@/lib/product-query";
 
-export default function ShopFilters() {
+/**
+ * Filter bar for /shop and /shop/<collection>. Filters live in the URL
+ * (shareable, back-button friendly); the page re-renders on the server.
+ */
+export default function ShopFilters({ sizes }: { sizes: string[] }) {
   const router = useRouter();
+  const pathname = usePathname();
   const params = useSearchParams();
   const [q, setQ] = useState(params.get("q") ?? "");
 
@@ -16,102 +22,114 @@ export default function ShopFilters() {
       else next.delete(key);
     }
     next.delete("page");
-    router.replace(`/shop?${next.toString()}`);
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
-  const selectClass = "field w-auto cursor-pointer";
+  const color = params.get("color") ?? "";
+  const active = ["q", "size", "color", "sale"].some((k) => params.get(k));
+  const selectClass =
+    "field !w-auto min-w-0 cursor-pointer !rounded-full !py-2 !pl-3.5 !pr-8 text-sm";
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          apply({ q });
-        }}
-        className="flex w-full overflow-hidden rounded-xl border border-parchment bg-surface transition focus-within:border-gold/60 sm:w-auto"
-      >
-        <label htmlFor="shop-search" className="sr-only">Search fragrances</label>
-        <input
-          id="shop-search"
-          type="search"
-          maxLength={80}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search notes, names…"
-          className="w-full bg-transparent px-3.5 py-2.5 text-sm outline-none placeholder:text-ink-soft/60 sm:w-44"
-        />
-        <button
-          type="submit"
-          className="bg-gold px-4 text-xs font-semibold uppercase tracking-widest text-cream transition hover:bg-gold-dark"
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            apply({ q: q.trim() });
+          }}
+          className="flex w-full overflow-hidden rounded-full border border-parchment bg-surface transition focus-within:border-gold/60 sm:w-56"
+          role="search"
         >
-          Go
-        </button>
-      </form>
+          <label htmlFor="shop-search" className="sr-only">Search products</label>
+          <input
+            id="shop-search"
+            type="search"
+            maxLength={80}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search in results…"
+            className="w-full bg-transparent px-4 py-2 text-base outline-none placeholder:text-ink-soft/60 sm:text-sm"
+          />
+          <button type="submit" className="px-3 text-ink-soft hover:text-gold" aria-label="Search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M21 21l-4.5-4.5" />
+            </svg>
+          </button>
+        </form>
 
-      <label className="sr-only" htmlFor="filter-type">Type</label>
-      <select
-        id="filter-type"
-        className={selectClass}
-        value={params.get("type") ?? ""}
-        onChange={(e) => apply({ type: e.target.value })}
-      >
-        <option value="">All types</option>
-        {site.productTypes.map((t) => (
-          <option key={t} value={t}>{t === "Attar Oil" ? "Attars" : t}</option>
-        ))}
-      </select>
+        <label className="sr-only" htmlFor="filter-size">Size</label>
+        <select
+          id="filter-size"
+          className={selectClass}
+          value={params.get("size") ?? ""}
+          onChange={(e) => apply({ size: e.target.value })}
+        >
+          <option value="">All sizes</option>
+          {sizes.map((s) => (
+            <option key={s} value={s}>{s}</option>
+          ))}
+        </select>
 
-      <label className="sr-only" htmlFor="filter-family">Scent family</label>
-      <select
-        id="filter-family"
-        className={selectClass}
-        value={params.get("family") ?? ""}
-        onChange={(e) => apply({ family: e.target.value })}
-      >
-        <option value="">All families</option>
-        {site.scentFamilies.map((f) => (
-          <option key={f} value={f}>{f}</option>
-        ))}
-      </select>
+        <label className="sr-only" htmlFor="filter-sort">Sort</label>
+        <select
+          id="filter-sort"
+          className={selectClass}
+          value={params.get("sort") ?? "popular"}
+          onChange={(e) => apply({ sort: e.target.value === "popular" ? "" : e.target.value })}
+        >
+          {SORTS.map((s) => (
+            <option key={s.value} value={s.value}>{s.label}</option>
+          ))}
+        </select>
 
-      <label className="sr-only" htmlFor="filter-gender">For</label>
-      <select
-        id="filter-gender"
-        className={selectClass}
-        value={params.get("gender") ?? ""}
-        onChange={(e) => apply({ gender: e.target.value })}
-      >
-        <option value="">Everyone</option>
-        {site.genders.map((g) => (
-          <option key={g} value={g}>{g}</option>
-        ))}
-      </select>
-
-      <label className="sr-only" htmlFor="filter-sort">Sort</label>
-      <select
-        id="filter-sort"
-        className={selectClass}
-        value={params.get("sort") ?? "new"}
-        onChange={(e) => apply({ sort: e.target.value })}
-      >
-        <option value="new">Newest</option>
-        <option value="price-asc">Price: low to high</option>
-        <option value="price-desc">Price: high to low</option>
-        <option value="name">Name A–Z</option>
-      </select>
-
-      {(params.get("q") || params.get("family") || params.get("gender") || params.get("type")) && (
         <button
           type="button"
-          onClick={() => {
-            setQ("");
-            router.replace("/shop");
-          }}
-          className="rounded-full border border-wine/40 px-3 py-1.5 text-xs uppercase tracking-widest text-wine transition hover:bg-wine/10"
+          aria-pressed={params.get("sale") === "1"}
+          onClick={() => apply({ sale: params.get("sale") === "1" ? "" : "1" })}
+          className={`rounded-full border px-4 py-2 text-sm transition ${
+            params.get("sale") === "1"
+              ? "border-wine bg-wine text-white"
+              : "border-parchment bg-surface hover:border-wine/50"
+          }`}
         >
-          Clear ×
+          On sale
         </button>
-      )}
+
+        {active && (
+          <button
+            type="button"
+            onClick={() => {
+              setQ("");
+              router.replace(pathname, { scroll: false });
+            }}
+            className="rounded-full px-3 py-2 text-xs font-medium uppercase tracking-wider text-wine hover:bg-wine/10"
+          >
+            Clear filters ×
+          </button>
+        )}
+      </div>
+
+      {/* Colour swatches */}
+      <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter by colour">
+        <span className="shrink-0 text-xs text-ink-soft">Colour:</span>
+        {site.colorFamilies.map((c) => (
+          <button
+            key={c.name}
+            type="button"
+            title={c.name}
+            aria-label={`${c.name}${color === c.name ? " (selected)" : ""}`}
+            aria-pressed={color === c.name}
+            onClick={() => apply({ color: color === c.name ? "" : c.name })}
+            className={`h-7 w-7 shrink-0 rounded-full border transition ${
+              color === c.name ? "ring-2 ring-gold ring-offset-2 ring-offset-cream" : "border-ink/15 hover:scale-110"
+            }`}
+            style={{ backgroundColor: c.hex }}
+          />
+        ))}
+      </div>
     </div>
   );
 }

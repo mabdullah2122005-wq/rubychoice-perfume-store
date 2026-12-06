@@ -5,7 +5,7 @@
 > need instead of grepping. If something here is wrong or missing, fix this file
 > in the same change — a stale map is worse than none.
 
-Perfume e-commerce storefront. **LIVE** at rubychoice.com (Vercel + Neon Postgres).
+Lingerie e-commerce storefront (bras, panties, sets, nightwear, shapewear, camisoles) for Pakistan — relaunched from the original perfume store on branch `lingerie-store`. **LIVE** at rubychoice.com (Vercel + Neon Postgres).
 Currency is PKR; all money is stored as **integer paisa** in `*Cents` fields.
 
 ## Stack
@@ -22,7 +22,7 @@ Stripe + PayFast · Resend email.
 | `npm run build` | production build (also the typecheck — there is no separate `tsc` script) |
 | `npm run lint` | eslint |
 | `npm run db:push` | push schema to Neon (needs `DIRECT_DATABASE_URL`) |
-| `npm run db:seed` | `node prisma/seed.js` — products + admin user |
+| `npm run db:seed` | `node prisma/seed.js` — upserts the lingerie catalog from `prisma/lingerie-catalog.js`, unpublishes anything not in it (never deletes), admin user, WELCOME10 coupon |
 | `npm run db:studio` | Prisma Studio |
 
 `postinstall` runs `prisma generate` automatically.
@@ -30,7 +30,7 @@ Stripe + PayFast · Resend email.
 ## Data model — `prisma/schema.prisma` (168 lines, read it for field detail)
 
 - **User** — email/passwordHash, `role` = `"CUSTOMER" | "ADMIN"` (plain string, no enum)
-- **Product** — slug, scentFamily, notesTop/Heart/Base, `priceCents`, `sizeMl`, `sizes` (JSON array of extra size options), stock, featured, published
+- **Product** — slug, `category` (one of `site.categories`), style, fabric, features (one per line), care, `tags` (JSON slugs from `site.tags`), `colors` (JSON `[{name,hex,image}]`), `sizeOptions` (JSON `["32B",…]`; empty = One Size), `priceCents` (same for every size/colour), stock (total), featured, published. Legacy perfume columns (productType, scentFamily, notes*, sizeMl, sizes) are kept with defaults so old rows still load — unused by the app.
 - **Review** — guest-allowed; `@@unique([userId, productId])` limits logged-in users to one (NULL userIds are distinct in Postgres, so guests aren't capped)
 - **WishlistItem** — logged-in favourites; guests use localStorage via `FavouritesProvider`
 - **Order / OrderItem** — `orderNumber` autoincrement (shown as `RC-…`); status `PENDING|CONFIRMED|PAID|SHIPPED|DELIVERED|CANCELLED`; paymentMethod `COD|BANK|CARD`; OrderItem snapshots name/price at purchase time
@@ -50,7 +50,15 @@ nonce-based CSP, auth gate for `/account` + `/admin`, sets `x-nonce` and
 UI: [src/components/AuthForm.tsx](src/components/AuthForm.tsx), `ForgotPasswordForm.tsx`, `ResetPasswordForm.tsx`
 
 **Cart** → [src/components/CartProvider.tsx](src/components/CartProvider.tsx) (client context + localStorage) →
-`CartDrawer.tsx`, `AddToCartButton.tsx`, [src/app/cart/page.tsx](src/app/cart/page.tsx)
+`CartDrawer.tsx`, [src/app/cart/page.tsx](src/app/cart/page.tsx). Cart lines are `{id, size, color, quantity}` keyed by `cartLineId()`; variant helpers (`isValidVariant`, `variantLabel`, `imageFor`…) live in [src/lib/catalog.ts](src/lib/catalog.ts) and are shared by client and server.
+
+**Catalog / shop** → collections (SEO landing pages `/shop/<slug>`) in [src/lib/collections.ts](src/lib/collections.ts) →
+[src/app/shop/[collection]/page.tsx](src/app/shop/[collection]/page.tsx) + `shop/page.tsx` → [src/components/ShopView.tsx](src/components/ShopView.tsx)
+(metadata, filtered views = noindex, JSON-LD) → `ShopFilters.tsx` + `InfiniteProductGrid.tsx` → `api/products`.
+Query parsing/filters/sorts: [src/lib/product-query.ts](src/lib/product-query.ts). Product page: `app/product/[slug]/page.tsx` →
+[src/components/ProductPurchase.tsx](src/components/ProductPurchase.tsx) (gallery + colour/size pickers + buy box + sticky mobile bar).
+Sizing: [src/lib/size-charts.ts](src/lib/size-charts.ts) → `BraSizeCalculator.tsx`, `SizeCharts.tsx`, `SizeGuideDialog.tsx`, `app/size-guide/page.tsx`.
+Guides (articles): [src/lib/guides.ts](src/lib/guides.ts) → `app/guides/page.tsx`, `app/guides/[slug]/page.tsx`.
 
 **Checkout** → [src/app/checkout/page.tsx](src/app/checkout/page.tsx) →
 [src/components/CheckoutForm.tsx](src/components/CheckoutForm.tsx) *(513 lines — the biggest file here)* →
@@ -77,16 +85,15 @@ shipped, reset password, back-in-stock, contact + order alerts). Resend; no key 
 ## Directory reference
 
 **`src/lib/`** — `db.ts` (Prisma singleton) · `auth.ts` · `admin-dashboard.ts` (admin KPI queries) · `email.ts` · `payfast.ts` ·
-`coupons.ts` · `settings.ts` · `site.ts` (site URL/meta) · `validation.ts` (169 lines, all zod schemas) ·
-`format.ts` (price/date formatting) · `http.ts` (fetch + response helpers) · `sizes.ts` (size-option logic) ·
+`coupons.ts` · `settings.ts` · `site.ts` (site URL/meta, shipping, categories, tags, size presets, colour palette) · `validation.ts` (all zod schemas) ·
+`format.ts` (price/date formatting) · `http.ts` (fetch + response helpers) · `catalog.ts` (variant helpers) · `collections.ts` · `product-query.ts` · `size-charts.ts` · `guides.ts` ·
 `rate-limit.ts` (in-memory limiter)
 
 **`src/app/`** — storefront: `page.tsx` (304, homepage) · `shop` · `product/[slug]` · `cart` · `checkout` ·
 `favourites` · `account` · `track` (order tracking) · `login`/`register`/`forgot`/`reset` ·
-content pages: `about`, `contact`, `faq`, `shipping`, `returns`, `privacy`, `terms` ·
-SEO: `sitemap.ts`, `robots.ts`, `manifest.ts` (copy + keywords in `site.seo`; shop category
-landing pages defined by `landingFor()` in `shop/page.tsx` — keep the sitemap list in sync;
-while the store is closed only `/` is indexable) · `not-found.tsx` · `error.tsx` (root error boundary, added)
+content pages: `about`, `contact`, `faq`, `shipping`, `returns`, `privacy`, `terms`, `size-guide`, `guides` ·
+SEO: `sitemap.ts` (lists every collection + guide automatically), `robots.ts`, `manifest.ts`, `opengraph-image.tsx` (default share card)
+(copy + keywords in `site.seo`; while the store is closed only `/` is indexable) · `not-found.tsx` · `error.tsx` (root error boundary, added)
 · `loading.tsx` skeletons for `home`, `shop`, `product`, `checkout`, `favourites`, and
 the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 `globals.css` (250 lines, all custom CSS/theme) · `admin/not-found.tsx` for 404s inside admin
@@ -96,15 +103,18 @@ the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 `auth/*` · `admin/*` · `webhooks/stripe` · `payments/payfast/return`
 
 **`src/components/`** — `Header.tsx` (216) · `Footer.tsx` · `SearchBar.tsx` (249) ·
-`ProductCard.tsx` · `ProductBuyBox.tsx` · `InfiniteProductGrid.tsx` · `ShopFilters.tsx` ·
+`ProductCard.tsx` (swatches + in-card size quick add) · `ProductPurchase.tsx` · `ShopView.tsx` · `InfiniteProductGrid.tsx` · `ShopFilters.tsx` ·
+`BraSizeCalculator.tsx` · `SizeCharts.tsx` · `SizeGuideDialog.tsx` ·
 `HeroSlider.tsx` · `StorySlider.tsx` · `Carousel.tsx` · `ReviewForm.tsx` · `StarRating.tsx` ·
 `FavouriteButton.tsx` / `FavouritesProvider.tsx` / `FavouritesGrid.tsx` / `FavouritesReminder.tsx` ·
 `RecentlyViewed.tsx` · `FreeShippingBar.tsx` · `NewsletterForm.tsx` · `BackInStockForm.tsx` ·
-`ContactForm.tsx` · `TrackOrderForm.tsx` (196) · `WhatsAppButton.tsx` · `WelcomeIntro.tsx` ·
+`ContactForm.tsx` · `TrackOrderForm.tsx` (196) · `WhatsAppButton.tsx` ·
 `PolicyLayout.tsx` · `Skeleton.tsx` (loading primitives shared by `loading.tsx`) ·
 `ToastProvider.tsx` + `useToast()` (monochrome toast layer wrapped in `app/layout.tsx`)
 
-**`scripts/`** — `download-photos.mjs`, `generate-art.mjs` (one-off asset tooling, not part of the app) ·
+**`scripts/`** — `download-photos.mjs`, `generate-art.mjs` (perfume-era asset tooling) ·
+`generate-lingerie-art.mjs` (writes the flat-lay SVGs in `public/products/lingerie/` + `public/banners/hero-*.svg`) ·
+`switch-catalog.mjs` (production catalog switch-over: dry run by default, `--apply` upserts lingerie + unpublishes the rest) ·
 `indexnow.mjs` (submits every sitemap URL to Bing/Yandex via IndexNow; key file in `public/`)
 
 ## Environment variables

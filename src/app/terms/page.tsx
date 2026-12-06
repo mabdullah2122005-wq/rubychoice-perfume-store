@@ -23,9 +23,10 @@ export default function TermsPage() {
 
       <H>Products &amp; pricing</H>
       <p>
-        We are a Pakistani perfume house selling our own small-batch eaux de parfum
-        and traditional attars. We try to describe and picture every product
-        accurately, but colours and packaging may vary slightly between batches.
+        We are an online store in Pakistan selling women&apos;s lingerie, nightwear and
+        shapewear. We try to describe and picture every product accurately, but colours
+        may look slightly different on different screens, and sizing can vary a little
+        between styles. Please check the size guide on each product.
         All prices are in Pakistani Rupees (PKR) and include applicable taxes.
         Prices and availability can change without notice; the price charged is the
         one shown at checkout.
@@ -52,11 +53,11 @@ export default function TermsPage() {
       <p>
         Delivery timeframes and charges are set out in our{" "}
         <Link href="/shipping" className="text-gold-dark underline hover:no-underline">
-          Shipping &amp; Delivery Policy
+          Shipping &amp; Discreet Delivery policy
         </Link>
-        , and returns and refunds in our{" "}
+        , and exchanges, returns and refunds in our{" "}
         <Link href="/returns" className="text-gold-dark underline hover:no-underline">
-          Return &amp; Refund Policy
+          Exchange &amp; Return Policy
         </Link>
         . Both form part of these terms.
       </p>
@@ -78,8 +79,8 @@ export default function TermsPage() {
 
       <H>Liability</H>
       <p>
-        Our products are cosmetic fragrances for external use. Please patch-test if
-        you have sensitive skin and discontinue use if irritation occurs. To the
+        Please follow the care instructions on each product and stop wearing an item if
+        it causes irritation. To the
         extent permitted by law, our liability for any order is limited to the amount
         you paid for it.
       </p>

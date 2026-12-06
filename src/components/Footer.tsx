@@ -1,36 +1,42 @@
 import Link from "next/link";
 import { site } from "@/lib/site";
+import { formatPrice } from "@/lib/format";
 import NewsletterForm from "./NewsletterForm";
 
 const columns = [
   {
     title: "Shop",
     links: [
-      { href: "/shop", label: "All fragrances" },
-      { href: "/shop?type=Eau+de+Parfum", label: "Perfumes" },
-      { href: "/shop?type=Attar+Oil", label: "Attars" },
-      { href: "/shop?gender=Men", label: "For Him" },
-      { href: "/shop?gender=Women", label: "For Her" },
+      { href: "/shop/bras", label: "Bras" },
+      { href: "/shop/panties", label: "Panties" },
+      { href: "/shop/bra-panty-sets", label: "Bra & panty sets" },
+      { href: "/shop/nightwear", label: "Nightwear" },
+      { href: "/shop/shapewear", label: "Shapewear" },
+      { href: "/shop/camisoles-slips", label: "Camisoles & slips" },
+      { href: "/shop/bridal-lingerie", label: "Bridal lingerie" },
+      { href: "/shop/sale", label: "Sale" },
     ],
   },
   {
-    title: "Maison",
+    title: "Help",
     links: [
-      { href: "/about", label: "Our story" },
+      { href: "/size-guide", label: "Size guide & calculator" },
+      { href: "/guides", label: "Fit & style guides" },
       { href: "/faq", label: "FAQ" },
       { href: "/track", label: "Track order" },
-      { href: "/favourites", label: "Favourites" },
-      { href: "/contact", label: "Contact" },
-      { href: "/account", label: "My account" },
+      { href: "/contact", label: "Contact us" },
+      { href: "/about", label: "About Ruby Choice" },
     ],
   },
   {
     title: "Policies",
     links: [
-      { href: "/shipping", label: "Shipping & delivery" },
-      { href: "/returns", label: "Returns & refunds" },
+      { href: "/shipping", label: "Shipping & discreet delivery" },
+      { href: "/returns", label: "Exchanges & returns" },
       { href: "/privacy", label: "Privacy policy" },
       { href: "/terms", label: "Terms of service" },
+      { href: "/account", label: "My account" },
+      { href: "/favourites", label: "Favourites" },
     ],
   },
 ];
@@ -59,18 +65,17 @@ export default function Footer() {
             {site.name.toUpperCase()}
           </p>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-soft">
-            Impressions of iconic fragrances and our own signature scents —
-            eaux de parfum and traditional attars, composed in our atelier and
-            shipped across Pakistan.
+            Bras, panties, nightwear and shapewear for every woman in Pakistan,
+            in sizes 30A–44DD, delivered in plain packaging with Cash on Delivery.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
+            <span className="chip">Discreet packaging</span>
             <span className="chip">Cash on Delivery</span>
-            <span className="chip">Free shipping Rs 5,000+</span>
-            <span className="chip">2–4 day delivery</span>
+            <span className="chip">{site.exchangeDays}-day size exchange</span>
           </div>
           <div className="mt-6">
             <p className="mb-2 text-xs uppercase tracking-widest text-ink-soft">
-              Join the maison
+              Get 10% off your first order
             </p>
             <NewsletterForm />
           </div>
@@ -110,7 +115,10 @@ export default function Footer() {
       <div className="border-t border-parchment">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-ink-soft sm:flex-row sm:px-6">
           <p>© {new Date().getFullYear()} {site.legalName}. All rights reserved.</p>
-          <p>Cash on Delivery nationwide · Free shipping over Rs 5,000 · WhatsApp {site.whatsapp.display}</p>
+          <p>
+            Cash on Delivery nationwide · Free delivery over {formatPrice(site.freeShippingThresholdCents)} · WhatsApp{" "}
+            {site.whatsapp.display}
+          </p>
         </div>
       </div>
     </footer>

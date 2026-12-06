@@ -2,7 +2,7 @@ import FavouritesGrid from "@/components/FavouritesGrid";
 
 export const metadata = {
   title: "My favourites",
-  description: "The fragrances you've saved at Ruby Choice.",
+  description: "The items you've saved at Ruby Choice.",
   robots: { index: false, follow: true },
 };
 

@@ -36,7 +36,7 @@ export default function FavouritesGrid() {
       <div className="py-20 text-center">
         <p className="font-serif text-2xl">No favourites yet</p>
         <p className="mt-2 text-sm text-ink-soft">
-          Tap the heart on any fragrance to save it here — no account needed.
+          Tap the heart on anything you like to save it here. No account needed.
         </p>
         <Link href="/shop" className="btn-primary mt-6">
           Browse the collection
@@ -61,7 +61,7 @@ export default function FavouritesGrid() {
     <div>
       <div className="mt-6 flex items-center justify-between">
         <p className="text-sm text-ink-soft">
-          {count} saved {count === 1 ? "fragrance" : "fragrances"}
+          {count} saved {count === 1 ? "item" : "items"}
         </p>
         <button
           type="button"

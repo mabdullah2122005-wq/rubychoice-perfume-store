@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -7,6 +7,7 @@ import Image from "next/image";
 import { useCart, cartLineId } from "@/components/CartProvider";
 import { formatPrice } from "@/lib/format";
 import { site, shippingCentsFor } from "@/lib/site";
+import { variantLabel } from "@/lib/catalog";
 
 const inputClass = "field";
 
@@ -158,7 +159,7 @@ export default function CheckoutForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           code,
-          items: items.map((i) => ({ id: i.id, sizeMl: i.sizeMl, quantity: i.quantity })),
+          items: items.map((i) => ({ id: i.id, size: i.size, color: i.color, quantity: i.quantity })),
         }),
       });
       const data = await res.json();
@@ -214,7 +215,7 @@ export default function CheckoutForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items: items.map((i) => ({ id: i.id, sizeMl: i.sizeMl, quantity: i.quantity })),
+          items: items.map((i) => ({ id: i.id, size: i.size, color: i.color, quantity: i.quantity })),
           paymentMethod: method,
           customer: form,
           ...(coupon ? { couponCode: coupon.code } : {}),
@@ -458,7 +459,10 @@ export default function CheckoutForm({
                 <Image src={item.image} alt="" fill sizes="44px" className="object-cover" />
               </span>
               <span className="flex-1">
-                {item.name} <span className="text-ink-soft">· {item.sizeMl} ml × {item.quantity}</span>
+                {item.name}{" "}
+                <span className="text-ink-soft">
+                  {variantLabel(item.color, item.size) ? `· ${variantLabel(item.color, item.size)} ` : ""}× {item.quantity}
+                </span>
               </span>
               <span>{formatPrice(item.priceCents * item.quantity)}</span>
             </li>

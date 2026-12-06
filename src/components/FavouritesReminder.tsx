@@ -2,17 +2,15 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useCart } from "./CartProvider";
 import { useFavourites } from "./FavouritesProvider";
 import { formatPrice } from "@/lib/format";
 
 /**
- * Homepage reminder strip of the shopper's saved fragrances. Renders nothing
+ * Homepage reminder strip of the shopper's saved items. Renders nothing
  * for visitors with no favourites, so first-time visitors never see it.
  */
 export default function FavouritesReminder() {
   const { favourites, count } = useFavourites();
-  const { addItem } = useCart();
 
   if (count === 0) return null;
 
@@ -55,22 +53,12 @@ export default function FavouritesReminder() {
                   <span className="block text-xs text-ink-soft">{formatPrice(item.priceCents)}</span>
                 </span>
               </Link>
-              <button
-                type="button"
-                onClick={() =>
-                  addItem({
-                    id: item.id,
-                    slug: item.slug,
-                    name: item.name,
-                    priceCents: item.priceCents,
-                    image: item.image,
-                    sizeMl: item.sizeMl,
-                  })
-                }
-                className="mt-2 w-full rounded-full border border-ink/20 py-1.5 text-[10px] font-medium uppercase tracking-[0.18em] transition hover:border-gold hover:bg-gold hover:text-cream"
+              <Link
+                href={`/product/${item.slug}`}
+                className="mt-2 block w-full rounded-full border border-ink/20 py-1.5 text-center text-[10px] font-medium uppercase tracking-[0.18em] transition hover:border-gold hover:bg-gold hover:text-cream"
               >
-                Add to cart
-              </button>
+                Choose size
+              </Link>
             </div>
           ))}
         </div>

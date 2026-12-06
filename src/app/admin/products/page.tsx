@@ -20,7 +20,7 @@ export default async function AdminProductsPage() {
           <thead>
             <tr className="border-b border-parchment text-left text-xs uppercase tracking-widest text-ink-soft">
               <th className="p-3">Product</th>
-              <th className="p-3">Family</th>
+              <th className="p-3">Category</th>
               <th className="p-3">Price</th>
               <th className="p-3">Stock</th>
               <th className="p-3">Status</th>
@@ -41,7 +41,10 @@ export default async function AdminProductsPage() {
                     </div>
                   </div>
                 </td>
-                <td className="p-3">{p.scentFamily}</td>
+                <td className="p-3">
+                  {p.category || <span className="text-ink-soft">—</span>}
+                  {p.style && <span className="block text-xs text-ink-soft">{p.style}</span>}
+                </td>
                 <td className="p-3">{formatPrice(p.priceCents)}</td>
                 <td className={`p-3 ${p.stock <= 5 ? "text-wine" : ""}`}>{p.stock}</td>
                 <td className="p-3">

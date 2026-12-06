@@ -1,7 +1,10 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { parseSizes } from "@/lib/sizes";
+import { parseColors, parseStringList } from "@/lib/catalog";
+import { site, type TagSlug } from "@/lib/site";
 import ProductForm from "@/components/admin/ProductForm";
+
+const tagSlugs = new Set<string>(site.tags.map((t) => t.slug));
 
 export default async function EditProductPage({
   params,
@@ -22,16 +25,18 @@ export default async function EditProductPage({
           name: product.name,
           tagline: product.tagline,
           description: product.description,
-          productType: product.productType,
-          scentFamily: product.scentFamily,
-          gender: product.gender,
-          notesTop: product.notesTop,
-          notesHeart: product.notesHeart,
-          notesBase: product.notesBase,
+          category: (site.categories as readonly string[]).includes(product.category)
+            ? product.category
+            : site.categories[0],
+          style: product.style,
+          fabric: product.fabric,
+          features: product.features,
+          care: product.care,
+          tags: parseStringList(product.tags).filter((t): t is TagSlug => tagSlugs.has(t)),
+          sizeOptions: parseStringList(product.sizeOptions),
+          colors: parseColors(product.colors),
           priceCents: product.priceCents,
           compareAtCents: product.compareAtCents,
-          sizeMl: product.sizeMl,
-          sizes: parseSizes(product.sizes).map((s) => ({ ml: s.ml, priceCents: s.priceCents })),
           stock: product.stock,
           image: product.image,
           featured: product.featured,

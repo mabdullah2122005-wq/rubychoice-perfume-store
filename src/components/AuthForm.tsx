@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { site } from "@/lib/site";
 
 const inputClass = "field";
 
@@ -123,7 +124,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
       <p className="text-center text-sm text-ink-soft">
         {mode === "login" ? (
           <>
-            New to the maison?{" "}
+            New to {site.name}?{" "}
             <Link href={`/register?next=${encodeURIComponent(params.get("next") ?? "/account")}`} className="text-gold-dark underline">
               Create an account
             </Link>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+<defs>
+  <linearGradient id="bg302" x1="0" y1="0" x2="0.4" y2="1">
+    <stop offset="0" stop-color="#fbf1ea"/><stop offset="1" stop-color="#f1ddd0"/>
+  </linearGradient>
+  <radialGradient id="sh288" cx="0.38" cy="0.28" r="0.75">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.42"/>
+    <stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/>
+    <stop offset="1" stop-color="#000000" stop-opacity="0.10"/>
+  </radialGradient>
+  <pattern id="lc289" width="34" height="34" patternUnits="userSpaceOnUse">
+    <circle cx="17" cy="17" r="6" fill="none" stroke="#765540" stroke-width="1.6" opacity="0.7"/>
+    <circle cx="17" cy="17" r="1.8" fill="#765540" opacity="0.7"/>
+    <path d="M17 5 C21 9 21 13 17 11 C13 13 13 9 17 5Z M17 29 C21 25 21 21 17 23 C13 21 13 25 17 29Z M5 17 C9 13 13 13 11 17 C13 21 9 21 5 17Z M29 17 C25 13 21 13 23 17 C21 21 25 21 29 17Z" fill="#765540" opacity="0.45"/>
+    <circle cx="0" cy="0" r="3" fill="none" stroke="#765540" stroke-width="1.2" opacity="0.5"/>
+    <circle cx="34" cy="34" r="3" fill="none" stroke="#765540" stroke-width="1.2" opacity="0.5"/>
+  </pattern>
+  <radialGradient id="sh290" cx="0.38" cy="0.28" r="0.75">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.42"/>
+    <stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/>
+    <stop offset="1" stop-color="#000000" stop-opacity="0.10"/>
+  </radialGradient>
+  <pattern id="lc291" width="34" height="34" patternUnits="userSpaceOnUse">
+    <circle cx="17" cy="17" r="6" fill="none" stroke="#a28976" stroke-width="1.6" opacity="0.7"/>
+    <circle cx="17" cy="17" r="1.8" fill="#a28976" opacity="0.7"/>
+    <path d="M17 5 C21 9 21 13 17 11 C13 13 13 9 17 5Z M17 29 C21 25 21 21 17 23 C13 21 13 25 17 29Z M5 17 C9 13 13 13 11 17 C13 21 9 21 5 17Z M29 17 C25 13 21 13 23 17 C21 21 25 21 29 17Z" fill="#a28976" opacity="0.45"/>
+    <circle cx="0" cy="0" r="3" fill="none" stroke="#a28976" stroke-width="1.2" opacity="0.5"/>
+    <circle cx="34" cy="34" r="3" fill="none" stroke="#a28976" stroke-width="1.2" opacity="0.5"/>
+  </pattern>
+</defs>
+<rect width="800" height="1000" fill="url(#bg302)"/>
+<circle cx="400" cy="470" r="360" fill="#ffffff" opacity="0.35"/><g transform="translate(290 542.336) rotate(-6) scale(0.7056) translate(-400 -500)"><path d="M300 170 L310 80" fill="none" stroke="#72533f" stroke-width="21" stroke-linecap="round"/><path d="M300 170 L310 80" fill="none" stroke="#a87a5c" stroke-width="16" stroke-linecap="round"/><path d="M500 170 L490 80" fill="none" stroke="#72533f" stroke-width="21" stroke-linecap="round"/><path d="M500 170 L490 80" fill="none" stroke="#a87a5c" stroke-width="16" stroke-linecap="round"/><path d="M268 160 C330 230 470 230 532 160 L556 300 C576 400 590 480 600 560 C560 630 490 700 460 790 C420 800 380 800 340 790 C310 700 240 630 200 560 C210 480 224 400 244 300 Z" fill="#a87a5c" stroke="#72533f" stroke-width="3" stroke-linejoin="round"/><path d="M268 160 C330 230 470 230 532 160 L556 300 C576 400 590 480 600 560 C560 630 490 700 460 790 C420 800 380 800 340 790 C310 700 240 630 200 560 C210 480 224 400 244 300 Z" fill="url(#sh288)"/><path d="M300 380 C360 392 440 392 500 380 L520 560 C470 600 330 600 280 560 Z" fill="#90694f" stroke="#72533f" stroke-width="3" stroke-linejoin="round"/><path d="M300 380 C360 392 440 392 500 380 L520 560 C470 600 330 600 280 560 Z" fill="url(#sh288)"/><path d="M268 160 C330 230 470 230 532 160" fill="none" stroke="#835f48" stroke-width="8"/></g><g transform="translate(520 571.025) rotate(6) scale(0.735) translate(-400 -500)"><path d="M230 180 C330 190 470 190 570 180 L600 520 C560 600 490 680 460 780 C420 790 380 790 340 780 C310 680 240 600 200 520 Z" fill="#e8c4a8" stroke="#9e8572" stroke-width="3" stroke-linejoin="round"/><path d="M230 180 C330 190 470 190 570 180 L600 520 C560 600 490 680 460 780 C420 790 380 790 340 780 C310 680 240 600 200 520 Z" fill="url(#sh290)"/><path d="M300 260 C360 270 440 270 500 260 L520 520 C480 560 320 560 280 520 Z" fill="#c8a990" stroke="#9e8572" stroke-width="3" stroke-linejoin="round"/><path d="M300 260 C360 270 440 270 500 260 L520 520 C480 560 320 560 280 520 Z" fill="url(#sh290)"/><path d="M230 180 C330 190 470 190 570 180" fill="none" stroke="#b59983" stroke-width="12"/><path d="M300 260 L280 520 M500 260 L520 520" stroke="#9e8572" stroke-width="2" opacity="0.5"/></g>
+</svg>

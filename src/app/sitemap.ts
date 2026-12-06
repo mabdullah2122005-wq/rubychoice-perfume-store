@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
 import { site } from "@/lib/site";
+import { collections } from "@/lib/collections";
+import { guides } from "@/lib/guides";
 import { getStoreSettings, storefrontClosed } from "@/lib/settings";
 
 // Reflect catalog changes without a rebuild.
@@ -11,11 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // While the cover page is showing to humans, the real shop pages must not
   // be advertised to crawlers either — otherwise Google indexes pages users
   // can never reach, which looks like cloaking and hurts rankings.
-  const closed = storefrontClosed(settings);
-  const includeShop = !closed;
-
-  // While closed, only the homepage (the indexable cover) is advertised.
-  if (!includeShop) {
+  if (storefrontClosed(settings)) {
     return [{ url: site.url, changeFrequency: "weekly", priority: 1 }];
   }
 
@@ -31,21 +29,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority,
   });
 
-  // Category landing pages — must match landingFor() in app/shop/page.tsx.
-  const landings = [
-    "/shop?type=Attar+Oil",
-    "/shop?type=Eau+de+Parfum",
-    "/shop?gender=Men",
-    "/shop?gender=Women",
-    "/shop?gender=Unisex",
-    ...site.scentFamilies.map((f) => `/shop?family=${f}`),
-  ];
-
   const staticRoutes: MetadataRoute.Sitemap = [
     page("", 1, "daily"),
     page("/shop", 0.9, "daily"),
-    ...landings.map((p) => page(p, 0.85)),
-    page("/about", 0.6, "monthly"),
+    // Collection landing pages (/shop/bras, /shop/padded-bras…).
+    ...collections.map((c) => ({
+      ...page(`/shop/${c.slug}`, 0.85, "daily"),
+      images: [`${site.url}${c.image}`],
+    })),
+    page("/size-guide", 0.8, "monthly"),
+    page("/guides", 0.6, "weekly"),
+    ...guides.map((g) => ({
+      url: `${site.url}/guides/${g.slug}`,
+      lastModified: new Date(g.updated),
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    })),
+    page("/about", 0.5, "monthly"),
     page("/faq", 0.6, "monthly"),
     page("/contact", 0.5, "monthly"),
     page("/track", 0.4, "monthly"),

@@ -31,12 +31,14 @@ export async function POST(request: NextRequest) {
     });
     if (existing) return jsonError("A product with this slug already exists.", 409);
 
-    const { sizes, ...rest } = parsed.data;
+    const { tags, sizeOptions, colors, ...rest } = parsed.data;
     const product = await db.product.create({
       data: {
         ...rest,
         compareAtCents: parsed.data.compareAtCents ?? null,
-        sizes: (sizes ?? []) as Prisma.InputJsonValue,
+        tags: tags as Prisma.InputJsonValue,
+        sizeOptions: sizeOptions as Prisma.InputJsonValue,
+        colors: colors as Prisma.InputJsonValue,
       },
     });
     revalidateTag("catalog", "max");

@@ -10,13 +10,23 @@ type Suggestion = {
   id: string;
   slug: string;
   name: string;
-  scentFamily: string;
-  productType: string;
+  style: string;
+  category: string;
   priceCents: number;
   image: string;
 };
 
-const POPULAR = ["Oud", "Rose", "Attar", "Amber", "Fresh", "Musk"];
+// What shoppers look for most — each goes straight to its landing page.
+const POPULAR = [
+  { label: "Padded bras", href: "/shop/padded-bras" },
+  { label: "Non-padded", href: "/shop/non-padded-bras" },
+  { label: "Cotton bras", href: "/shop/cotton-bras" },
+  { label: "Push-up", href: "/shop/push-up-bras" },
+  { label: "Nighties", href: "/shop/nightwear" },
+  { label: "Bridal", href: "/shop/bridal-lingerie" },
+  { label: "Shapewear", href: "/shop/shapewear" },
+  { label: "Plus size", href: "/shop/plus-size-lingerie" },
+];
 
 /**
  * Search box with instant suggestions (debounced, cancellable), keyboard
@@ -60,7 +70,7 @@ export default function SearchBar({
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/products?q=${encodeURIComponent(query)}`, {
+        const res = await fetch(`/api/products?limit=6&q=${encodeURIComponent(query)}`, {
           signal: controller.signal,
         });
         if (!res.ok) return;
@@ -134,10 +144,10 @@ export default function SearchBar({
           goToAllResults();
         }}
         role="search"
-        className="flex w-full items-center overflow-hidden rounded-full border border-parchment bg-cream-dark transition focus-within:border-ink/50 focus-within:bg-cream"
+        className="flex w-full items-center overflow-hidden rounded-full border border-parchment bg-cream-dark transition focus-within:border-gold/50 focus-within:bg-surface"
       >
         <label htmlFor={id} className="sr-only">
-          Search fragrances
+          Search products
         </label>
         <input
           ref={inputRef}
@@ -148,12 +158,12 @@ export default function SearchBar({
           onChange={(e) => setQ(e.target.value)}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder="Search perfumes, attars, notes…"
+          placeholder="Search bras, nighties, shapewear…"
           autoComplete="off"
           role="combobox"
           aria-expanded={open}
           aria-controls={`${id}-list`}
-          className="w-full bg-transparent px-5 py-2.5 text-sm outline-none placeholder:text-ink-soft/70"
+          className="w-full bg-transparent px-5 py-2.5 text-base outline-none placeholder:text-ink-soft/70 sm:text-sm"
         />
         {q && (
           <button
@@ -173,7 +183,7 @@ export default function SearchBar({
         <button
           type="submit"
           aria-label="Search"
-          className="mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-soft transition hover:bg-ink hover:text-cream"
+          className="mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-soft transition hover:bg-gold hover:text-white"
         >
           {loading ? (
             <span
@@ -200,12 +210,12 @@ export default function SearchBar({
               <div className="flex flex-wrap gap-2">
                 {POPULAR.map((term) => (
                   <button
-                    key={term}
+                    key={term.href}
                     type="button"
-                    onClick={() => goTo(`/shop?q=${encodeURIComponent(term)}`)}
-                    className="rounded-full border border-parchment px-3 py-1.5 text-xs transition hover:border-ink hover:bg-ink hover:text-cream"
+                    onClick={() => goTo(term.href)}
+                    className="rounded-full border border-parchment px-3 py-1.5 text-xs transition hover:border-gold hover:bg-gold hover:text-white"
                   >
-                    {term}
+                    {term.label}
                   </button>
                 ))}
               </div>
@@ -214,7 +224,7 @@ export default function SearchBar({
             <p className="px-4 py-4 text-sm text-ink-soft">Searching…</p>
           ) : results.length === 0 ? (
             <p className="px-4 py-4 text-sm text-ink-soft">
-              Nothing matches “{q.trim()}” — try a note like “rose” or “oud”.
+              Nothing matches “{q.trim()}”. Try “padded”, “cotton” or “nighty”.
             </p>
           ) : (
             <>
@@ -236,9 +246,9 @@ export default function SearchBar({
                         <Image src={p.image} alt="" fill sizes="40px" className="object-cover" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-serif text-sm">{p.name}</span>
-                        <span className="block text-[10px] uppercase tracking-widest text-ink-soft">
-                          {p.productType === "Attar Oil" ? "Attar" : p.scentFamily}
+                        <span className="block truncate text-sm font-medium">{p.name}</span>
+                        <span className="block text-[10px] uppercase tracking-wider text-ink-soft">
+                          {p.style || p.category}
                         </span>
                       </span>
                       <span className="shrink-0 text-sm">{formatPrice(p.priceCents)}</span>

@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { site } from "./site";
+import { site, type TagSlug } from "./site";
+
+const localImage = z
+  .string()
+  .trim()
+  .max(300)
+  .regex(/^\/[a-zA-Z0-9/._-]*$/, "Image must be a local path like /products/name.svg.");
 
 // bcrypt only uses the first 72 bytes of a password, so cap length there.
 const password = z
@@ -68,7 +74,10 @@ const cartItems = z
   .array(
     z.object({
       id: z.string().min(1).max(40),
-      sizeMl: z.number().int().min(1).max(1000),
+      // Variant chosen by the shopper — checked against the product's real
+      // options on the server ("One Size" / "" when the product has none).
+      size: z.string().trim().min(1).max(20),
+      color: z.string().trim().max(40),
       quantity: z.number().int().min(1).max(10),
     })
   )
@@ -109,32 +118,28 @@ export const productSchema = z.object({
   name: z.string().trim().min(2).max(80),
   tagline: z.string().trim().min(2).max(140),
   description: z.string().trim().min(10).max(4000),
-  productType: z.enum(site.productTypes),
-  scentFamily: z.enum(site.scentFamilies),
-  gender: z.enum(site.genders),
-  notesTop: z.string().trim().min(2).max(200),
-  notesHeart: z.string().trim().min(2).max(200),
-  notesBase: z.string().trim().min(2).max(200),
-  priceCents: z.number().int().min(100).max(10_000_000),
-  compareAtCents: z.number().int().min(100).max(10_000_000).nullable().optional(),
-  sizeMl: z.number().int().min(1).max(1000),
-  // Extra size options beyond the default size above.
-  sizes: z
+  category: z.enum(site.categories),
+  style: z.string().trim().max(60),
+  fabric: z.string().trim().max(200),
+  features: z.string().trim().max(1500),
+  care: z.string().trim().max(400),
+  tags: z.array(z.enum(site.tags.map((t) => t.slug) as [TagSlug, ...TagSlug[]])).max(13),
+  // Sizes the shopper picks from, e.g. ["32B","34B"] or ["S","M","L"].
+  // Empty = One Size.
+  sizeOptions: z.array(z.string().trim().min(1).max(20)).max(40),
+  colors: z
     .array(
       z.object({
-        ml: z.number().int().min(1).max(1000),
-        priceCents: z.number().int().min(100).max(10_000_000),
-        compareAtCents: z.number().int().min(100).max(10_000_000).nullable().optional(),
+        name: z.string().trim().min(1).max(40),
+        hex: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Colour must be a hex code like #f4c9cf."),
+        image: localImage.or(z.literal("")),
       })
     )
-    .max(8)
-    .optional(),
+    .max(12),
+  priceCents: z.number().int().min(100).max(10_000_000),
+  compareAtCents: z.number().int().min(100).max(10_000_000).nullable().optional(),
   stock: z.number().int().min(0).max(1_000_000),
-  image: z
-    .string()
-    .trim()
-    .max(300)
-    .regex(/^\/[a-zA-Z0-9/._-]*$/, "Image must be a local path like /products/name.svg."),
+  image: localImage,
   featured: z.boolean(),
   published: z.boolean(),
 });

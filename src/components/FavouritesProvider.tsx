@@ -17,7 +17,6 @@ export type FavouriteItem = {
   name: string;
   image: string;
   priceCents: number;
-  sizeMl: number;
 };
 
 type FavouritesContextValue = {
@@ -30,7 +29,8 @@ type FavouritesContextValue = {
 };
 
 const FavouritesContext = createContext<FavouritesContextValue | null>(null);
-const STORAGE_KEY = "rubychoice-favourites-v1";
+// v2: lingerie relaunch (v1 held the retired perfume line).
+const STORAGE_KEY = "rubychoice-favourites-v2";
 const MAX = 100;
 
 function load(): FavouriteItem[] {

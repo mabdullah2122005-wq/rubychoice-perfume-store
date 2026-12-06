@@ -23,7 +23,7 @@ export default function NewsletterForm() {
         return;
       }
       setState("done");
-      setMessage("Welcome to the maison. Check your inbox soon.");
+      setMessage("You're in! Use code WELCOME10 at checkout for 10% off (minimum order applies).");
       setEmail("");
     } catch {
       setState("error");
@@ -32,7 +32,7 @@ export default function NewsletterForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex max-w-sm gap-2">
+    <form onSubmit={handleSubmit} className="relative flex max-w-sm flex-wrap gap-2 sm:flex-nowrap">
       <label htmlFor="newsletter-email" className="sr-only">
         Email address
       </label>
@@ -44,18 +44,18 @@ export default function NewsletterForm() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="Your email"
-        className="field"
+        className="field min-w-0 flex-1"
       />
       <button
         type="submit"
         disabled={state === "loading"}
-        className="whitespace-nowrap rounded-xl bg-gold px-4 py-2 text-xs font-semibold uppercase tracking-widest text-cream transition hover:bg-gold-dark disabled:opacity-50"
+        className="whitespace-nowrap rounded-xl bg-gold px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-gold-dark disabled:opacity-50"
       >
-        {state === "loading" ? "…" : "Subscribe"}
+        {state === "loading" ? "…" : "Get 10% off"}
       </button>
       {message && (
         <p
-          className={`absolute mt-12 text-xs ${state === "error" ? "text-wine" : "text-gold"}`}
+          className={`w-full text-xs ${state === "error" ? "text-wine" : "font-medium text-gold-dark"}`}
           role="status"
         >
           {message}

@@ -6,34 +6,40 @@ import { useEffect, useRef, useState } from "react";
 
 const AUTOPLAY_MS = 6000;
 
+// The homepage shows the fit finder right above this slider, so the fit
+// message comes last here.
 const slides = [
   {
-    image: "/products/photos/bois-fume.jpg",
-    eyebrow: "Rare naturals",
-    title: "Composed from whole flowers, not formulas",
-    text: "We buy named-farm florals and resins and macerate every blend for six weeks — depth you can smell.",
-    cta: { label: "Shop the collection", href: "/shop" },
+    image: "/products/lingerie/categories/sets.svg",
+    bg: "from-[#f6eff8] to-[#e7dcef]",
+    eyebrow: "Complete privacy",
+    title: "Plain packaging. Nothing on the box says what's inside.",
+    text: "Every order ships in a plain, unbranded mailer with no product details on the outside. Shop with complete peace of mind.",
+    cta: { label: "How we deliver", href: "/shipping" },
   },
   {
-    image: "/products/photos/aurore.jpg",
-    eyebrow: "Bottled by hand",
-    title: "Small batches, filled and wax-stamped in our atelier",
-    text: "The juice you receive is months old, not years. Every flacon is finished by hand in our atelier.",
-    cta: { label: "Our story", href: "/about" },
+    image: "/products/lingerie/categories/panties.svg",
+    bg: "from-[#fdf1ec] to-[#f6dcd3]",
+    eyebrow: "Easy exchanges",
+    title: "Wrong size? Exchange it within 7 days.",
+    text: "Unworn items with their tags attached can be exchanged for another size. Message us on WhatsApp and we'll arrange it.",
+    cta: { label: "Exchange policy", href: "/returns" },
   },
   {
-    image: "/products/photos/mitti-attar.jpg",
-    eyebrow: "Heritage attars",
-    title: "Traditional alcohol-free oils, the old way",
-    text: "From mitti to desi gulab — concentrated attars that wear close to the skin, all day long.",
-    cta: { label: "Explore attars", href: "/shop?type=Attar+Oil" },
-  },
-  {
-    image: "/products/photos/noir-oud.jpg",
-    eyebrow: "Honest luxury",
-    title: "Cash on Delivery, nationwide",
-    text: "Free shipping over Rs 5,000 and delivery in 2–4 working days. Luxury should never feel risky.",
+    image: "/products/lingerie/categories/nightwear.svg",
+    bg: "from-[#fbf3ef] to-[#efe1da]",
+    eyebrow: "Cash on Delivery",
+    title: "Pay only when your order arrives",
+    text: "Cash on Delivery anywhere in Pakistan, free delivery on orders over Rs 3,000, and updates on WhatsApp.",
     cta: { label: "Start shopping", href: "/shop" },
+  },
+  {
+    image: "/products/lingerie/categories/bras.svg",
+    bg: "from-[#fbeef0] to-[#f3d9dd]",
+    eyebrow: "The right fit",
+    title: "Sizes 30A to 44DD, and S to 4XL.",
+    text: "Not sure of your size? Our bra size calculator suggests your size plus sister sizes, and our team can help on WhatsApp.",
+    cta: { label: "Find my size", href: "/size-guide" },
   },
 ];
 
@@ -102,32 +108,22 @@ export default function StorySlider() {
         }}
       >
         {slides.map((slide, i) => (
-          <div key={slide.eyebrow} className="relative h-[400px] w-full shrink-0 sm:h-[460px]">
-            <Image
-              src={slide.image}
-              alt=""
-              fill
-              sizes="100vw"
-              draggable={false}
-              className="object-cover"
-              aria-hidden={i !== index}
-            />
-            <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-black/20" />
-            <div className="relative mx-auto flex h-full max-w-6xl items-center px-6 sm:px-10">
-              <div className="max-w-lg text-cream">
-                <p className="text-xs uppercase tracking-[0.3em] text-cream/80">{slide.eyebrow}</p>
-                <h2 className="mt-3 font-serif text-3xl leading-tight sm:text-4xl md:text-5xl">
-                  {slide.title}
-                </h2>
-                <p className="mt-4 max-w-md text-sm leading-relaxed text-cream/85 sm:text-base">
-                  {slide.text}
-                </p>
-                <Link
-                  href={slide.cta.href}
-                  className="mt-6 inline-block rounded-full bg-cream px-6 py-3 text-xs font-medium uppercase tracking-[0.18em] text-ink transition hover:bg-white"
-                >
+          <div
+            key={slide.eyebrow}
+            className={`w-full shrink-0 bg-gradient-to-br ${slide.bg}`}
+            aria-hidden={i !== index}
+          >
+            <div className="mx-auto grid min-h-[340px] max-w-6xl items-center gap-6 px-6 py-12 sm:min-h-[400px] sm:px-10 md:grid-cols-[1.2fr_1fr]">
+              <div className="max-w-lg">
+                <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold">{slide.eyebrow}</p>
+                <h2 className="mt-3 font-serif text-3xl leading-tight sm:text-4xl md:text-5xl">{slide.title}</h2>
+                <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-soft sm:text-base">{slide.text}</p>
+                <Link href={slide.cta.href} tabIndex={i === index ? 0 : -1} className="btn-primary mt-6">
                   {slide.cta.label}
                 </Link>
+              </div>
+              <div className="relative mx-auto hidden aspect-[4/5] w-full max-w-[300px] md:block">
+                <Image src={slide.image} alt="" fill sizes="300px" draggable={false} className="object-contain" />
               </div>
             </div>
           </div>
@@ -143,7 +139,7 @@ export default function StorySlider() {
             aria-label={`Go to slide ${i + 1} of ${slides.length}`}
             aria-current={i === index}
             className={`h-2 rounded-full transition-all duration-300 ${
-              i === index ? "w-6 bg-cream" : "w-2 bg-cream/50 hover:bg-cream/80"
+              i === index ? "w-6 bg-gold" : "w-2 bg-gold/30 hover:bg-gold/60"
             }`}
           />
         ))}

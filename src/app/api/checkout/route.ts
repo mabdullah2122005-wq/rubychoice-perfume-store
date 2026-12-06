@@ -10,7 +10,7 @@ import { csrfGuard, getClientIp, jsonError, readJson, zodErrorResponse } from "@
 import { rateLimit } from "@/lib/rate-limit";
 import { checkCoupon, redeemCoupon, CouponExhaustedError, type AppliedCoupon } from "@/lib/coupons";
 import { getStoreSettings, storefrontClosed } from "@/lib/settings";
-import { findSize } from "@/lib/sizes";
+import { isValidVariant, imageFor, variantLabel } from "@/lib/catalog";
 
 class OutOfStockError extends Error {}
 class UnavailableLineError extends Error {}
@@ -36,20 +36,21 @@ export async function POST(request: NextRequest) {
       return jsonError("The store isn't taking orders right now — please check back soon.", 503);
     }
 
-    // Merge duplicate lines (same product + size), cap quantity per line.
-    const lineMap = new Map<string, { id: string; sizeMl: number; quantity: number }>();
+    // Merge duplicate lines (same product + size + colour), cap quantity per line.
+    const lineMap = new Map<string, { id: string; size: string; color: string; quantity: number }>();
     for (const item of items) {
-      const key = `${item.id}:${item.sizeMl}`;
+      const key = `${item.id}:${item.size}:${item.color}`;
       const prev = lineMap.get(key);
       lineMap.set(key, {
         id: item.id,
-        sizeMl: item.sizeMl,
+        size: item.size,
+        color: item.color,
         quantity: Math.min(10, (prev?.quantity ?? 0) + item.quantity),
       });
     }
     const lines = [...lineMap.values()];
 
-    // Prices ALWAYS come from the database — the client only sends ids/sizes.
+    // Prices ALWAYS come from the database — the client only sends ids/variants.
     const productIds = [...new Set(lines.map((l) => l.id))];
     const products = await db.product.findMany({
       where: { id: { in: productIds }, published: true },
@@ -59,21 +60,28 @@ export async function POST(request: NextRequest) {
       return jsonError("Some items are no longer available. Please refresh your cart.", 409);
     }
 
-    // Resolve each line to a real size + its DB price; total stock per product.
+    // Check each line's size/colour against the product's real options and
+    // price it from the DB; total stock per product.
     const perProductQty = new Map<string, number>();
     const priced = lines.map((line) => {
       const product = productById.get(line.id)!;
-      const size = findSize(product, line.sizeMl);
-      if (!size) throw new UnavailableLineError();
+      if (!isValidVariant(product, line.size, line.color)) throw new UnavailableLineError();
       perProductQty.set(line.id, (perProductQty.get(line.id) ?? 0) + line.quantity);
-      return { product, sizeMl: line.sizeMl, quantity: line.quantity, unitPrice: size.priceCents };
+      const variant = variantLabel(line.color, line.size);
+      return {
+        product,
+        label: variant ? `${product.name} (${variant})` : product.name,
+        image: imageFor(product, line.color),
+        quantity: line.quantity,
+        unitPrice: product.priceCents,
+      };
     });
 
     for (const [productId, qty] of perProductQty) {
       const product = productById.get(productId)!;
       if (product.stock < qty) {
         return jsonError(
-          `Only ${product.stock} bottle(s) of ${product.name} left. Please adjust your cart.`,
+          `Only ${product.stock} of ${product.name} left. Please adjust your cart.`,
           409
         );
       }
@@ -112,10 +120,10 @@ export async function POST(request: NextRequest) {
       userId: user?.id ?? null,
       items: {
         create: priced.map((l) => ({
-          name: `${l.product.name} (${l.sizeMl} ml)`,
+          name: l.label,
           priceCents: l.unitPrice,
           quantity: l.quantity,
-          image: l.product.image,
+          image: l.image,
           productId: l.product.id,
         })),
       },
@@ -257,7 +265,7 @@ export async function POST(request: NextRequest) {
         currency: site.currency,
         unit_amount: l.unitPrice,
         product_data: {
-          name: `${l.product.name} (${l.sizeMl} ml)`,
+          name: l.label,
           description: l.product.tagline,
         },
       },
@@ -305,7 +313,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ url: session.url });
   } catch (error) {
     if (error instanceof UnavailableLineError) {
-      return jsonError("Some items are no longer available in the selected size. Please refresh your cart.", 409);
+      return jsonError("Some items are no longer available in the selected size or colour. Please refresh your cart.", 409);
     }
     console.error("checkout failed:", error);
     return jsonError("Checkout failed — please try again.", 500);

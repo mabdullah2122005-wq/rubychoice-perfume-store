@@ -6,6 +6,8 @@ import Image from "next/image";
 import { useCart, cartLineId } from "./CartProvider";
 import FreeShippingBar from "./FreeShippingBar";
 import { formatPrice } from "@/lib/format";
+import { variantLabel } from "@/lib/catalog";
+import { site } from "@/lib/site";
 
 /**
  * Slide-out mini cart. CartProvider opens it whenever an item is added;
@@ -69,10 +71,13 @@ export default function CartDrawer() {
 
         {items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-            <p className="font-serif text-2xl">Your cart is empty</p>
-            <p className="text-sm text-ink-soft">The collection is waiting to be discovered.</p>
+            <p className="font-serif text-2xl">Your bag is empty</p>
+            <p className="text-sm text-ink-soft">Find your fit in bras, panties, nightwear and more.</p>
             <Link href="/shop" onClick={closeCart} className="btn-primary mt-2">
-              Browse fragrances
+              Start shopping
+            </Link>
+            <Link href="/size-guide" onClick={closeCart} className="text-xs text-gold-dark underline">
+              Not sure of your size?
             </Link>
           </div>
         ) : (
@@ -102,7 +107,9 @@ export default function CartDrawer() {
                         >
                           {item.name}
                         </Link>
-                        <p className="text-[11px] text-ink-soft">{item.sizeMl} ml</p>
+                        {variantLabel(item.color, item.size) && (
+                          <p className="text-[11px] text-ink-soft">{variantLabel(item.color, item.size)}</p>
+                        )}
                       </div>
                       <span className="text-sm font-medium">
                         {formatPrice(item.priceCents * item.quantity)}
@@ -150,8 +157,11 @@ export default function CartDrawer() {
                 Shipping and discount codes are applied at checkout.
               </p>
               <Link href="/checkout" onClick={closeCart} className="btn-primary w-full">
-                Checkout
+                Checkout · Cash on Delivery
               </Link>
+              <p className="text-center text-[11px] text-ink-soft">
+                🔒 Plain, unbranded packaging · {site.exchangeDays}-day size exchange
+              </p>
               <Link
                 href="/cart"
                 onClick={closeCart}

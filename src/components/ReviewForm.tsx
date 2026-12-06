@@ -104,7 +104,7 @@ export default function ReviewForm({
         rows={4}
         value={body}
         onChange={(e) => setBody(e.target.value)}
-        placeholder="How does it wear? What does it evoke?"
+        placeholder="How's the fit and comfort? Which size did you order?"
         className="field"
       />
       {error && <p className="text-sm text-wine" role="alert">{error}</p>}

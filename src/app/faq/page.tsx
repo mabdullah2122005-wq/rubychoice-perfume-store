@@ -3,9 +3,9 @@ import { site } from "@/lib/site";
 import { formatPrice } from "@/lib/format";
 
 export const metadata = {
-  title: "FAQ — Delivery, Cash on Delivery, Returns & Attars",
+  title: "FAQ — Sizing, Discreet Delivery, Cash on Delivery & Exchanges",
   description:
-    "Everything about ordering perfume online in Pakistan from Ruby Choice: Cash on Delivery, shipping times, bank transfer, returns and how to wear attars.",
+    "Ordering lingerie online in Pakistan from Ruby Choice: bra sizing, discreet packaging, Cash on Delivery, delivery times, size exchanges and care.",
   alternates: { canonical: "/faq" },
 };
 
@@ -31,24 +31,32 @@ const faqs = [
     a: `Enter your code in the "Discount code" box on the checkout page and press Apply — the discount is deducted from your total before you place the order. One code per order.`,
   },
   {
-    q: "What is the difference between an eau de parfum and an attar?",
-    a: "An eau de parfum is a spray fragrance where perfume oils are carried in alcohol — bright projection and a classic wear. An attar is a traditional, alcohol-free concentrated oil, worn directly on the pulse points. Attars sit closer to the skin, last many hours, and a small bottle goes a very long way.",
+    q: "Is the packaging discreet?",
+    a: "Yes. Every order ships in a plain, unbranded mailer. There is no product name or description on the outside, only your delivery details.",
   },
   {
-    q: "Are your fragrances original?",
-    a: "Every bottle is composed and filled by hand in our own atelier — our own impressions and signature compositions. Each flacon is wax-stamped as it leaves the maison.",
+    q: "How do I find my bra size?",
+    a: "Measure snugly under your bust and loosely across the fullest part, then use our bra size calculator on the Size guide page. It suggests your size plus sister sizes to try. You can also send us your measurements on WhatsApp and we'll help.",
   },
   {
-    q: "What is your return policy?",
-    a: "Unopened bottles can be returned within 7 days of delivery for a full refund of the product price. If a parcel arrives damaged, send us a photo on WhatsApp within 48 hours and we'll replace it at no cost.",
+    q: "Can I exchange if the size doesn't fit?",
+    a: `Yes. Bras, nightwear and shapewear can be exchanged for another size within ${site.exchangeDays} days of delivery if unworn, unwashed and with tags attached. For hygiene reasons, panties can only be exchanged if still in their sealed pack.`,
+  },
+  {
+    q: "What is the difference between padded and non-padded bras?",
+    a: "Padded bras have a foam layer in the cups for a smooth shape and no show-through under fitted clothes. Non-padded bras have soft fabric cups that follow your natural shape and breathe better in hot weather. Most women keep both.",
+  },
+  {
+    q: "Do you have plus sizes?",
+    a: "Yes. Bras go up to 44DD and panties, nightwear and shapewear up to 4XL. See the Plus size collection.",
   },
   {
     q: "How can I track my order?",
     a: `Use the Track order page (in the footer): enter your order number with the email or mobile you used at checkout — no account needed. If you ordered while signed in, your history also lives under My account → Orders, and you can always message us on WhatsApp (${site.whatsapp.display}) with your order number.`,
   },
   {
-    q: "How should I store my perfume?",
-    a: "Keep bottles upright, away from direct sunlight and heat — a drawer or cupboard is ideal, the bathroom is not. Stored well, an eau de parfum keeps its character for years; attars often deepen beautifully with age.",
+    q: "How should I wash my bras?",
+    a: "Hand wash in cool water with mild detergent, don't twist, and dry flat in the shade. If you use a machine, put bras in a mesh lingerie bag on a cold, delicate cycle. Never tumble dry.",
   },
 ];
 
@@ -74,7 +82,7 @@ export default function FaqPage() {
       <p className="text-xs uppercase tracking-[0.3em] text-gold">Help</p>
       <h1 className="mt-1 font-serif text-4xl sm:text-5xl">Frequently asked questions</h1>
       <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-soft">
-        Delivery, payments, returns and perfume care — answered. Can’t find
+        Sizing, delivery, payments and exchanges — answered. Can’t find
         what you need?{" "}
         <Link href="/contact" className="text-gold-dark underline hover:no-underline">
           Write to us

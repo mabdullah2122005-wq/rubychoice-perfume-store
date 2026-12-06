@@ -5,13 +5,13 @@ import { site } from "@/lib/site";
 // and colours, and gives search engines another consistent brand signal.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: `${site.name} — Perfumes & Attars`,
+    name: `${site.name} — Lingerie & Nightwear`,
     short_name: site.name,
     description: site.seo.homeDescription,
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",
-    theme_color: "#100e0b",
+    theme_color: "#2b1d24",
     lang: "en-PK",
     categories: ["shopping", "lifestyle"],
     icons: [
