@@ -52,6 +52,11 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   useEffect(() => {
     setReady(true); // load the other slides' photos only after the first one
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setStopped(true);
+    // The header turns to frosted glass over the hero; tell it the hero appeared/left.
+    window.dispatchEvent(new Event("hero-change"));
+    return () => {
+      window.dispatchEvent(new Event("hero-change"));
+    };
   }, []);
 
   // Autoplay is driven by the active progress bar's CSS animation: it advances
@@ -103,6 +108,7 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   return (
     <section
       ref={frame}
+      data-hero
       aria-roledescription="carousel"
       aria-label="Featured collections"
       className={`relative h-[78svh] max-h-[780px] min-h-[520px] touch-pan-y select-none overflow-hidden bg-cream-dark lg:h-[calc(100svh-164px)] lg:max-h-[860px] lg:min-h-[580px] ${

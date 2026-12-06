@@ -103,7 +103,7 @@ the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 `orders` (+`track`) · `checkout` · `coupons` · `wishlist` · `newsletter` · `contact` ·
 `auth/*` · `admin/*` · `webhooks/stripe` · `payments/payfast/return`
 
-**`src/components/`** — `Header.tsx` (216) · `Footer.tsx` · `SearchBar.tsx` (249) ·
+**`src/components/`** — `Header.tsx` (sticky; turns to see-through frosted glass while a `[data-hero]` element is under/below it, i.e. the homepage slider) · `Footer.tsx` · `SearchBar.tsx` (249) ·
 `ProductCard.tsx` (colour swatches + size select + quantity stepper + add to bag, right on the card) · `ProductPurchase.tsx` · `ShopView.tsx` · `InfiniteProductGrid.tsx` · `ShopFilters.tsx` ·
 `BraSizeCalculator.tsx` · `SizeCharts.tsx` · `SizeGuideDialog.tsx` ·
 `HeroSlider.tsx` (homepage full-width hero: autoplay 6.5s synced to the progress bars, pauses on hover/focus, swipe/drag, arrows, pause button; first slide's heading is the page H1) ·

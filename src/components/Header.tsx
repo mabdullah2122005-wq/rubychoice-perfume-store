@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useCart } from "./CartProvider";
 import { useFavourites } from "./FavouritesProvider";
@@ -50,9 +50,39 @@ export default function Header({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  // True while a full-width hero ([data-hero], the homepage slider) is still
+  // visible under or below the header: the header then turns to see-through
+  // frosted glass so the photo shows through it as the page scrolls.
+  const [overHero, setOverHero] = useState(pathname === "/");
+
+  useEffect(() => {
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const hero = document.querySelector("[data-hero]");
+      const headerBottom = headerRef.current?.getBoundingClientRect().bottom ?? 0;
+      setOverHero(!!hero && hero.getBoundingClientRect().bottom > headerBottom + 1);
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    check();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    window.addEventListener("hero-change", schedule); // the hero can mount after the header (streaming)
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("hero-change", schedule);
+      cancelAnimationFrame(raf);
+    };
+  }, [pathname]);
+
+  const glass = overHero && !open && !searchOpen;
 
   return (
-    <header className="sticky top-0 z-50">
+    <header ref={headerRef} className="sticky top-0 z-50">
       {/* Announcement bar */}
       <div className="bg-ink text-center text-[10px] font-medium uppercase tracking-[0.2em] text-cream/90 sm:text-[11px] sm:tracking-[0.24em]">
         <p className="px-4 py-2">
@@ -61,7 +91,12 @@ export default function Header({
         </p>
       </div>
 
-      <div className="border-b border-parchment bg-cream/95 backdrop-blur-xl">
+      {/* Frosted glass: clear over the hero photo, a little more solid over the rest of the page */}
+      <div
+        className={`border-b backdrop-blur-xl backdrop-saturate-150 transition-[background-color,border-color] duration-500 ${
+          glass ? "border-white/25 bg-cream/45" : "border-parchment bg-cream/85"
+        }`}
+      >
         {/* Main row: tools · centred logo · bag */}
         <div className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:h-[84px] sm:px-6">
           <div className="flex items-center gap-1 sm:gap-3">
@@ -101,7 +136,11 @@ export default function Header({
             <span className="block whitespace-nowrap font-serif text-[1.3rem] font-medium tracking-[0.18em] text-ink min-[400px]:text-[1.45rem] sm:text-[2rem] sm:tracking-[0.24em]">
               {site.name.toUpperCase()}
             </span>
-            <span className="mt-1 block text-[8.5px] uppercase tracking-[0.42em] text-ink-soft sm:mt-1.5 sm:text-[10px] sm:tracking-[0.5em]">
+            <span
+              className={`mt-1 block text-[8.5px] uppercase tracking-[0.42em] transition-colors duration-500 sm:mt-1.5 sm:text-[10px] sm:tracking-[0.5em] ${
+                glass ? "text-ink/85" : "text-ink-soft"
+              }`}
+            >
               Lingerie &amp; Nightwear
             </span>
           </Link>
@@ -170,7 +209,12 @@ export default function Header({
         )}
 
         {/* Desktop category nav */}
-        <nav className="hidden justify-center gap-7 border-t border-parchment/70 lg:flex xl:gap-10" aria-label="Main">
+        <nav
+          className={`hidden justify-center gap-7 border-t transition-colors duration-500 lg:flex xl:gap-10 ${
+            glass ? "border-white/25" : "border-parchment/70"
+          }`}
+          aria-label="Main"
+        >
           {navLinks.map((l) =>
             l.children ? (
               <div key={l.label} className="group relative">
