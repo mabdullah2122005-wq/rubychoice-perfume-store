@@ -14,6 +14,7 @@ import RecentlyViewed from "@/components/RecentlyViewed";
 import FavouritesReminder from "@/components/FavouritesReminder";
 import BraSizeCalculator from "@/components/BraSizeCalculator";
 import HeroSlider, { type HeroSlide } from "@/components/HeroSlider";
+import MomentGuide, { type Moment } from "@/components/MomentGuide";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -137,26 +138,77 @@ const promises = [
   { title: "Sizes 30A–44DD", text: "Plus S to 4XL" },
 ];
 
-const pledge = [
+// "For every moment" guide: what to wear underneath for real-life occasions,
+// each linking to the collection that solves it.
+const moments: Moment[] = [
   {
-    title: "Plain, unbranded packaging",
-    text: "Every order leaves in a plain mailer. Nothing on the outside says who it's from or what's inside.",
+    title: "Under sheer lawn",
+    note: "Lawn, chiffon & net",
+    image: photo("camisoles-stack"),
+    advice:
+      "Sheer summer fabrics show everything underneath. Wear a camisole or slip close to your skin tone with a smooth padded bra: both show through far less than white.",
+    shop: { href: "/shop/camisoles-slips", label: "Shop camisoles & slips" },
+    alsoTry: [{ href: "/shop/padded-bras", label: "Padded bras" }],
   },
   {
-    title: "Pay only on delivery",
-    text: `Cash on Delivery to every city in Pakistan, and free delivery on orders over ${formatPrice(site.freeShippingThresholdCents)}.`,
+    title: "Long, warm days",
+    note: "Work, college & home",
+    image: photo("bralette-white-cotton"),
+    advice:
+      "For long days in the heat, nothing beats soft cotton that breathes. A non-padded or lightly lined cotton bra stays comfortable from morning to night.",
+    shop: { href: "/shop/cotton-bras", label: "Shop cotton bras" },
+    alsoTry: [
+      { href: "/shop/non-padded-bras", label: "Non-padded bras" },
+      { href: "/shop/panties", label: "Cotton panties" },
+    ],
   },
   {
-    title: `A ${site.exchangeDays}-day size exchange`,
-    text: "If the fit isn't right, exchange unworn pieces with tags attached. Just message us on WhatsApp.",
+    title: "Weddings & dawats",
+    note: "Mehndi to walima",
+    image: photo("bralette-ruby-lace"),
+    advice:
+      "Heavy, fitted blouses need lift and a smooth line. A push-up bra shapes you under a choli, and tummy-control shapewear smooths everything under lehengas and sarees.",
+    shop: { href: "/shop/push-up-bras", label: "Shop push-up bras" },
+    alsoTry: [
+      { href: "/shop/shapewear", label: "Shapewear" },
+      { href: "/shop/bra-panty-sets", label: "Matching sets" },
+    ],
   },
   {
-    title: "Fit help from real people",
-    text: "Not sure between two sizes? Our team will help you choose, in English or Urdu.",
+    title: "Gym & morning walks",
+    note: "Yoga, gym & sport",
+    image: photo("bra-black-sports"),
+    advice:
+      "Choose a wire-free sports bra with a wide band and broad straps. It cuts bounce, stops chafing and wicks sweat away, from yoga to a brisk walk.",
+    shop: { href: "/shop/sports-bras", label: "Shop sports bras" },
+    alsoTry: [{ href: "/shop/cotton-bras", label: "Cotton bras" }],
+  },
+  {
+    title: "Expecting & new mums",
+    note: "Maternity & nursing",
+    image: photo("bra-green-cotton"),
+    advice:
+      "Your size can change more than once. Soft, stretchy, wire-free bras with extra hook rows stay comfortable, and one-hand clips make nursing easier.",
+    shop: { href: "/shop/maternity-nursing-bras", label: "Shop maternity bras" },
+    alsoTry: [
+      { href: "/shop/non-padded-bras", label: "Non-padded bras" },
+      { href: "/shop/nightwear", label: "Nightwear" },
+    ],
+  },
+  {
+    title: "Fuller bust support",
+    note: "Sizes up to 44DD",
+    image: photo("bra-black-lace"),
+    advice:
+      "Real support comes from a firm band, broad cushioned straps and full-coverage cups. Many women find a smaller band with a bigger cup fits far better than their usual size.",
+    shop: { href: "/shop/plus-size-lingerie", label: "Shop plus size" },
+    alsoTry: [{ href: "/size-guide", label: "Bra size calculator" }],
   },
 ];
 
-const numerals = ["I", "II", "III", "IV"];
+const momentsWhatsApp = `https://wa.me/${site.whatsapp.number}?text=${encodeURIComponent(
+  "Assalam o Alaikum! Can you help me choose the right lingerie for an occasion?"
+)}`;
 
 // Carousel item widths: a peek of the next card on phones invites a swipe;
 // four columns on desktop.
@@ -383,39 +435,14 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ————— Our promise ————— */}
+      {/* ————— For every moment (what to wear, by occasion) ————— */}
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
-        <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
-          <div className="relative aspect-[4/3] overflow-hidden">
-            <Image
-              src="/editorial/parcel.jpg"
-              alt="A plain, unbranded kraft box"
-              fill
-              sizes="(max-width: 1024px) 100vw, 620px"
-              className="object-cover"
-            />
-          </div>
-          <div>
-            <p className="eyebrow">The Ruby Choice promise</p>
-            <h2 className="mt-3 font-serif text-[2rem] leading-tight sm:text-[2.8rem]">Discretion, as standard</h2>
-            <ol className="mt-8 border-t border-parchment">
-              {pledge.map((p, i) => (
-                <li key={p.title} className="grid grid-cols-[3rem_1fr] gap-3 border-b border-parchment py-5 sm:grid-cols-[4rem_1fr]">
-                  <span className="font-serif text-xl italic text-champagne sm:text-2xl" aria-hidden="true">
-                    {numerals[i]}
-                  </span>
-                  <span>
-                    <span className="block font-serif text-lg sm:text-xl">{p.title}</span>
-                    <span className="mt-1 block text-sm leading-relaxed text-ink-soft">{p.text}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <Link href="/shipping" className="link-caps mt-8 text-ink">
-              How we deliver
-            </Link>
-          </div>
-        </div>
+        <SectionHeader
+          eyebrow="What to wear underneath"
+          title="For Every Moment"
+          intro="From sheer lawn to your mehndi night, here is what to wear underneath, and why. Choose a moment to see our picks."
+        />
+        <MomentGuide moments={moments} whatsappHref={momentsWhatsApp} />
       </section>
 
       {/* ————— The fitting room (inline calculator) ————— */}

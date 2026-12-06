@@ -64,7 +64,6 @@ const editorial = [
   ["pyjamas-white", "photo-1766056278842-b754f1e093c0"],
   ["lace-blush", "photo-1769420290265-6359445daaa4"],
   ["lace-white", "photo-1634225234360-7c921a9d2400"],
-  ["parcel", "photo-1575833948662-cc99178abbb8"],
   ["bra-blue-lace-hanger", "photo-1620228757753-b28dacf3015a"],
 ];
 
