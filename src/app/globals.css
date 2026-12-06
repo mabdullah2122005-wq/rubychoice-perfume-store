@@ -86,8 +86,19 @@ body {
   .chip {
     @apply inline-flex items-center gap-1 rounded-[2px] border border-parchment bg-cream-dark px-3 py-1 text-[10px] uppercase tracking-[0.2em] text-ink-soft;
   }
+  /* Small-caps label above a heading, led by a short hairline
+     ("—— MOST LOVED"). Add .eyebrow-center for a hairline on both sides. */
   .eyebrow {
-    @apply text-[11px] font-medium uppercase tracking-[0.32em] text-gold;
+    @apply inline-flex items-center gap-3 text-[10.5px] font-medium uppercase tracking-[0.34em] text-gold;
+  }
+  .eyebrow::before,
+  .eyebrow-center::after {
+    content: "";
+    flex: none;
+    width: 2.25rem;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.55;
   }
 }
 
@@ -168,6 +179,21 @@ body {
   animation-fill-mode: forwards;
 }
 
+/* Lookbook hotspot: a soft ring that breathes out from the "+" button. */
+@keyframes hotspot-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+.animate-hotspot {
+  animation: hotspot-pulse 2.2s ease-out infinite;
+}
+
 /* Horizontal carousels scroll without a visible scrollbar. */
 .no-scrollbar {
   scrollbar-width: none;
@@ -181,7 +207,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up,
   .animate-fade-in,
-  .animate-float {
+  .animate-float,
+  .animate-hotspot {
     animation: none;
   }
 

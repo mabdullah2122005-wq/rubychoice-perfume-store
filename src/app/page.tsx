@@ -14,7 +14,7 @@ import RecentlyViewed from "@/components/RecentlyViewed";
 import FavouritesReminder from "@/components/FavouritesReminder";
 import BraSizeCalculator from "@/components/BraSizeCalculator";
 import HeroSlider, { type HeroSlide } from "@/components/HeroSlider";
-import MomentGuide, { type Moment } from "@/components/MomentGuide";
+import Lookbook, { type Look } from "@/components/Lookbook";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -138,77 +138,17 @@ const promises = [
   { title: "Sizes 30A–44DD", text: "Plus S to 4XL" },
 ];
 
-// "For every moment" guide: what to wear underneath for real-life occasions,
-// each linking to the collection that solves it.
-const moments: Moment[] = [
-  {
-    title: "Under sheer lawn",
-    note: "Lawn, chiffon & net",
-    image: photo("camisoles-stack"),
-    advice:
-      "Sheer summer fabrics show everything underneath. Wear a camisole or slip close to your skin tone with a smooth padded bra: both show through far less than white.",
-    shop: { href: "/shop/camisoles-slips", label: "Shop camisoles & slips" },
-    alsoTry: [{ href: "/shop/padded-bras", label: "Padded bras" }],
-  },
-  {
-    title: "Long, warm days",
-    note: "Work, college & home",
-    image: photo("bralette-white-cotton"),
-    advice:
-      "For long days in the heat, nothing beats soft cotton that breathes. A non-padded or lightly lined cotton bra stays comfortable from morning to night.",
-    shop: { href: "/shop/cotton-bras", label: "Shop cotton bras" },
-    alsoTry: [
-      { href: "/shop/non-padded-bras", label: "Non-padded bras" },
-      { href: "/shop/panties", label: "Cotton panties" },
-    ],
-  },
-  {
-    title: "Weddings & dawats",
-    note: "Mehndi to walima",
-    image: photo("bralette-ruby-lace"),
-    advice:
-      "Heavy, fitted blouses need lift and a smooth line. A push-up bra shapes you under a choli, and tummy-control shapewear smooths everything under lehengas and sarees.",
-    shop: { href: "/shop/push-up-bras", label: "Shop push-up bras" },
-    alsoTry: [
-      { href: "/shop/shapewear", label: "Shapewear" },
-      { href: "/shop/bra-panty-sets", label: "Matching sets" },
-    ],
-  },
-  {
-    title: "Gym & morning walks",
-    note: "Yoga, gym & sport",
-    image: photo("bra-black-sports"),
-    advice:
-      "Choose a wire-free sports bra with a wide band and broad straps. It cuts bounce, stops chafing and wicks sweat away, from yoga to a brisk walk.",
-    shop: { href: "/shop/sports-bras", label: "Shop sports bras" },
-    alsoTry: [{ href: "/shop/cotton-bras", label: "Cotton bras" }],
-  },
-  {
-    title: "Expecting & new mums",
-    note: "Maternity & nursing",
-    image: photo("bra-green-cotton"),
-    advice:
-      "Your size can change more than once. Soft, stretchy, wire-free bras with extra hook rows stay comfortable, and one-hand clips make nursing easier.",
-    shop: { href: "/shop/maternity-nursing-bras", label: "Shop maternity bras" },
-    alsoTry: [
-      { href: "/shop/non-padded-bras", label: "Non-padded bras" },
-      { href: "/shop/nightwear", label: "Nightwear" },
-    ],
-  },
-  {
-    title: "Fuller bust support",
-    note: "Sizes up to 44DD",
-    image: photo("bra-black-lace"),
-    advice:
-      "Real support comes from a firm band, broad cushioned straps and full-coverage cups. Many women find a smaller band with a bigger cup fits far better than their usual size.",
-    shop: { href: "/shop/plus-size-lingerie", label: "Shop plus size" },
-    alsoTry: [{ href: "/size-guide", label: "Bra size calculator" }],
-  },
+// "Shop the look": each photo is the catalog photo of the product it links
+// to (so the piece in the picture is the piece you buy). `x`/`y` place the
+// "+" hotspot on the garment, in % of the photo. Looks whose product is
+// missing or unpublished are skipped.
+const lookConfig = [
+  { title: "Lavender hour", slug: "satin-pyjama-set", color: "Lavender", image: photo("satin-pj-lavender"), alt: "Woman in a lavender satin pyjama set", x: 57, y: 52 },
+  { title: "Black satin", slug: "satin-bow-bra-panty-set", color: "Black", image: photo("cami-set-black-satin"), alt: "Black satin camisole and shorts set laid flat", x: 40, y: 24 },
+  { title: "White nights", slug: "full-length-slip", color: "White", image: photo("nightgown-white"), alt: "Woman in a long white nightgown with lace trim", x: 52, y: 58 },
+  { title: "After dark", slug: "satin-lace-nighty", color: "Black", image: photo("slip-black-lace"), alt: "Black satin nighty with a lace bodice on a wooden hook", x: 50, y: 50 },
 ];
 
-const momentsWhatsApp = `https://wa.me/${site.whatsapp.number}?text=${encodeURIComponent(
-  "Assalam o Alaikum! Can you help me choose the right lingerie for an occasion?"
-)}`;
 
 // Carousel item widths: a peek of the next card on phones invites a swipe;
 // four columns on desktop.
@@ -259,8 +199,8 @@ function preferUnseen<T extends { id: string }>(items: T[], seen: Set<string>, c
 
 const getHomeData = unstable_cache(
   async () => {
-    const [bestSellers, bridalAll, arrivalsAll, testimonials] = await Promise.all([
-      getBestSellers(8),
+    const [bestAll, bridalAll, arrivalsAll, testimonials, lookProducts] = await Promise.all([
+      getBestSellers(16), // extra candidates so 8 remain after skipping lookbook/bridal pieces
       db.product.findMany({
         where: { published: true, tags: { array_contains: ["bridal"] } },
         orderBy: [{ featured: "desc" }, { priceCents: "desc" }],
@@ -279,15 +219,29 @@ const getHomeData = unstable_cache(
         take: 3,
         include: { product: { select: { name: true, slug: true } } },
       }),
+      db.product.findMany({
+        where: { published: true, slug: { in: lookConfig.map((l) => l.slug) } },
+        select: { id: true, slug: true, name: true, priceCents: true, compareAtCents: true },
+      }),
     ]);
-    // Keep the three product rows varied: each prefers pieces not shown above it.
-    const seen = new Set(bestSellers.map((p) => p.id));
+    const looks: Look[] = lookConfig.flatMap(({ slug, color, ...look }) => {
+      const p = lookProducts.find((x) => x.slug === slug);
+      if (!p) return [];
+      const { name, priceCents, compareAtCents } = p;
+      return [{ ...look, product: { slug, name, priceCents, compareAtCents, color } }];
+    });
+    // Keep the product rows varied: each prefers pieces not already shown
+    // elsewhere on the page. Smallest pools pick first (lookbook, then the
+    // two bridal cards), so the larger rows can fill in around them.
+    const seen = new Set(lookProducts.map((p) => p.id));
     const bridal = preferUnseen(bridalAll, seen, 2);
     bridal.forEach((p) => seen.add(p.id));
+    const bestSellers = preferUnseen(bestAll, seen, 8);
+    bestSellers.forEach((p) => seen.add(p.id));
     const arrivals = preferUnseen(arrivalsAll, seen, 8);
-    return { bestSellers, bridal, arrivals, testimonials };
+    return { bestSellers, bridal, arrivals, testimonials, looks };
   },
-  ["home-data-v3"],
+  ["home-data-v4"],
   { revalidate: 60, tags: ["catalog"] }
 );
 
@@ -299,19 +253,68 @@ function Ornament({ className = "" }: { className?: string }) {
   );
 }
 
-function SectionHeader({ eyebrow, title, intro }: { eyebrow: string; title: string; intro?: string }) {
+/** Shared heading sizes: a large serif display title with one word set in claret italics. */
+const displayTitle = "font-serif text-[2.35rem] leading-[1.02] tracking-[-0.01em] sm:text-5xl lg:text-[3.5rem]";
+
+/**
+ * Editorial section heading: hairline-led label, a large serif title whose
+ * last word (`accent`) is in italics, and the intro + "view all" link set to
+ * the right on wider screens, closed by a hairline.
+ */
+function SectionHeader({
+  eyebrow,
+  title,
+  accent,
+  intro,
+  link,
+  tone = "light",
+}: {
+  eyebrow: string;
+  title: string;
+  accent?: string;
+  intro?: string;
+  link?: { href: string; label: string };
+  tone?: "light" | "dark";
+}) {
+  const dark = tone === "dark";
   return (
-    <div className="mx-auto mb-9 max-w-2xl text-center sm:mb-12">
-      <p className="eyebrow">{eyebrow}</p>
-      <h2 className="mt-3 font-serif text-[1.85rem] leading-tight sm:text-[2.6rem]">{title}</h2>
-      <Ornament className="mt-4" />
-      {intro && <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-ink-soft sm:text-[15px]">{intro}</p>}
+    <div className="mb-9 sm:mb-12">
+      <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between md:gap-12">
+        <div className="max-w-2xl">
+          <p className={`eyebrow ${dark ? "text-champagne" : ""}`}>{eyebrow}</p>
+          <h2 className={`mt-4 ${displayTitle} ${dark ? "text-cream" : ""}`}>
+            {title}
+            {accent && (
+              <>
+                {" "}
+                <em className={`font-normal ${dark ? "text-champagne" : "text-gold"}`}>{accent}</em>
+              </>
+            )}
+          </h2>
+        </div>
+        {(intro || link) && (
+          <div className="max-w-sm md:pb-1.5 md:text-right">
+            {intro && (
+              <p className={`text-sm leading-relaxed sm:text-[15px] ${dark ? "text-cream/70" : "text-ink-soft"}`}>{intro}</p>
+            )}
+            {link && (
+              <Link href={link.href} className={`link-caps ${intro ? "mt-4" : ""} ${dark ? "text-cream" : "text-ink"}`}>
+                {link.label}
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </Link>
+            )}
+          </div>
+        )}
+      </div>
+      <div className={`mt-7 h-px sm:mt-9 ${dark ? "bg-cream/15" : "bg-parchment"}`} />
     </div>
   );
 }
 
 export default async function HomePage() {
-  const { bestSellers, bridal, arrivals, testimonials } = await getHomeData();
+  const { bestSellers, bridal, arrivals, testimonials, looks } = await getHomeData();
   const journal = guides.slice(0, 3);
 
   return (
@@ -353,7 +356,13 @@ export default async function HomePage() {
 
       {/* ————— The collections (editorial mosaic) ————— */}
       <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 sm:pb-28">
-        <SectionHeader eyebrow="Shop by category" title="The Collections" />
+        <SectionHeader
+          eyebrow="Shop by category"
+          title="The"
+          accent="collections"
+          intro="From everyday cotton to the bridal trousseau, every edit in sizes 30A to 44DD."
+          link={{ href: "/shop", label: "Shop all" }}
+        />
         <div className="grid auto-rows-[190px] grid-cols-2 gap-2 min-[420px]:auto-rows-[220px] sm:auto-rows-[280px] sm:gap-3 lg:auto-rows-[270px] lg:grid-cols-4">
           {mosaic.map((tile) => (
             <Link
@@ -387,7 +396,12 @@ export default async function HomePage() {
       {bestSellers.length > 0 && (
         <section className="border-t border-parchment bg-surface">
           <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24">
-            <SectionHeader eyebrow="Most loved" title="The Best Sellers" intro="The pieces our customers come back for, again and again." />
+            <SectionHeader
+              eyebrow="Most loved"
+              title="Our best"
+              accent="sellers"
+              intro="The pieces our customers come back for, again and again."
+            />
             <Carousel label="Best sellers" itemClassName={productItem}>
               {bestSellers.map((p, i) => (
                 <ProductCard key={p.id} product={p} priority={i < 2} />
@@ -416,7 +430,9 @@ export default async function HomePage() {
           </div>
           <div className="flex flex-col justify-center px-5 py-16 sm:px-12 lg:px-16 lg:py-20">
             <p className="eyebrow">For the trousseau</p>
-            <h2 className="mt-3 font-serif text-[2rem] leading-tight sm:text-[2.8rem]">The Bridal Edit</h2>
+            <h2 className={`mt-4 ${displayTitle}`}>
+              The bridal <em className="font-normal text-gold">edit</em>
+            </h2>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-soft sm:text-[15px]">
               Lace sets, satin gown sets and robes for the most important days, each one gift-wrapped
               inside a plain parcel.
@@ -435,15 +451,22 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ————— For every moment (what to wear, by occasion) ————— */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
-        <SectionHeader
-          eyebrow="What to wear underneath"
-          title="For Every Moment"
-          intro="From sheer lawn to your mehndi night, here is what to wear underneath, and why. Choose a moment to see our picks."
-        />
-        <MomentGuide moments={moments} whatsappHref={momentsWhatsApp} />
-      </section>
+      {/* ————— Shop the look (lookbook with product hotspots) ————— */}
+      {looks.length > 0 && (
+        <section className="bg-ink">
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
+            <SectionHeader
+              tone="dark"
+              eyebrow="The lookbook"
+              title="Shop the"
+              accent="look"
+              intro="Tap the + on a photo to see the piece, its price and colour."
+              link={{ href: "/shop/nightwear", label: "Shop nightwear" }}
+            />
+            <Lookbook looks={looks} />
+          </div>
+        </section>
+      )}
 
       {/* ————— The fitting room (inline calculator) ————— */}
       <section className="border-y border-parchment bg-surface">
@@ -453,8 +476,8 @@ export default async function HomePage() {
           </div>
           <div className="px-4 py-16 sm:px-10 sm:py-20 lg:px-16">
             <p className="eyebrow">The fitting room</p>
-            <h2 className="mt-3 font-serif text-[2rem] leading-tight sm:text-[2.6rem]">
-              Find your true size in a minute
+            <h2 className={`mt-4 ${displayTitle}`}>
+              Find your true size, <em className="font-normal text-gold">in a minute</em>
             </h2>
             <p className="mt-4 max-w-lg text-sm leading-relaxed text-ink-soft sm:text-[15px]">
               Most women wear the wrong bra size. All you need is a measuring tape: measure under
@@ -484,9 +507,9 @@ export default async function HomePage() {
           <div className="absolute inset-0 bg-ink/35" />
           <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-cream">
             <div className="max-w-xl">
-              <p className="text-[10.5px] font-medium uppercase tracking-[0.36em] text-cream/85">Nightwear</p>
-              <h2 className="mt-4 font-serif text-[2.4rem] leading-tight sm:text-6xl">
-                <em className="font-normal">Evenings in satin</em>
+              <p className="eyebrow eyebrow-center text-cream/85">Nightwear</p>
+              <h2 className="mt-4 font-serif text-[2.6rem] leading-[1.02] tracking-[-0.01em] sm:text-6xl lg:text-[4.2rem]">
+                Evenings <em className="font-normal">in satin</em>
               </h2>
               <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-cream/90">
                 Satin pyjamas, wrap robes and nighties, soft and cool through Pakistani summers and
@@ -503,17 +526,18 @@ export default async function HomePage() {
       {/* ————— New in ————— */}
       {arrivals.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24">
-          <SectionHeader eyebrow="Just arrived" title="New In" />
+          <SectionHeader
+            eyebrow="Just arrived"
+            title="New"
+            accent="in"
+            intro="The latest lace, cotton and satin pieces in the store."
+            link={{ href: "/shop?sort=new", label: "View all new" }}
+          />
           <Carousel label="New arrivals" itemClassName={productItem}>
             {arrivals.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
           </Carousel>
-          <div className="mt-10 text-center">
-            <Link href="/shop?sort=new" className="link-caps text-ink">
-              View all new arrivals
-            </Link>
-          </div>
         </section>
       )}
 
@@ -521,7 +545,12 @@ export default async function HomePage() {
       {testimonials.length > 0 && (
         <section className="bg-cream-dark">
           <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24">
-            <SectionHeader eyebrow="Word of mouth" title="In Their Words" />
+            <SectionHeader
+              eyebrow="Word of mouth"
+              title="In their"
+              accent="words"
+              intro="What our customers say about the pieces they bought."
+            />
             <div className="grid gap-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-parchment">
               {testimonials.map((review) => (
                 <figure key={review.id} className="flex flex-col items-center px-4 text-center md:px-10">
@@ -546,7 +575,13 @@ export default async function HomePage() {
 
       {/* ————— The journal (guides) ————— */}
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24">
-        <SectionHeader eyebrow="The journal" title="Fit & Style Notes" />
+        <SectionHeader
+          eyebrow="The journal"
+          title="Fit & style"
+          accent="notes"
+          intro="Honest, simple guides to sizing, fabrics and care."
+          link={{ href: "/guides", label: "All guides" }}
+        />
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
           {journal.map((g) => (
             <Link key={g.slug} href={`/guides/${g.slug}`} className="group block">
@@ -575,8 +610,8 @@ export default async function HomePage() {
         <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 sm:py-20 md:grid-cols-2 md:gap-16">
           <div>
             <p className="eyebrow">{site.name}</p>
-            <h2 className="mt-3 font-serif text-2xl leading-tight sm:text-[2rem]">
-              Buy bras &amp; lingerie online in Pakistan
+            <h2 className="mt-4 font-serif text-[1.85rem] leading-[1.08] tracking-[-0.01em] sm:text-[2.4rem]">
+              Buy bras &amp; lingerie online <em className="font-normal text-gold">in Pakistan</em>
             </h2>
             <div className="mt-5 space-y-3 text-sm leading-relaxed text-ink-soft">
               <p>
@@ -608,7 +643,10 @@ export default async function HomePage() {
             </div>
           </div>
           <div>
-            <h2 className="font-serif text-2xl leading-tight sm:text-[2rem]">Frequently asked</h2>
+            <p className="eyebrow">Good to know</p>
+            <h2 className="mt-4 font-serif text-[1.85rem] leading-[1.08] tracking-[-0.01em] sm:text-[2.4rem]">
+              Frequently <em className="font-normal text-gold">asked</em>
+            </h2>
             <div className="mt-5 divide-y divide-parchment border-y border-parchment">
               {homeFaqs.map((f) => (
                 <details key={f.q} className="group py-4">

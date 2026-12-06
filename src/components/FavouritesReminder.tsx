@@ -20,7 +20,9 @@ export default function FavouritesReminder() {
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="eyebrow">Don&apos;t forget</p>
-            <h2 className="mt-2 font-serif text-2xl sm:text-4xl">Your favourites</h2>
+            <h2 className="mt-3 font-serif text-[1.9rem] leading-[1.05] tracking-[-0.01em] sm:text-[2.6rem]">
+              Your <em className="font-normal text-gold">favourites</em>
+            </h2>
           </div>
           <Link href="/favourites" className="nav-link text-sm text-gold">
             View all →

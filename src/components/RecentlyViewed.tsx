@@ -51,7 +51,9 @@ export default function RecentlyViewed({ excludeSlug }: { excludeSlug?: string }
   return (
     <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
       <p className="eyebrow">Pick up where you left off</p>
-      <h2 className="mt-2 font-serif text-2xl sm:text-3xl">Recently viewed</h2>
+      <h2 className="mt-3 font-serif text-[1.75rem] leading-[1.05] tracking-[-0.01em] sm:text-[2.3rem]">
+        Recently <em className="font-normal text-gold">viewed</em>
+      </h2>
       <div className="no-scrollbar -mx-4 mt-5 flex snap-x gap-3 overflow-x-auto scroll-px-4 px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0">
         {items.map((item) => (
           <Link
