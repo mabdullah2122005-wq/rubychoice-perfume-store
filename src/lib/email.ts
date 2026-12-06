@@ -26,10 +26,10 @@ export type EmailOrder = {
 
 export type OrderEmailKind = "placed" | "paid" | "shipped" | "delivered";
 
-const esc = (v: string) =>
+export const esc = (v: string) =>
   v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-function fromAddress(): string {
+export function fromAddress(): string {
   return process.env.EMAIL_FROM || `${site.name} <onboarding@resend.dev>`;
 }
 
@@ -49,7 +49,7 @@ async function deliver(to: string, subject: string, html: string): Promise<void>
   }
 }
 
-function shell(heading: string, bodyHtml: string): string {
+export function shell(heading: string, bodyHtml: string): string {
   return `<!doctype html><html><body style="margin:0;padding:0;background:#f6f6f4;font-family:Georgia,'Times New Roman',serif;color:#121212;">
   <div style="max-width:560px;margin:0 auto;padding:32px 20px;">
     <p style="text-align:center;letter-spacing:6px;font-size:20px;margin:0 0 4px;">${esc(site.name.toUpperCase())}</p>

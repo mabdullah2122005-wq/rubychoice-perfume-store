@@ -1,429 +1,191 @@
 import Link from "next/link";
 import type { DashboardData } from "@/lib/admin-dashboard";
-import { formatPrice, formatDate, formatOrderNumber } from "@/lib/format";
+import { formatPrice, formatOrderNumber } from "@/lib/format";
+import { PKT_OFFSET } from "@/lib/admin-utils";
+import { Panel, Stat, StatusBadge, Table, Empty } from "./ui";
+import SalesChart from "./SalesChart";
 
-const STATUS_COLORS: Record<string, string> = {
-  PENDING: "bg-amber-100 text-amber-900",
-  CONFIRMED: "bg-blue-100 text-blue-900",
-  PAID: "bg-emerald-100 text-emerald-900",
-  SHIPPED: "bg-violet-100 text-violet-900",
-  DELIVERED: "bg-ink/10 text-ink",
-  CANCELLED: "bg-wine/10 text-wine",
+function greeting() {
+  const hour = new Date(Date.now() + PKT_OFFSET).getUTCHours();
+  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+}
+
+const ago = (d: Date) => {
+  const mins = Math.round((Date.now() - d.getTime()) / 60000);
+  if (mins < 60) return `${Math.max(mins, 1)}m ago`;
+  const h = Math.round(mins / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.round(h / 24)}d ago`;
 };
 
-function TrendBadge({ pct }: { pct: number | null }) {
-  if (pct === null) return null;
-  const up = pct >= 0;
-  return (
-    <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ${
-        up ? "bg-emerald-100 text-emerald-800" : "bg-wine/10 text-wine"
-      }`}
-    >
-      {up ? "↑" : "↓"} {Math.abs(pct)}% vs prior
-    </span>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-  hint,
-  trend,
-  href,
-  alert,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  trend?: number | null;
-  href?: string;
-  alert?: boolean;
-}) {
-  const inner = (
-    <div
-      className={`card-panel p-5 transition ${href ? "hover:border-ink/30 hover:shadow-sm" : ""} ${
-        alert ? "border-wine/40 bg-wine/[0.03]" : ""
-      }`}
-    >
-      <p className="text-xs uppercase tracking-widest text-ink-soft">{label}</p>
-      <p className="mt-2 font-serif text-3xl">{value}</p>
-      {hint && <p className="mt-1 text-xs text-ink-soft">{hint}</p>}
-      {trend !== undefined && (
-        <div className="mt-2">
-          <TrendBadge pct={trend} />
-        </div>
-      )}
-    </div>
-  );
-  return href ? <Link href={href}>{inner}</Link> : inner;
-}
-
-function StatusBadge({ status }: { status: string }) {
-  return (
-    <span
-      className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ${
-        STATUS_COLORS[status] ?? "bg-cream-dark text-ink-soft"
-      }`}
-    >
-      {status}
-    </span>
-  );
-}
-
 export default function AdminDashboardView({ data }: { data: DashboardData }) {
-  const maxDaily = Math.max(...data.dailyRevenue.map((d) => d.cents), 1);
-  const maxPipeline = Math.max(...data.orders.byStatus.map((s) => s.count), 1);
-  const totalPaymentRevenue = data.paymentMix.reduce((s, p) => s + p.revenueCents, 0);
+  const { todo, analytics } = data;
+  const k = analytics.kpis;
+  const vs = "vs previous 30 days";
+
+  const tasks = [
+    { show: todo.needsAction > 0, href: "/admin/orders", n: todo.needsAction, text: `order${todo.needsAction === 1 ? "" : "s"} to confirm, pack or ship`, note: todo.pending ? `${todo.pending} still pending` : undefined },
+    { show: todo.outOfStock > 0, href: "/admin/inventory?view=out", n: todo.outOfStock, text: `product${todo.outOfStock === 1 ? " is" : "s are"} sold out` },
+    { show: todo.lowStock > 0, href: "/admin/inventory?view=low", n: todo.lowStock, text: `product${todo.lowStock === 1 ? " is" : "s are"} running low` },
+    { show: todo.waitingForRestock > 0, href: "/admin/inventory?view=waiting", n: todo.waitingForRestock, text: `customer${todo.waitingForRestock === 1 ? " is" : "s are"} waiting for a restock` },
+    { show: todo.messagesThisWeek > 0, href: "/admin/messages", n: todo.messagesThisWeek, text: `new message${todo.messagesThisWeek === 1 ? "" : "s"} this week` },
+    { show: todo.lowReviews > 0, href: "/admin/reviews?rating=low", n: todo.lowReviews, text: `low review${todo.lowReviews === 1 ? "" : "s"} this week` },
+  ].filter((t) => t.show);
 
   return (
-    <div className="space-y-8">
-      {/* Store status + quick actions */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        {data.storeClosed ? (
-          <div className="flex items-center gap-3 rounded-xl border border-wine/30 bg-wine/5 px-4 py-3 text-sm">
-            <span className="h-2 w-2 shrink-0 rounded-full bg-wine" />
-            <span>
-              Storefront is <strong>not live</strong> ({data.settings.mode.replace("_", " ").toLowerCase()}).
-              Visitors see the cover page.
-            </span>
-            <Link href="/admin/settings" className="ml-auto shrink-0 text-xs uppercase tracking-widest text-wine underline">
-              Settings
-            </Link>
-          </div>
-        ) : data.settings.announcement ? (
-          <div className="flex items-center gap-3 rounded-xl border border-parchment bg-cream-dark px-4 py-3 text-sm">
-            <span className="text-xs uppercase tracking-widest text-ink-soft">Announcement live</span>
-            <span className="line-clamp-1 text-ink-soft">{data.settings.announcement}</span>
-          </div>
-        ) : (
-          <p className="text-sm text-ink-soft">Store is live and accepting orders.</p>
-        )}
-
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-serif text-[1.75rem] leading-tight sm:text-3xl">{greeting()}</h1>
+          <p className="mt-1 text-sm text-ink-soft">Here&apos;s what needs you today, and how the last 30 days went.</p>
+        </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/orders" className="btn-outline !px-4 !py-2 text-[10px]">
-            Orders{data.orders.needsAction > 0 ? ` (${data.orders.needsAction})` : ""}
-          </Link>
-          <Link href="/admin/products/new" className="btn-outline !px-4 !py-2 text-[10px]">
-            + Product
-          </Link>
-          <Link href="/admin/coupons" className="btn-outline !px-4 !py-2 text-[10px]">
-            Coupons
-          </Link>
+          <Link href="/admin/products/new" className="btn-dark !px-4 !py-2 !text-[10px]">+ Add product</Link>
+          <Link href="/admin/coupons" className="btn-outline !px-4 !py-2 !text-[10px]">Create discount</Link>
+          <Link href="/admin/marketing" className="btn-outline !px-4 !py-2 !text-[10px]">Marketing</Link>
         </div>
       </div>
 
-      {/* Primary KPIs */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard
-          label="Revenue (paid)"
-          value={formatPrice(data.revenue.allTimeCents)}
-          hint={`${formatPrice(data.revenue.thisMonthCents)} this month`}
-          trend={data.revenue.monthChangePct}
-        />
-        <StatCard
-          label="Orders"
-          value={String(data.orders.total)}
-          hint={`${data.orders.thisWeek} this week`}
-          trend={data.orders.weekChangePct}
-          href="/admin/orders"
-        />
-        <StatCard
-          label="Needs action"
-          value={String(data.orders.needsAction)}
-          hint="Pending · confirmed · paid"
-          href="/admin/orders"
-          alert={data.orders.needsAction > 0}
-        />
-        <StatCard
-          label="Avg order value"
-          value={formatPrice(data.revenue.avgOrderCents)}
-          hint="Paid orders only"
-        />
-      </div>
-
-      {/* Secondary KPIs */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {[
-          {
-            label: "Products",
-            value: String(data.catalog.published),
-            hint: `${data.catalog.total} total · ${data.catalog.lowStock} low`,
-            href: "/admin/products",
-          },
-          {
-            label: "Customers",
-            value: String(data.customers.total),
-            hint: `+${data.customers.newThisMonth} this month`,
-          },
-          {
-            label: "Subscribers",
-            value: String(data.engagement.subscribers),
-            hint: "Newsletter",
-          },
-          {
-            label: "Reviews",
-            value: String(data.engagement.reviews),
-            hint: "All time",
-          },
-          {
-            label: "Coupons",
-            value: String(data.coupons.active),
-            hint: `${data.coupons.total} total`,
-            href: "/admin/coupons",
-          },
-          {
-            label: "Messages",
-            value: String(data.engagement.messagesThisWeek),
-            hint: `${data.engagement.messagesTotal} all time`,
-          },
-        ].map((s) => (
-          <StatCard key={s.label} label={s.label} value={s.value} hint={s.hint} href={s.href} />
-        ))}
-      </div>
-
-      {/* Order pipeline */}
-      {data.orders.byStatus.length > 0 && (
-        <section className="card-panel p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-serif text-xl">Order pipeline</h2>
-            <Link href="/admin/orders" className="text-xs uppercase tracking-widest text-gold-dark underline">
-              Manage orders
-            </Link>
-          </div>
-          <div className="flex h-3 overflow-hidden rounded-full bg-cream-dark">
-            {data.orders.byStatus.map((s) => (
-              <div
-                key={s.status}
-                className={`h-full ${STATUS_COLORS[s.status]?.split(" ")[0] ?? "bg-parchment"}`}
-                style={{ width: `${(s.count / data.orders.total) * 100}%` }}
-                title={`${s.status}: ${s.count}`}
-              />
-            ))}
-          </div>
-          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-            {data.orders.byStatus.map((s) => (
-              <div key={s.status} className="flex items-center gap-2 text-xs">
-                <StatusBadge status={s.status} />
-                <span className="font-medium">{s.count}</span>
-                <span className="text-ink-soft">
-                  ({Math.round((s.count / maxPipeline) * 100)}% of peak)
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
+      {data.storeClosed && (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-wine/30 bg-wine/5 px-4 py-3 text-sm">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-wine" aria-hidden="true" />
+          <span>
+            Your store is <strong>not open to the public</strong> yet ({data.settings.mode === "MAINTENANCE" ? "maintenance" : "coming soon"} page is showing).
+          </span>
+          <Link href="/admin/settings" className="ml-auto text-xs uppercase tracking-widest text-wine underline">
+            Open the store
+          </Link>
+        </div>
       )}
 
-      {/* Charts row */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="card-panel p-5">
-          <h2 className="font-serif text-xl">Revenue — last 7 days</h2>
-          <p className="mt-1 text-xs text-ink-soft">Paid, shipped & delivered orders</p>
-          <div className="mt-6 flex items-end justify-between gap-2" style={{ minHeight: "9rem" }}>
-            {data.dailyRevenue.map((day) => {
-              const height = day.cents > 0 ? Math.max(8, (day.cents / maxDaily) * 100) : 4;
-              return (
-                <div key={day.date} className="flex flex-1 flex-col items-center gap-2">
-                  <span className="text-[10px] text-ink-soft">
-                    {day.cents > 0 ? formatPrice(day.cents) : "—"}
+      {/* To do */}
+      <Panel title="To do" bodyClassName="">
+        {tasks.length === 0 ? (
+          <p className="px-5 py-4 text-sm text-ink-soft">
+            <span className="mr-2 text-emerald-700" aria-hidden="true">✓</span>All caught up. No orders waiting, stock is fine, inbox is clear.
+          </p>
+        ) : (
+          <ul className="divide-y divide-parchment/70">
+            {tasks.map((t) => (
+              <li key={t.href}>
+                <Link href={t.href} className="flex items-center gap-3 px-5 py-3 text-sm transition hover:bg-cream/60">
+                  <span className="min-w-8 rounded-full bg-ink px-2 py-0.5 text-center text-xs font-medium text-cream">{t.n}</span>
+                  <span className="flex-1">
+                    {t.text}
+                    {t.note && <span className="ml-2 text-xs text-ink-soft">({t.note})</span>}
                   </span>
-                  <div
-                    className="w-full max-w-10 rounded-t-md bg-ink/80 transition-all"
-                    style={{ height: `${height}%`, minHeight: day.cents > 0 ? "1.5rem" : "0.25rem" }}
-                    title={`${day.orders} order${day.orders === 1 ? "" : "s"}`}
-                  />
-                  <span className="text-[10px] uppercase tracking-wide text-ink-soft">{day.label}</span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+                  <span className="text-ink-soft" aria-hidden="true">→</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
 
-        <section className="card-panel p-5">
-          <h2 className="font-serif text-xl">Payment mix</h2>
-          <p className="mt-1 text-xs text-ink-soft">By paid-order revenue</p>
-          {data.paymentMix.length === 0 ? (
-            <p className="mt-6 text-sm text-ink-soft">No paid orders yet.</p>
-          ) : (
-            <ul className="mt-5 space-y-4">
-              {data.paymentMix.map((p) => {
-                const pct =
-                  totalPaymentRevenue > 0
-                    ? Math.round((p.revenueCents / totalPaymentRevenue) * 100)
-                    : 0;
-                return (
-                  <li key={p.method}>
-                    <div className="mb-1 flex items-center justify-between text-sm">
-                      <span className="font-medium uppercase tracking-wide">{p.method}</span>
-                      <span>
-                        {formatPrice(p.revenueCents)}{" "}
-                        <span className="text-ink-soft">({p.count})</span>
-                      </span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-cream-dark">
-                      <div className="h-full rounded-full bg-ink/70" style={{ width: `${pct}%` }} />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+      {/* 30-day snapshot */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Sales · 30 days" value={formatPrice(k.sales.value)} change={k.sales.change} hint={vs} href="/admin/analytics" />
+        <Stat label="Orders · 30 days" value={k.orders.value.toLocaleString("en-PK")} change={k.orders.change} hint={vs} href="/admin/analytics" />
+        <Stat label="Average order" value={formatPrice(k.aov.value)} change={k.aov.change} hint={vs} href="/admin/analytics" />
+        <Stat
+          label="Returning customers"
+          value={`${k.returningRate.value}%`}
+          change={k.returningRate.change}
+          unit=" pts"
+          hint={`${analytics.returning} of ${k.customers.value}`}
+          href="/admin/customers?segment=repeat"
+        />
       </div>
 
-      {/* Data tables */}
-      <div className="grid gap-8 lg:grid-cols-2">
-        <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-serif text-xl">Recent orders</h2>
-            <Link href="/admin/orders" className="text-xs uppercase tracking-widest text-gold-dark underline">
-              All orders →
-            </Link>
-          </div>
+      <Panel
+        title="Sales per day · last 30 days"
+        action={<Link href="/admin/analytics" className="text-xs text-gold-dark hover:underline">Analytics →</Link>}
+      >
+        <SalesChart points={analytics.series} />
+      </Panel>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel title="Recent orders" bodyClassName="" action={<Link href="/admin/orders?status=all" className="text-xs text-gold-dark hover:underline">All orders →</Link>}>
           {data.recentOrders.length === 0 ? (
-            <p className="text-sm text-ink-soft">No orders yet.</p>
+            <Empty>No orders yet. They&apos;ll appear here the moment someone checks out.</Empty>
           ) : (
-            <div className="card-panel overflow-hidden">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-parchment text-left text-[10px] uppercase tracking-widest text-ink-soft">
-                    <th className="p-3">Order</th>
-                    <th className="p-3">Date</th>
-                    <th className="p-3">Status</th>
-                    <th className="p-3 text-right">Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.recentOrders.map((o) => (
-                    <tr key={o.id} className="border-b border-parchment/60 last:border-0">
-                      <td className="p-3">
-                        <p className="font-mono text-xs font-medium">{formatOrderNumber(o.orderNumber)}</p>
-                        <p className="mt-0.5 truncate text-[11px] text-ink-soft">{o.email}</p>
-                      </td>
-                      <td className="p-3 text-xs text-ink-soft">{formatDate(o.createdAt)}</td>
-                      <td className="p-3">
-                        <StatusBadge status={o.status} />
-                      </td>
-                      <td className="p-3 text-right font-medium">{formatPrice(o.totalCents)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Table head={["Order", "Customer", "Status", "Total"]} minWidth={440}>
+              {data.recentOrders.map((o) => (
+                <tr key={o.id} className="hover:bg-cream/60">
+                  <td>
+                    <Link href={`/admin/orders/${o.id}`} className="font-mono text-[13px] font-medium hover:underline">
+                      {formatOrderNumber(o.orderNumber)}
+                    </Link>
+                    <p className="text-[11px] text-ink-soft">{ago(o.createdAt)}</p>
+                  </td>
+                  <td className="max-w-[180px]">
+                    <p className="truncate">{o.shippingName}</p>
+                    <p className="truncate text-xs text-ink-soft">{o.city}</p>
+                  </td>
+                  <td>
+                    <StatusBadge status={o.status} />
+                  </td>
+                  <td className="whitespace-nowrap font-medium tabular-nums">{formatPrice(o.totalCents)}</td>
+                </tr>
+              ))}
+            </Table>
           )}
-        </section>
+        </Panel>
 
-        <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-serif text-xl">Top sellers</h2>
-            <Link href="/admin/products" className="text-xs uppercase tracking-widest text-gold-dark underline">
-              Products →
-            </Link>
-          </div>
-          {data.topProducts.length === 0 ? (
-            <p className="text-sm text-ink-soft">No sales data yet.</p>
+        <Panel title="Best sellers · 30 days" bodyClassName="" action={<Link href="/admin/analytics" className="text-xs text-gold-dark hover:underline">More →</Link>}>
+          {analytics.products.length === 0 ? (
+            <Empty>No sales in the last 30 days yet.</Empty>
           ) : (
-            <div className="card-panel overflow-hidden">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-parchment text-left text-[10px] uppercase tracking-widest text-ink-soft">
-                    <th className="p-3">Product</th>
-                    <th className="p-3 text-right">Sold</th>
-                    <th className="p-3 text-right">Revenue</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.topProducts.map((p) => (
-                    <tr key={p.productId} className="border-b border-parchment/60 last:border-0">
-                      <td className="p-3">
-                        <div className="flex items-center gap-3">
-                          <span className="block h-10 w-8 shrink-0 overflow-hidden bg-cream-dark">
-                            <img src={p.image} alt="" className="h-full w-full object-cover" />
-                          </span>
-                          <Link
-                            href={`/admin/products/${p.productId}/edit`}
-                            className="font-medium hover:underline"
-                          >
-                            {p.name}
-                          </Link>
-                        </div>
-                      </td>
-                      <td className="p-3 text-right">{p.unitsSold}</td>
-                      <td className="p-3 text-right font-medium">{formatPrice(p.revenueCents)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Table head={["Product", "Sold", "Sales"]} minWidth={360}>
+              {analytics.products.slice(0, 6).map((p) => (
+                <tr key={p.key}>
+                  <td className="max-w-[220px] truncate">{p.label}</td>
+                  <td className="tabular-nums text-ink-soft">{p.count}</td>
+                  <td className="whitespace-nowrap font-medium tabular-nums">{formatPrice(p.cents)}</td>
+                </tr>
+              ))}
+            </Table>
           )}
-        </section>
-      </div>
+        </Panel>
 
-      {/* Alerts + messages */}
-      <div className="grid gap-8 lg:grid-cols-2">
-        <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-serif text-xl">
-              Inventory alerts
-              {data.catalog.lowStock > 0 && (
-                <span className="ml-2 text-sm font-sans text-wine">({data.catalog.lowStock})</span>
-              )}
-            </h2>
-            <Link href="/admin/products" className="text-xs uppercase tracking-widest text-gold-dark underline">
-              Products →
-            </Link>
-          </div>
-          {data.catalog.lowStockProducts.length === 0 ? (
-            <p className="text-sm text-ink-soft">All published products are well stocked.</p>
+        <Panel title="Stock alerts" bodyClassName="" action={<Link href="/admin/inventory" className="text-xs text-gold-dark hover:underline">Inventory →</Link>}>
+          {data.lowStockProducts.length === 0 ? (
+            <Empty>All {data.catalog.published} live products are well stocked.</Empty>
           ) : (
-            <ul className="space-y-2">
-              {data.catalog.lowStockProducts.map((p) => (
-                <li key={p.id} className="card-panel flex items-center justify-between p-3 text-sm">
-                  <Link href={`/admin/products/${p.id}/edit`} className="font-medium hover:underline">
+            <ul className="divide-y divide-parchment/70">
+              {data.lowStockProducts.map((p) => (
+                <li key={p.id} className="flex items-center justify-between gap-3 px-5 py-2.5 text-sm">
+                  <Link href={`/admin/products/${p.id}/edit`} className="truncate hover:underline">
                     {p.name}
                   </Link>
-                  <span className={p.stock === 0 ? "font-medium text-wine" : "text-ink-soft"}>
-                    {p.stock === 0 ? "Out of stock" : `${p.stock} left`}
+                  <span className={p.stock <= 0 ? "shrink-0 font-medium text-wine" : "shrink-0 text-ink-soft"}>
+                    {p.stock <= 0 ? "Sold out" : `${p.stock} left`}
                   </span>
                 </li>
               ))}
             </ul>
           )}
-          {data.engagement.stockAlerts > 0 && (
-            <p className="mt-3 text-xs text-ink-soft">
-              {data.engagement.stockAlerts} customer{data.engagement.stockAlerts === 1 ? "" : "s"} waiting
-              for back-in-stock notifications.
-            </p>
-          )}
-        </section>
+        </Panel>
 
-        <section>
-          <h2 className="mb-3 font-serif text-xl">Latest messages</h2>
+        <Panel title="Latest messages" bodyClassName="" action={<Link href="/admin/messages" className="text-xs text-gold-dark hover:underline">Inbox →</Link>}>
           {data.recentMessages.length === 0 ? (
-            <p className="text-sm text-ink-soft">No contact messages yet.</p>
+            <Empty>No contact messages yet.</Empty>
           ) : (
-            <ul className="space-y-3">
+            <ul className="divide-y divide-parchment/70">
               {data.recentMessages.map((m) => (
-                <li key={m.id} className="card-panel p-4 text-sm">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="font-medium">{m.subject}</p>
-                    <span className="shrink-0 text-[10px] uppercase tracking-wide text-ink-soft">
-                      {formatDate(m.createdAt)}
-                    </span>
+                <li key={m.id} className="px-5 py-3 text-sm">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="truncate font-medium">{m.subject}</p>
+                    <span className="shrink-0 text-[11px] text-ink-soft">{ago(m.createdAt)}</span>
                   </div>
-                  <p className="mt-2 line-clamp-2 text-ink-soft">{m.message}</p>
-                  <p className="mt-2 text-xs text-ink-soft">
-                    {m.name} ·{" "}
-                    <a href={`mailto:${m.email}`} className="underline hover:text-ink">
-                      {m.email}
-                    </a>
+                  <p className="mt-0.5 line-clamp-1 text-ink-soft">
+                    {m.name}: {m.message}
                   </p>
                 </li>
               ))}
             </ul>
           )}
-        </section>
+        </Panel>
       </div>
     </div>
   );

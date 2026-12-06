@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getStoreSettings, storefrontClosed } from "@/lib/settings";
 import SettingsForm from "@/components/admin/SettingsForm";
 
-export const metadata = { title: "Store settings — Admin" };
+export const metadata = { title: "Settings" };
 
 export default async function AdminSettingsPage() {
   const settings = await getStoreSettings();
@@ -11,7 +11,7 @@ export default async function AdminSettingsPage() {
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-serif text-2xl">Store settings</h2>
+        <h1 className="font-serif text-[1.75rem] leading-tight sm:text-3xl">Store settings</h1>
         <span
           className={`rounded-full px-3 py-1 text-xs font-medium uppercase tracking-widest ${
             closed ? "bg-wine text-cream" : "bg-ink text-cream"

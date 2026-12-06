@@ -1,44 +1,44 @@
 import Link from "next/link";
-import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { formatPrice, formatDate, formatOrderNumber } from "@/lib/format";
-import OrderManager from "@/components/admin/OrderManager";
+import { site } from "@/lib/site";
+import { formatPrice, formatOrderNumber } from "@/lib/format";
+import { NEEDS_ACTION, waLink, orderConfirmMessage } from "@/lib/admin-utils";
+import { ordersFilter, pageParam, type SearchParams } from "@/lib/admin-data";
+import { PageHeader, Panel, Table, StatusBadge, SearchForm, Pagination, Empty, Pill } from "@/components/admin/ui";
+
+export const metadata = { title: "Orders" };
+
+const PER_PAGE = 50;
 
 // Filter tabs. "Needs action" = the queue an owner works through daily.
-const NEEDS_ACTION = ["PENDING", "CONFIRMED", "PAID"];
 const tabs = [
   { key: "action", label: "Needs action" },
   { key: "all", label: "All" },
+  { key: "PENDING", label: "Pending" },
   { key: "CONFIRMED", label: "Confirmed" },
   { key: "PAID", label: "Paid" },
   { key: "SHIPPED", label: "Shipped" },
   { key: "DELIVERED", label: "Delivered" },
-  { key: "PENDING", label: "Pending" },
   { key: "CANCELLED", label: "Cancelled" },
 ];
 
-export default async function AdminOrdersPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+const dateTime = (d: Date) =>
+  d.toLocaleString("en-PK", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+export default async function AdminOrdersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
-  const filter = typeof params.status === "string" ? params.status : "action";
+  const { q, status, pay, where } = ordersFilter(params);
+  const page = pageParam(params);
 
-  const where: Prisma.OrderWhereInput =
-    filter === "all"
-      ? {}
-      : filter === "action"
-        ? { status: { in: NEEDS_ACTION } }
-        : { status: filter };
-
-  const [orders, counts] = await Promise.all([
+  const [orders, total, counts] = await Promise.all([
     db.order.findMany({
       where,
       orderBy: { createdAt: "desc" },
-      include: { items: true },
-      take: 100,
+      include: { items: { select: { quantity: true } } },
+      skip: (page - 1) * PER_PAGE,
+      take: PER_PAGE,
     }),
+    db.order.count({ where }),
     db.order.groupBy({ by: ["status"], _count: true }),
   ]);
 
@@ -49,103 +49,149 @@ export default async function AdminOrdersPage({
     return counts.find((c) => c.status === key)?._count ?? 0;
   };
 
+  const qs = (over: Record<string, string | undefined>) => {
+    const s = new URLSearchParams();
+    const merged = { status, q, pay, ...over };
+    for (const [k, v] of Object.entries(merged)) if (v && !(k === "status" && v === "action" && !merged.q)) s.set(k, v);
+    const str = s.toString();
+    return `/admin/orders${str ? `?${str}` : ""}`;
+  };
+  const exportHref = `/api/admin/export/orders?${new URLSearchParams(
+    Object.entries({ status, q, pay }).filter((e): e is [string, string] => Boolean(e[1]))
+  )}`;
+
   return (
     <div>
-      <h2 className="mb-4 font-serif text-2xl">Orders</h2>
+      <PageHeader
+        title="Orders"
+        subtitle={`${countFor("action")} waiting for you · ${countFor("all")} all time`}
+        actions={
+          <a href={exportHref} className="btn-outline !px-4 !py-2 !text-[10px]">
+            Export CSV
+          </a>
+        }
+      />
 
-      {/* Filter tabs */}
-      <div className="mb-6 flex flex-wrap gap-2">
-        {tabs.map((tab) => {
-          const active = filter === tab.key;
-          const count = countFor(tab.key);
-          return (
-            <Link
-              key={tab.key}
-              href={tab.key === "action" ? "/admin/orders" : `/admin/orders?status=${tab.key}`}
-              className={`rounded-full border px-3 py-1.5 text-xs uppercase tracking-wide transition ${
-                active
-                  ? "border-ink bg-ink text-cream"
-                  : "border-parchment text-ink-soft hover:border-ink/40 hover:text-ink"
-              }`}
-            >
-              {tab.label}
-              <span className={active ? "ml-1.5 text-cream/70" : "ml-1.5 text-ink-soft/60"}>
-                {count}
-              </span>
-            </Link>
-          );
-        })}
-      </div>
-
-      {orders.length === 0 ? (
-        <p className="text-sm text-ink-soft">No orders in this view.</p>
-      ) : (
-        <div className="space-y-4">
-          {orders.map((order) => (
-            <details key={order.id} className="card-panel overflow-hidden">
-              <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-3 p-4">
-                <span className="font-mono text-sm font-medium">{formatOrderNumber(order.orderNumber)}</span>
-                <span className="text-sm text-ink-soft">{formatDate(order.createdAt)}</span>
-                <span className="text-xs uppercase tracking-wide text-gold-dark">{order.paymentMethod}</span>
-                <span className="text-sm">{order.email}</span>
-                <span className="text-sm font-medium">{formatPrice(order.totalCents)}</span>
-                <OrderManager
-                  orderId={order.id}
-                  status={order.status}
-                  courierName={order.courierName}
-                  trackingNumber={order.trackingNumber}
-                />
-              </summary>
-              <div className="border-t border-parchment p-4 text-sm">
-                <div className="grid gap-6 md:grid-cols-2">
-                  <div>
-                    <p className="mb-2 text-xs uppercase tracking-widest text-ink-soft">Items</p>
-                    <ul className="space-y-1">
-                      {order.items.map((item) => (
-                        <li key={item.id}>
-                          {item.name} × {item.quantity} —{" "}
-                          {formatPrice(item.priceCents * item.quantity)}
-                        </li>
-                      ))}
-                      {order.shippingCents > 0 && (
-                        <li className="text-ink-soft">
-                          Shipping — {formatPrice(order.shippingCents)}
-                        </li>
-                      )}
-                      {order.discountCents > 0 && (
-                        <li className="text-ink-soft">
-                          Discount ({order.couponCode}) — −{formatPrice(order.discountCents)}
-                        </li>
-                      )}
-                    </ul>
-                    {order.courierName && (
-                      <p className="mt-3 text-xs text-ink-soft">
-                        Shipped via <span className="text-ink">{order.courierName}</span>
-                        {order.trackingNumber ? ` · ${order.trackingNumber}` : ""}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <p className="mb-2 text-xs uppercase tracking-widest text-ink-soft">Ship to</p>
-                    <p>{order.shippingName}</p>
-                    {order.phone && <p className="font-medium">📞 {order.phone}</p>}
-                    <p>{order.addressLine1}</p>
-                    {order.addressLine2 && <p>{order.addressLine2}</p>}
-                    <p>
-                      {order.city}
-                      {order.province ? `, ${order.province}` : ""} {order.postalCode}
-                    </p>
-                    <p>{order.country}</p>
-                    <p className="mt-2 text-xs text-ink-soft">
-                      Payment: {order.paymentMethod} · Internal id {order.id}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </details>
-          ))}
+      <Panel bodyClassName="">
+        {/* Tabs */}
+        <div className="flex gap-1 overflow-x-auto border-b border-parchment px-3 pt-3">
+          {tabs.map((tab) => {
+            const active = status === tab.key;
+            return (
+              <Link
+                key={tab.key}
+                href={qs({ status: tab.key, page: undefined })}
+                className={`whitespace-nowrap rounded-t-md border-b-2 px-3 pb-2.5 pt-1.5 text-[13px] transition ${
+                  active ? "border-ink font-medium text-ink" : "border-transparent text-ink-soft hover:text-ink"
+                }`}
+              >
+                {tab.label}
+                <span className="ml-1.5 text-[11px] text-ink-soft/70">{countFor(tab.key)}</span>
+              </Link>
+            );
+          })}
         </div>
-      )}
+
+        {/* Search + payment filter */}
+        <div className="flex flex-col gap-3 border-b border-parchment px-5 py-3 sm:flex-row sm:items-center">
+          <SearchForm
+            action="/admin/orders"
+            q={q}
+            placeholder="Order #, name, email, phone or city"
+            hidden={{ status: q || status !== "action" ? status : undefined, pay }}
+          />
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="text-ink-soft">Payment:</span>
+            {[undefined, ...site.paymentMethods].map((m) => (
+              <Link
+                key={m ?? "any"}
+                href={qs({ pay: m, page: undefined })}
+                className={`rounded-full border px-2.5 py-1 ${
+                  pay === m ? "border-ink bg-ink text-cream" : "border-parchment text-ink-soft hover:border-ink/40"
+                }`}
+              >
+                {m ?? "Any"}
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {orders.length === 0 ? (
+          <Empty>{q ? `No orders match “${q}”.` : "No orders in this view."}</Empty>
+        ) : (
+          <>
+          {/* Phones: one tappable card per order */}
+          <ul className="divide-y divide-parchment/70 sm:hidden">
+            {orders.map((o) => (
+              <li key={o.id}>
+                <Link href={`/admin/orders/${o.id}`} className="block px-4 py-3 active:bg-cream">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-mono text-[13px] font-medium">{formatOrderNumber(o.orderNumber)}</span>
+                    <StatusBadge status={o.status} />
+                  </div>
+                  <div className="mt-1 flex items-baseline justify-between gap-3 text-sm">
+                    <span className="min-w-0 truncate">
+                      {o.shippingName} <span className="text-ink-soft">· {o.city}</span>
+                    </span>
+                    <span className="shrink-0 font-medium">{formatPrice(o.totalCents)}</span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-ink-soft">
+                    {dateTime(o.createdAt)} · {o.paymentMethod}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden sm:block">
+          <Table head={["Order", "Date", "Customer", "Payment", "Items", "Total", "Status", ""]}>
+            {orders.map((o) => {
+              const units = o.items.reduce((s, i) => s + i.quantity, 0);
+              const wa = o.status === "PENDING" || o.status === "CONFIRMED" ? waLink(o.phone, orderConfirmMessage(o)) : null;
+              return (
+                <tr key={o.id} className="hover:bg-cream/60">
+                  <td>
+                    <Link href={`/admin/orders/${o.id}`} className="whitespace-nowrap font-mono text-[13px] font-medium hover:underline">
+                      {formatOrderNumber(o.orderNumber)}
+                    </Link>
+                  </td>
+                  <td className="whitespace-nowrap text-ink-soft">{dateTime(o.createdAt)}</td>
+                  <td className="max-w-[220px]">
+                    <p className="truncate">{o.shippingName}</p>
+                    <p className="truncate text-xs text-ink-soft">{o.city}{o.phone ? ` · ${o.phone}` : ""}</p>
+                  </td>
+                  <td>
+                    <Pill tone={o.paymentMethod === "COD" ? "neutral" : "good"}>{o.paymentMethod}</Pill>
+                  </td>
+                  <td className="text-ink-soft">{units}</td>
+                  <td className="whitespace-nowrap font-medium tabular-nums">{formatPrice(o.totalCents)}</td>
+                  <td>
+                    <StatusBadge status={o.status} />
+                  </td>
+                  <td className="whitespace-nowrap text-right">
+                    {wa && (
+                      <a
+                        href={wa}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mr-3 text-xs text-emerald-800 hover:underline"
+                        title="Confirm this order on WhatsApp"
+                      >
+                        WhatsApp
+                      </a>
+                    )}
+                    <Link href={`/admin/orders/${o.id}`} className="text-xs uppercase tracking-wider text-gold-dark hover:underline">
+                      Open
+                    </Link>
+                  </td>
+                </tr>
+              );
+            })}
+          </Table>
+          </div>
+          </>
+        )}
+        <Pagination page={page} pages={Math.ceil(total / PER_PAGE)} href={(p) => qs({ page: String(p) })} />
+      </Panel>
     </div>
   );
 }

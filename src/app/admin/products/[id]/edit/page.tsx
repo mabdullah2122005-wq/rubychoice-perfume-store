@@ -3,6 +3,9 @@ import { db } from "@/lib/db";
 import { parseColors, parseStringList } from "@/lib/catalog";
 import { site, type TagSlug } from "@/lib/site";
 import ProductForm from "@/components/admin/ProductForm";
+import { PageHeader } from "@/components/admin/ui";
+
+export const metadata = { title: "Edit product" };
 
 const tagSlugs = new Set<string>(site.tags.map((t) => t.slug));
 
@@ -17,7 +20,16 @@ export default async function EditProductPage({
 
   return (
     <div>
-      <h2 className="mb-6 font-serif text-2xl">Edit — {product.name}</h2>
+      <PageHeader
+        back={{ href: "/admin/products", label: "Products" }}
+        title={product.name}
+        subtitle={`${product.stock} in stock · ${product.published ? "Live" : "Hidden"}`}
+        actions={
+          <a href={`/product/${product.slug}`} target="_blank" rel="noopener noreferrer" className="btn-outline !px-4 !py-2 !text-[10px]">
+            View on store ↗
+          </a>
+        }
+      />
       <ProductForm
         productId={product.id}
         initial={{

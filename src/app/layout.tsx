@@ -157,6 +157,9 @@ export default async function RootLayout({
   const exemptPath =
     pathname.startsWith("/admin") || pathname.startsWith("/login");
   const showCover = closed && !isAdmin && !exemptPath;
+  // The back office is its own app (sidebar + top bar, see admin/layout.tsx):
+  // no storefront header, footer, WhatsApp bubble or cart drawer around it.
+  const adminApp = pathname.startsWith("/admin");
 
   return (
     <html lang="en" className={`${display.variable} ${body.variable} h-full antialiased`}>
@@ -173,6 +176,10 @@ export default async function RootLayout({
           <CartProvider>
             <FavouritesProvider>
               <ToastProvider>
+                {adminApp ? (
+                  <main className="flex-1">{children}</main>
+                ) : (
+                <>
                 {closed && isAdmin && (
                   <div className="bg-wine px-4 py-2 text-center text-xs font-medium text-cream">
                     Storefront hidden — visitors see the{" "}
@@ -191,6 +198,8 @@ export default async function RootLayout({
                 <Footer />
                 <WhatsAppButton />
                 <CartDrawer />
+                </>
+                )}
               </ToastProvider>
             </FavouritesProvider>
           </CartProvider>

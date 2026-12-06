@@ -73,19 +73,34 @@ Payment helpers: [src/lib/payfast.ts](src/lib/payfast.ts), coupons in [src/lib/c
 [src/components/CoverPage.tsx](src/components/CoverPage.tsx) + `LaunchCountdown.tsx` render over the site when
 mode ≠ LIVE; [src/app/layout.tsx](src/app/layout.tsx) decides using the `x-pathname` header.
 
-**Admin** → [src/app/admin/layout.tsx](src/app/admin/layout.tsx) is the ADMIN role guard. Pages:
-`admin/page.tsx` (dashboard), `admin/products` (+`new`, `[id]/edit`), `admin/orders`, `admin/coupons`, `admin/settings`.
-Admin components live in [src/components/admin/](src/components/admin/) — `AdminDashboardView.tsx` (dashboard analytics UI),
-`ProductForm.tsx` (248), `SettingsForm.tsx` (190), `CouponForm.tsx`, `OrderManager.tsx`, `OrderStatusSelect.tsx`,
-`CouponActions.tsx`, `DeleteProductButton.tsx`. Dashboard data: [src/lib/admin-dashboard.ts](src/lib/admin-dashboard.ts).
-API: `api/admin/{products,orders,coupons,settings}/route.ts` (+ `[id]` variants).
+**Admin (Shopify-style back office)** → [src/app/admin/layout.tsx](src/app/admin/layout.tsx) is the ADMIN role guard and
+wraps every page in [src/components/admin/AdminShell.tsx](src/components/admin/AdminShell.tsx) (sidebar + top bar + phone drawer;
+badge counts come from the layout). The root layout renders `/admin/*` WITHOUT the storefront header/footer/cart (`adminApp`).
+Pages under `src/app/admin/`: `page.tsx` (Home: to-do list + 30-day snapshot) · `orders` (tabs, search, payment filter,
+pagination, CSV) + `orders/[id]` (detail, fulfilment, WhatsApp confirm) + `orders/[id]/invoice` (printable) · `customers`
+(segments, search, sort, CSV) + `customers/[email]` · `inventory` (stock, days left, waiting, inline restock) · `analytics`
+(`?range=7|30|90|365`) · `marketing` (ad audiences CSV, UTM link builder, email campaign, pixels status) · `coupons`
+(shown as "Discounts") · `reviews` · `messages` ("Inbox") · `products` (+`new`, `[id]/edit`) · `settings`.
+Shared admin UI: [src/components/admin/ui.tsx](src/components/admin/ui.tsx) (PageHeader, Panel, Stat, Table, StatusBadge,
+Pill, SearchForm, Pagination, BarList). Other admin components: `SalesChart.tsx` (column chart, hover/focus tooltip, table
+view), `StockEditor.tsx`, `UtmBuilder.tsx`, `CampaignComposer.tsx`, `DeleteButton.tsx`, `PrintButton.tsx`,
+`AdminDashboardView.tsx`, `ProductForm.tsx`, `SettingsForm.tsx`, `CouponForm.tsx`, `OrderManager.tsx`, `OrderStatusSelect.tsx`, `CouponActions.tsx`,
+`DeleteProductButton.tsx`.
+Admin data: [src/lib/admin-utils.ts](src/lib/admin-utils.ts) (WhatsApp links, CSV helpers, PKT date ranges, status styles) ·
+[src/lib/admin-data.ts](src/lib/admin-data.ts) (orders filter, customers aggregation, inventory helpers) ·
+[src/lib/admin-analytics.ts](src/lib/admin-analytics.ts) (sales KPIs + breakdowns; "sales" = all non-cancelled orders) ·
+[src/lib/admin-dashboard.ts](src/lib/admin-dashboard.ts) (Home) · [src/lib/newsletter.ts](src/lib/newsletter.ts) (campaign
+email + signed unsubscribe links, HMAC with AUTH_SECRET).
+API: `api/admin/{products,orders,coupons,settings}/route.ts` (+ `[id]` variants) · `api/admin/export/[kind]` (CSV:
+orders, customers, audience, subscribers, inventory) · `api/admin/marketing/email` (campaign / test send via Resend batch) ·
+`api/admin/reviews/[id]` + `api/admin/messages/[id]` (DELETE) · public `api/newsletter/unsubscribe` (GET confirm, POST remove).
 
 **Emails** → [src/lib/email.ts](src/lib/email.ts) (313 lines — all templates: order confirmation,
 shipped, reset password, back-in-stock, contact + order alerts). Resend; no key = no-op.
 
 ## Directory reference
 
-**`src/lib/`** — `db.ts` (Prisma singleton) · `auth.ts` · `admin-dashboard.ts` (admin KPI queries) · `email.ts` · `payfast.ts` ·
+**`src/lib/`** — `db.ts` (Prisma singleton) · `auth.ts` · `admin-dashboard.ts` / `admin-analytics.ts` / `admin-data.ts` / `admin-utils.ts` (back office) · `newsletter.ts` · `email.ts` · `payfast.ts` ·
 `coupons.ts` · `settings.ts` · `site.ts` (site URL/meta, shipping, categories, tags, size presets, colour palette) · `validation.ts` (all zod schemas) ·
 `format.ts` (price/date formatting) · `http.ts` (fetch + response helpers) · `catalog.ts` (variant helpers) · `collections.ts` · `product-query.ts` · `size-charts.ts` · `guides.ts` ·
 `rate-limit.ts` (in-memory limiter)
@@ -100,7 +115,7 @@ the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 `globals.css` (all custom CSS/theme: ivory/claret/champagne tokens, square-cornered `.btn-*`, `.eyebrow`, `.ornament`, `.link-caps`) · `admin/not-found.tsx` for 404s inside admin
 
 **`src/app/api/`** — `products` (+`[slug]`, `[slug]/reviews`, `[slug]/notify`, `by-ids`) ·
-`orders` (+`track`) · `checkout` · `coupons` · `wishlist` · `newsletter` · `contact` ·
+`orders` (+`track`) · `checkout` · `coupons` · `wishlist` · `newsletter` (+`unsubscribe`) · `contact` ·
 `auth/*` · `admin/*` · `webhooks/stripe` · `payments/payfast/return`
 
 **`src/components/`** — `Header.tsx` (sticky; turns to see-through frosted glass while a `[data-hero]` element is under/below it, i.e. the homepage slider) · `Footer.tsx` · `SearchBar.tsx` (249) ·

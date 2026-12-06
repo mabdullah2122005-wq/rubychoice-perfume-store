@@ -1,64 +1,142 @@
 import Link from "next/link";
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { site } from "@/lib/site";
 import { formatPrice } from "@/lib/format";
+import { param, type SearchParams } from "@/lib/admin-data";
+import { PageHeader, Panel, Table, SearchForm, Empty, Pill } from "@/components/admin/ui";
 import DeleteProductButton from "@/components/admin/DeleteProductButton";
 
-export default async function AdminProductsPage() {
-  const products = await db.product.findMany({ orderBy: { createdAt: "desc" } });
+export const metadata = { title: "Products" };
+
+const VIEWS = [
+  { key: "all", label: "All" },
+  { key: "live", label: "Live" },
+  { key: "hidden", label: "Hidden" },
+  { key: "featured", label: "Featured" },
+  { key: "sale", label: "On sale" },
+];
+
+export default async function AdminProductsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const params = await searchParams;
+  const view = param(params, "view") ?? "all";
+  const q = param(params, "q");
+  const category = param(params, "category");
+
+  const where: Prisma.ProductWhereInput = {
+    ...(view === "live" ? { published: true } : view === "hidden" ? { published: false } : view === "featured" ? { featured: true } : {}),
+    ...(view === "sale" ? { compareAtCents: { not: null } } : {}),
+    ...(category ? { category } : {}),
+    ...(q
+      ? {
+          OR: [
+            { name: { contains: q, mode: "insensitive" } },
+            { slug: { contains: q, mode: "insensitive" } },
+            { style: { contains: q, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+
+  const [products, total] = await Promise.all([
+    db.product.findMany({ where, orderBy: [{ published: "desc" }, { createdAt: "desc" }] }),
+    db.product.count(),
+  ]);
+
+  const qs = (over: Record<string, string | undefined>) => {
+    const s = new URLSearchParams();
+    const merged = { view: view === "all" ? undefined : view, q, category, ...over };
+    for (const [k, v] of Object.entries(merged)) if (v) s.set(k, v);
+    const str = s.toString();
+    return `/admin/products${str ? `?${str}` : ""}`;
+  };
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <h2 className="font-serif text-2xl">Products ({products.length})</h2>
-        <Link href="/admin/products/new" className="btn-primary !px-5 !py-2.5">
-          + New product
-        </Link>
-      </div>
+      <PageHeader
+        title="Products"
+        subtitle={`${total} products · stock levels and quick restocks are in Inventory`}
+        actions={
+          <>
+            <Link href="/admin/inventory" className="btn-outline !px-4 !py-2 !text-[10px]">
+              Inventory
+            </Link>
+            <Link href="/admin/products/new" className="btn-dark !px-4 !py-2 !text-[10px]">
+              + Add product
+            </Link>
+          </>
+        }
+      />
 
-      <div className="card-panel overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-parchment text-left text-xs uppercase tracking-widest text-ink-soft">
-              <th className="p-3">Product</th>
-              <th className="p-3">Category</th>
-              <th className="p-3">Price</th>
-              <th className="p-3">Stock</th>
-              <th className="p-3">Status</th>
-              <th className="p-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
+      <Panel bodyClassName="">
+        <div className="flex gap-1 overflow-x-auto border-b border-parchment px-3 pt-3">
+          {VIEWS.map((v) => (
+            <Link
+              key={v.key}
+              href={qs({ view: v.key === "all" ? undefined : v.key })}
+              className={`whitespace-nowrap border-b-2 px-3 pb-2.5 pt-1.5 text-[13px] transition ${
+                view === v.key ? "border-ink font-medium text-ink" : "border-transparent text-ink-soft hover:text-ink"
+              }`}
+            >
+              {v.label}
+            </Link>
+          ))}
+        </div>
+        <div className="flex flex-col gap-3 border-b border-parchment px-5 py-3 lg:flex-row lg:items-center">
+          <SearchForm action="/admin/products" q={q} placeholder="Name, slug or style" hidden={{ view: view === "all" ? undefined : view, category }} />
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            {[undefined, ...site.categories].map((c) => (
+              <Link
+                key={c ?? "any"}
+                href={qs({ category: c })}
+                className={`rounded-full border px-2.5 py-1 ${
+                  category === c ? "border-ink bg-ink text-cream" : "border-parchment text-ink-soft hover:border-ink/40"
+                }`}
+              >
+                {c ?? "All categories"}
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {products.length === 0 ? (
+          <Empty>No products match.</Empty>
+        ) : (
+          <Table head={["Product", "Category", "Price", "Stock", "Status", ""]}>
             {products.map((p) => (
-              <tr key={p.id} className="border-b border-parchment/60">
-                <td className="p-3">
+              <tr key={p.id} className="hover:bg-cream/60">
+                <td>
                   <div className="flex items-center gap-3">
-                    <span className="block h-12 w-10 shrink-0 overflow-hidden bg-cream-dark">
+                    <span className="block h-12 w-9 shrink-0 overflow-hidden rounded bg-cream-dark">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={p.image} alt="" className="h-full w-full object-cover" />
                     </span>
-                    <div>
-                      <p className="font-medium">{p.name}</p>
+                    <div className="min-w-0">
+                      <Link href={`/admin/products/${p.id}/edit`} className="block max-w-[260px] truncate font-medium hover:underline">
+                        {p.name}
+                      </Link>
                       <p className="text-xs text-ink-soft">/{p.slug}</p>
                     </div>
                   </div>
                 </td>
-                <td className="p-3">
+                <td>
                   {p.category || <span className="text-ink-soft">—</span>}
                   {p.style && <span className="block text-xs text-ink-soft">{p.style}</span>}
                 </td>
-                <td className="p-3">{formatPrice(p.priceCents)}</td>
-                <td className={`p-3 ${p.stock <= 5 ? "text-wine" : ""}`}>{p.stock}</td>
-                <td className="p-3">
-                  <span className="text-xs uppercase tracking-wide">
-                    {p.published ? "Live" : "Draft"}
-                    {p.featured ? " · Featured" : ""}
-                  </span>
+                <td className="whitespace-nowrap tabular-nums">
+                  {formatPrice(p.priceCents)}
+                  {p.compareAtCents && <span className="block text-xs text-ink-soft line-through">{formatPrice(p.compareAtCents)}</span>}
                 </td>
-                <td className="p-3">
-                  <div className="flex gap-4">
-                    <Link
-                      href={`/admin/products/${p.id}/edit`}
-                      className="text-xs uppercase tracking-widest text-gold-dark hover:underline"
-                    >
+                <td className={`tabular-nums ${p.stock <= 5 ? "font-medium text-wine" : ""}`}>{p.stock}</td>
+                <td>
+                  <div className="flex flex-wrap gap-1">
+                    <Pill tone={p.published ? "good" : "neutral"}>{p.published ? "Live" : "Hidden"}</Pill>
+                    {p.featured && <Pill tone="warn">Featured</Pill>}
+                  </div>
+                </td>
+                <td className="whitespace-nowrap text-right">
+                  <div className="flex justify-end gap-4">
+                    <Link href={`/admin/products/${p.id}/edit`} className="text-xs uppercase tracking-wider text-gold-dark hover:underline">
                       Edit
                     </Link>
                     <DeleteProductButton productId={p.id} name={p.name} />
@@ -66,9 +144,9 @@ export default async function AdminProductsPage() {
                 </td>
               </tr>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </Table>
+        )}
+      </Panel>
     </div>
   );
 }

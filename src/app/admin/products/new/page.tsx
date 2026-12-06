@@ -1,9 +1,12 @@
 import ProductForm from "@/components/admin/ProductForm";
+import { PageHeader } from "@/components/admin/ui";
+
+export const metadata = { title: "New product" };
 
 export default function NewProductPage() {
   return (
     <div>
-      <h2 className="mb-6 font-serif text-2xl">New product</h2>
+      <PageHeader back={{ href: "/admin/products", label: "Products" }} title="New product" />
       <ProductForm />
     </div>
   );

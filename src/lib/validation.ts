@@ -187,6 +187,23 @@ export const trackOrderSchema = z.object({
   contact: z.string().trim().min(5).max(254),
 });
 
+// Back-office email campaign to newsletter subscribers (admin/marketing).
+export const campaignSchema = z.object({
+  subject: z.string().trim().min(3, "Subject is too short.").max(120),
+  heading: z.string().trim().min(2, "Heading is too short.").max(120),
+  body: z.string().trim().min(10, "Message is too short.").max(5000),
+  ctaLabel: z.string().trim().max(40).optional().or(z.literal("")),
+  ctaUrl: z
+    .string()
+    .trim()
+    .max(300)
+    .regex(/^(\/|https:\/\/)/, "Button link must start with / or https://")
+    .optional()
+    .or(z.literal("")),
+  // true = send only to the signed-in admin, as a preview.
+  test: z.boolean(),
+});
+
 export const storeSettingsSchema = z.object({
   mode: z.enum(["LIVE", "COMING_SOON", "MAINTENANCE"]),
   coverTitle: z.string().trim().max(120),

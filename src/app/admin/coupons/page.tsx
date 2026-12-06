@@ -2,8 +2,9 @@ import { db } from "@/lib/db";
 import { formatPrice, formatDate } from "@/lib/format";
 import CouponForm from "@/components/admin/CouponForm";
 import CouponActions from "@/components/admin/CouponActions";
+import { PageHeader } from "@/components/admin/ui";
 
-export const metadata = { title: "Coupons — Admin" };
+export const metadata = { title: "Discounts" };
 
 export default async function AdminCouponsPage() {
   const coupons = await db.coupon.findMany({ orderBy: { createdAt: "desc" } });
@@ -11,7 +12,10 @@ export default async function AdminCouponsPage() {
   return (
     <div className="space-y-10">
       <div>
-        <h2 className="mb-6 font-serif text-2xl">Discount codes ({coupons.length})</h2>
+        <PageHeader
+          title="Discounts"
+          subtitle={`${coupons.length} code${coupons.length === 1 ? "" : "s"}. Share them in ads, WhatsApp status, influencer posts or an email campaign.`}
+        />
         {coupons.length === 0 ? (
           <p className="text-sm text-ink-soft">
             No codes yet — create one below and share it in your WhatsApp status
