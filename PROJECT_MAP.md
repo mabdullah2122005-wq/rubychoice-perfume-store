@@ -153,7 +153,7 @@ Partner emails (instant alerts, daily summary, monthly report) use `internalShel
 `format.ts` (price/date formatting) · `http.ts` (fetch + response helpers) · `catalog.ts` (variant helpers) · `collections.ts` · `product-query.ts` · `size-charts.ts` · `guides.ts` ·
 `rate-limit.ts` (in-memory limiter) · `finance.ts` / `finance-shared.ts` / `finance-report.ts` / `finance-cron.ts` / `activity.ts` (finance & notifications)
 
-**`src/app/`** — storefront: `page.tsx` (homepage; the hero's slides — photo, text, links — are the `heroSlides` array at the top) · `shop` · `product/[slug]` · `cart` · `checkout` ·
+**`src/app/`** — storefront: `page.tsx` (homepage, top to bottom: hero slider (`heroSlides` array at the top) → "Shop by category" one-row slider (`categories`) → best sellers → new in → premium picks (products ticked "Featured on homepage", dearest first, topped up with the dearest in-stock pieces) → nightwear band → reviews → about + FAQ; the trust strip lives in `Footer.tsx`) · `shop` · `product/[slug]` · `cart` · `checkout` ·
 `favourites` · `account` · `track` (order tracking) · `login`/`register`/`forgot`/`reset` ·
 content pages: `about`, `contact`, `faq`, `shipping`, `returns`, `privacy`, `terms`, `size-guide`, `guides` ·
 SEO: `sitemap.ts` (lists every collection + guide automatically), `robots.ts`, `manifest.ts`, `opengraph-image.tsx` (default share card)
@@ -166,11 +166,10 @@ the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 `orders` (+`track`) · `checkout` (+`draft`) · `coupons` · `discounts` (active automatic discounts) · `recommendations` (cart upsell picks, `?ids=`) · `wishlist` · `newsletter` (+`unsubscribe`) · `contact` ·
 `auth/*` · `admin/*` · `cron/daily` · `webhooks/stripe` · `payments/payfast/return`
 
-**`src/components/`** — storefront tracking/discounts: `TrackingPixels.tsx`, `PixelRouteEvents.tsx`, `AttributionCapture.tsx`, `PurchaseTracker.tsx`, `CartSavings.tsx`, `CartUpsell.tsx` (drawer rows + cart-page grid), `RestoreCart.tsx` · `WelcomeOffer.tsx` (first-visit 10%-off email card after 20s; not on checkout/cart/account; "no thanks" = 14 days; mounted in layout for non-staff) · `Header.tsx` (sticky; turns to see-through frosted glass while a `[data-hero]` element is under/below it, i.e. the homepage slider) · `Footer.tsx` · `SearchBar.tsx` (249) ·
+**`src/components/`** — storefront tracking/discounts: `TrackingPixels.tsx`, `PixelRouteEvents.tsx`, `AttributionCapture.tsx`, `PurchaseTracker.tsx`, `CartSavings.tsx`, `CartUpsell.tsx` (drawer rows + cart-page grid), `RestoreCart.tsx` · `WelcomeOffer.tsx` (first-visit 10%-off email card after 20s; not on checkout/cart/account; "no thanks" = 14 days; mounted in layout for non-staff) · `Header.tsx` (sticky; turns to see-through frosted glass while a `[data-hero]` element is under/below it, i.e. the homepage slider) · `Footer.tsx` (starts with the light 4-point trust strip: discreet packaging, COD, exchange, sizes) · `SearchBar.tsx` (249) ·
 `ProductCard.tsx` (colour swatches + size select + quantity stepper + add to bag, right on the card) · `ProductPurchase.tsx` · `ShopView.tsx` · `InfiniteProductGrid.tsx` · `ShopFilters.tsx` ·
 `BraSizeCalculator.tsx` · `SizeCharts.tsx` · `SizeGuideDialog.tsx` ·
 `HeroSlider.tsx` (homepage full-width hero: autoplay 6.5s synced to the progress bars, pauses on hover/focus, swipe/drag, arrows, pause button; first slide's heading is the page H1) ·
-`Lookbook.tsx` (homepage "Shop the look": photos with "+" hotspots that open a product card; looks = `lookConfig` in `app/page.tsx`, each photo is the linked product's catalog photo) ·
 `Carousel.tsx` · `ReviewForm.tsx` · `StarRating.tsx` · `StoreReviews.tsx` · `VerifiedBadge.tsx` ·
 `FavouriteButton.tsx` / `FavouritesProvider.tsx` / `FavouritesGrid.tsx` / `FavouritesReminder.tsx` ·
 `RecentlyViewed.tsx` · `FreeShippingBar.tsx` · `NewsletterForm.tsx` (sets localStorage `rc-newsletter-joined`) · `BackInStockForm.tsx` ·

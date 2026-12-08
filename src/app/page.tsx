@@ -5,7 +5,6 @@ import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { site } from "@/lib/site";
 import { formatPrice } from "@/lib/format";
-import { guides } from "@/lib/guides";
 import { cardSelect } from "@/lib/product-query";
 import { showStoreScore, storeRating, verifiedReviewIds } from "@/lib/reviews";
 import VerifiedBadge from "@/components/VerifiedBadge";
@@ -14,9 +13,7 @@ import StarRating from "@/components/StarRating";
 import Carousel from "@/components/Carousel";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import FavouritesReminder from "@/components/FavouritesReminder";
-import BraSizeCalculator from "@/components/BraSizeCalculator";
 import HeroSlider, { type HeroSlide } from "@/components/HeroSlider";
-import Lookbook, { type Look } from "@/components/Lookbook";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -118,39 +115,23 @@ const heroSlides: HeroSlide[] = [
   },
 ];
 
-// Editorial category mosaic. Grid placement (2 columns on phones, 4 on
-// desktop) relies on this order: the large Bras tile, a tall Nightwear tile,
-// two small tiles beside it, then a final row.
-const wide = "(max-width: 1024px) 100vw, 640px";
-const narrow = "(max-width: 1024px) 50vw, 320px";
-const mosaic = [
-  { href: "/shop/bras", title: "Bras", note: "Sizes 30A to 44DD", image: "/editorial/bra-blue-lace-hanger.jpg", span: "col-span-2 row-span-2", sizes: wide, pos: "object-[50%_40%]" },
-  { href: "/shop/nightwear", title: "Nightwear", note: "Satin & cotton", image: "/editorial/pyjamas-white.jpg", span: "row-span-2", sizes: narrow, pos: "object-[52%_50%]" },
-  { href: "/shop/panties", title: "Panties", note: "Cotton & lace", image: photo("briefs-pastel"), span: "", sizes: narrow, pos: "" },
-  { href: "/shop/bra-panty-sets", title: "Sets", note: "Made to match", image: photo("cami-set-black-satin"), span: "", sizes: narrow, pos: "object-[50%_30%]" },
-  { href: "/shop/camisoles-slips", title: "Camisoles", note: "Under lawn & chiffon", image: photo("camisoles-stack"), span: "", sizes: narrow, pos: "" },
-  { href: "/shop/shapewear", title: "Shapewear", note: "Smooth & seamless", image: photo("brief-nude-lace"), span: "", sizes: narrow, pos: "" },
-  { href: "/shop/bridal-lingerie", title: "Bridal", note: "For the trousseau", image: "/editorial/lace-white.jpg", span: "col-span-2", sizes: wide, pos: "" },
+// "Shop by category": one compact row of tiles, in the same order as the
+// header menu. All seven fit in one line on desktop; on smaller screens the
+// row slides sideways (swipe, or the arrows on tablets).
+const categories = [
+  { href: "/shop/bras", title: "Bras", image: "/editorial/bra-blue-lace-hanger.jpg", pos: "object-[50%_40%]" },
+  { href: "/shop/panties", title: "Panties", image: photo("briefs-pastel"), pos: "" },
+  { href: "/shop/bra-panty-sets", title: "Sets", image: photo("cami-set-black-satin"), pos: "object-[50%_30%]" },
+  { href: "/shop/nightwear", title: "Nightwear", image: "/editorial/pyjamas-white.jpg", pos: "object-[52%_40%]" },
+  { href: "/shop/shapewear", title: "Shapewear", image: photo("brief-nude-lace"), pos: "" },
+  { href: "/shop/camisoles-slips", title: "Camisoles", image: photo("camisoles-stack"), pos: "" },
+  { href: "/shop/bridal-lingerie", title: "Bridal", image: "/editorial/lace-white.jpg", pos: "" },
 ];
 
-const promises = [
-  { title: "Discreet packaging", text: "Plain, unbranded parcels" },
-  { title: "Cash on Delivery", text: "Pay when it arrives" },
-  { title: `${site.exchangeDays}-day exchange`, text: "Wrong size? Swap it" },
-  { title: "Sizes 30A–44DD", text: "Plus S to 4XL" },
-];
-
-// "Shop the look": each photo is the catalog photo of the product it links
-// to (so the piece in the picture is the piece you buy). `x`/`y` place the
-// "+" hotspot on the garment, in % of the photo. Looks whose product is
-// missing or unpublished are skipped.
-const lookConfig = [
-  { title: "Lavender hour", slug: "satin-pyjama-set", color: "Lavender", image: photo("satin-pj-lavender"), alt: "Woman in a lavender satin pyjama set", x: 57, y: 52 },
-  { title: "Black satin", slug: "satin-bow-bra-panty-set", color: "Black", image: photo("cami-set-black-satin"), alt: "Black satin camisole and shorts set laid flat", x: 40, y: 24 },
-  { title: "White nights", slug: "full-length-slip", color: "White", image: photo("nightgown-white"), alt: "Woman in a long white nightgown with lace trim", x: 52, y: 58 },
-  { title: "After dark", slug: "satin-lace-nighty", color: "Black", image: photo("slip-black-lace"), alt: "Black satin nighty with a lace bodice on a wooden hook", x: 50, y: 50 },
-];
-
+// Category tile widths: a peek of the next tile on phones invites a swipe;
+// all seven in one row from lg up (6 gaps of 16px between them).
+const categoryItem =
+  "w-[27vw] min-[420px]:w-[24vw] sm:w-[19vw] md:w-[15vw] lg:w-[calc((100%-96px)/7)]";
 
 // Carousel item widths: a peek of the next card on phones invites a swipe;
 // four columns on desktop.
@@ -201,12 +182,15 @@ function preferUnseen<T extends { id: string }>(items: T[], seen: Set<string>, c
 
 const getHomeData = unstable_cache(
   async () => {
-    const [bestAll, bridalAll, arrivalsAll, testimonials, lookProducts, rating] = await Promise.all([
-      getBestSellers(16), // extra candidates so 8 remain after skipping lookbook/bridal pieces
+    const [bestAll, premium, arrivalsAll, testimonials, rating] = await Promise.all([
+      getBestSellers(16), // extra candidates so 8 remain after skipping the premium picks
+      // Premium picks: products ticked "Featured on homepage" in admin come
+      // first (dearest first), topped up with the dearest other pieces.
+      // Sold-out pieces are left out.
       db.product.findMany({
-        where: { published: true, tags: { array_contains: ["bridal"] } },
+        where: { published: true, stock: { gt: 0 } },
         orderBy: [{ featured: "desc" }, { priceCents: "desc" }],
-        take: 8,
+        take: 4,
         select: cardSelect,
       }),
       db.product.findMany({
@@ -221,32 +205,20 @@ const getHomeData = unstable_cache(
         take: 3,
         include: { product: { select: { name: true, slug: true } } },
       }),
-      db.product.findMany({
-        where: { published: true, slug: { in: lookConfig.map((l) => l.slug) } },
-        select: { id: true, slug: true, name: true, priceCents: true, compareAtCents: true },
-      }),
       storeRating(),
     ]);
     // Plain array (the cache serialises its result as JSON).
     const verifiedIds = [...(await verifiedReviewIds(testimonials))];
-    const looks: Look[] = lookConfig.flatMap(({ slug, color, ...look }) => {
-      const p = lookProducts.find((x) => x.slug === slug);
-      if (!p) return [];
-      const { name, priceCents, compareAtCents } = p;
-      return [{ ...look, product: { slug, name, priceCents, compareAtCents, color } }];
-    });
     // Keep the product rows varied: each prefers pieces not already shown
-    // elsewhere on the page. Smallest pools pick first (lookbook, then the
-    // two bridal cards), so the larger rows can fill in around them.
-    const seen = new Set(lookProducts.map((p) => p.id));
-    const bridal = preferUnseen(bridalAll, seen, 2);
-    bridal.forEach((p) => seen.add(p.id));
+    // elsewhere on the page. The premium picks are chosen first, so the
+    // larger rows fill in around them.
+    const seen = new Set(premium.map((p) => p.id));
     const bestSellers = preferUnseen(bestAll, seen, 8);
     bestSellers.forEach((p) => seen.add(p.id));
     const arrivals = preferUnseen(arrivalsAll, seen, 8);
-    return { bestSellers, bridal, arrivals, testimonials, looks, rating, verifiedIds };
+    return { bestSellers, premium, arrivals, testimonials, rating, verifiedIds };
   },
-  ["home-data-v5"],
+  ["home-data-v6"],
   { revalidate: 60, tags: ["catalog"] }
 );
 
@@ -311,70 +283,50 @@ function SectionHeader({
 }
 
 export default async function HomePage() {
-  const { bestSellers, bridal, arrivals, testimonials, looks, rating, verifiedIds } = await getHomeData();
-  const journal = guides.slice(0, 3);
+  const { bestSellers, premium, arrivals, testimonials, rating, verifiedIds } = await getHomeData();
 
   return (
     <div>
       {/* ————— Hero: full-width photo slider (autoplay, swipe/drag, arrows) ————— */}
       <HeroSlider slides={heroSlides} />
 
-      {/* ————— Promise strip ————— */}
-      <section className="border-b border-parchment bg-surface">
-        <ul className="mx-auto grid max-w-7xl grid-cols-2 px-4 sm:px-6 md:grid-cols-4">
-          {promises.map((p, i) => (
-            <li
-              key={p.title}
-              className={`flex flex-col items-center gap-1 px-2 py-5 text-center md:py-6 ${
-                i % 2 === 1 ? "border-l border-parchment" : ""
-              } ${i === 2 ? "md:border-l" : ""} ${i > 1 ? "border-t border-parchment md:border-t-0" : ""}`}
-            >
-              <span className="text-[10.5px] font-medium uppercase tracking-[0.22em]">{p.title}</span>
-              <span className="text-xs text-ink-soft">{p.text}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       {/* Saved-for-later reminder (only for returning shoppers with favourites) */}
       <FavouritesReminder />
 
-      {/* ————— The collections (editorial mosaic) ————— */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
-        <SectionHeader
-          eyebrow="Shop by category"
-          title="The"
-          accent="collections"
-          intro="From everyday cotton to the bridal trousseau, every edit in sizes 30A to 44DD."
-          link={{ href: "/shop", label: "Shop all" }}
-        />
-        <div className="grid auto-rows-[190px] grid-cols-2 gap-2 min-[420px]:auto-rows-[220px] sm:auto-rows-[280px] sm:gap-3 lg:auto-rows-[270px] lg:grid-cols-4">
-          {mosaic.map((tile) => (
-            <Link
-              key={tile.href}
-              href={tile.href}
-              className={`group relative block overflow-hidden bg-cream-dark ${tile.span}`}
-            >
-              <Image
-                src={tile.image}
-                alt=""
-                fill
-                sizes={tile.sizes}
-                className={`object-cover transition duration-[1.4s] ease-out group-hover:scale-[1.05] ${tile.pos}`}
-              />
-              <span className="absolute inset-0 bg-gradient-to-t from-ink/75 via-ink/15 to-transparent to-70%" />
-              <span className="absolute inset-x-0 bottom-0 p-4 text-cream sm:p-6">
-                <span className="block text-[9.5px] uppercase tracking-[0.28em] text-cream/80 sm:text-[10.5px]">
-                  {tile.note}
-                </span>
-                <span className="mt-1 block font-serif text-2xl leading-tight sm:text-[2rem]">{tile.title}</span>
-                <span className="mt-2 inline-block border-b border-cream/60 pb-0.5 text-[10px] uppercase tracking-[0.24em] transition group-hover:border-cream">
-                  Discover
-                </span>
+      {/* ————— Shop by category: one compact row that slides sideways ————— */}
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
+        <div className="mb-6 flex items-end justify-between gap-4 sm:mb-8">
+          <div>
+            <p className="eyebrow">Shop by category</p>
+            <h2 className="mt-3 font-serif text-[1.75rem] leading-[1.1] tracking-[-0.01em] sm:text-[2.3rem]">
+              The <em className="font-normal text-gold">collections</em>
+            </h2>
+          </div>
+          <Link href="/shop" className="link-caps shrink-0 text-ink">
+            Shop all
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </Link>
+        </div>
+        <Carousel label="Shop by category" itemClassName={categoryItem}>
+          {categories.map((c) => (
+            <Link key={c.href} href={c.href} className="group block">
+              <span className="relative block aspect-[4/5] overflow-hidden bg-cream-dark">
+                <Image
+                  src={c.image}
+                  alt=""
+                  fill
+                  sizes="(max-width: 640px) 27vw, (max-width: 1024px) 19vw, 180px"
+                  className={`object-cover transition duration-700 ease-out group-hover:scale-[1.05] ${c.pos}`}
+                />
+              </span>
+              <span className="mt-2.5 block text-center font-serif text-[15px] transition group-hover:text-gold sm:mt-3 sm:text-lg">
+                {c.title}
               </span>
             </Link>
           ))}
-        </div>
+        </Carousel>
       </section>
 
       {/* ————— Best sellers ————— */}
@@ -401,82 +353,43 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* ————— Bridal campaign ————— */}
-      <section className="bg-cream-dark">
-        <div className="mx-auto grid max-w-7xl lg:grid-cols-2">
-          <div className="relative aspect-[4/5] sm:aspect-[16/11] lg:aspect-auto lg:min-h-[760px]">
-            <Image
-              src="/editorial/bridal-campaign.jpg"
-              alt="A bride in a sheer white robe beside her wedding gown"
-              fill
-              sizes="(max-width: 1024px) 100vw, 640px"
-              className="object-cover object-[50%_25%]"
-            />
-          </div>
-          <div className="flex flex-col justify-center px-5 py-16 sm:px-12 lg:px-16 lg:py-20">
-            <p className="eyebrow">For the trousseau</p>
-            <h2 className={`mt-4 ${displayTitle}`}>
-              The bridal <em className="font-normal text-gold">edit</em>
-            </h2>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-soft sm:text-[15px]">
-              Lace sets, satin gown sets and robes for the most important days, each one gift-wrapped
-              inside a plain parcel.
-            </p>
-            {bridal.length > 0 && (
-              <div className="mt-9 grid grid-cols-2 gap-3 sm:gap-5">
-                {bridal.map((p) => (
-                  <ProductCard key={p.id} product={p} />
-                ))}
-              </div>
-            )}
-            <Link href="/shop/bridal-lingerie" className="link-caps mt-9 self-start text-ink">
-              Shop bridal lingerie
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ————— Shop the look (lookbook with product hotspots) ————— */}
-      {looks.length > 0 && (
-        <section>
-          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
-            <SectionHeader
-              eyebrow="The lookbook"
-              title="Shop the"
-              accent="look"
-              intro="Tap the + on a photo to see the piece, its price and colour."
-              link={{ href: "/shop/nightwear", label: "Shop nightwear" }}
-            />
-            <Lookbook looks={looks} />
-          </div>
+      {/* ————— New in ————— */}
+      {arrivals.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24">
+          <SectionHeader
+            eyebrow="Just arrived"
+            title="New"
+            accent="in"
+            intro="The latest lace, cotton and satin pieces in the store."
+            link={{ href: "/shop?sort=new", label: "View all new" }}
+          />
+          <Carousel label="New arrivals" itemClassName={productItem}>
+            {arrivals.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </Carousel>
         </section>
       )}
 
-      {/* ————— The fitting room (inline calculator) ————— */}
-      <section className="border-y border-parchment bg-surface">
-        <div className="mx-auto grid max-w-7xl lg:grid-cols-[2fr_3fr]">
-          <div className="relative hidden min-h-[600px] lg:block">
-            <Image src="/editorial/lace-blush.jpg" alt="" fill sizes="500px" className="object-cover" />
-          </div>
-          <div className="px-4 py-16 sm:px-10 sm:py-20 lg:px-16">
-            <p className="eyebrow">The fitting room</p>
-            <h2 className={`mt-4 ${displayTitle}`}>
-              Find your true size, <em className="font-normal text-gold">in a minute</em>
-            </h2>
-            <p className="mt-4 max-w-lg text-sm leading-relaxed text-ink-soft sm:text-[15px]">
-              Most women wear the wrong bra size. All you need is a measuring tape: measure under
-              your bust and across the fullest part, and we&apos;ll suggest your size and the sister
-              sizes to try.
-            </p>
-            <div className="mt-8">
-              <BraSizeCalculator />
+      {/* ————— Premium picks (products ticked "Featured on homepage" in admin) ————— */}
+      {premium.length > 0 && (
+        <section className="bg-cream-dark">
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24">
+            <SectionHeader
+              eyebrow="Handpicked"
+              title="Our premium"
+              accent="picks"
+              intro="Our finest lace and satin pieces, chosen by us."
+              link={{ href: "/shop?sort=price-desc", label: "Shop premium" }}
+            />
+            <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 lg:grid-cols-4">
+              {premium.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
             </div>
-            <Link href="/size-guide" className="link-caps mt-8 text-ink">
-              How to measure, with size charts
-            </Link>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ————— Nightwear band ————— */}
       <section className="relative">
@@ -506,24 +419,6 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
-
-      {/* ————— New in ————— */}
-      {arrivals.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24">
-          <SectionHeader
-            eyebrow="Just arrived"
-            title="New"
-            accent="in"
-            intro="The latest lace, cotton and satin pieces in the store."
-            link={{ href: "/shop?sort=new", label: "View all new" }}
-          />
-          <Carousel label="New arrivals" itemClassName={productItem}>
-            {arrivals.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </Carousel>
-        </section>
-      )}
 
       {/* ————— In their words ————— */}
       {testimonials.length > 0 && (
@@ -565,38 +460,6 @@ export default async function HomePage() {
           </div>
         </section>
       )}
-
-      {/* ————— The journal (guides) ————— */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24">
-        <SectionHeader
-          eyebrow="The journal"
-          title="Fit & style"
-          accent="notes"
-          intro="Honest, simple guides to sizing, fabrics and care."
-          link={{ href: "/guides", label: "All guides" }}
-        />
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
-          {journal.map((g) => (
-            <Link key={g.slug} href={`/guides/${g.slug}`} className="group block">
-              <span className="relative block aspect-[4/3] overflow-hidden bg-cream-dark">
-                <Image
-                  src={g.image}
-                  alt=""
-                  fill
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
-                  className="object-cover transition duration-[1.4s] ease-out group-hover:scale-[1.04]"
-                />
-              </span>
-              <span className="mt-5 block text-[10px] uppercase tracking-[0.28em] text-gold">Guide</span>
-              <span className="mt-2 block font-serif text-xl leading-snug transition group-hover:text-gold sm:text-[1.4rem]">
-                {g.title}
-              </span>
-              <span className="mt-2 block line-clamp-2 text-sm leading-relaxed text-ink-soft">{g.excerpt}</span>
-              <span className="link-caps mt-4 text-ink">Read the guide</span>
-            </Link>
-          ))}
-        </div>
-      </section>
 
       {/* ————— About the store + FAQ (the descriptive text search engines rank on) ————— */}
       <section className="border-t border-parchment bg-surface">
