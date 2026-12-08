@@ -14,6 +14,7 @@ import Carousel from "@/components/Carousel";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import FavouritesReminder from "@/components/FavouritesReminder";
 import HeroSlider, { type HeroSlide } from "@/components/HeroSlider";
+import PromiseStrip from "@/components/PromiseStrip";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -133,6 +134,10 @@ const categories = [
 const categoryItem =
   "w-[27vw] min-[420px]:w-[24vw] sm:w-[19vw] md:w-[15vw] lg:w-[calc((100%-96px)/7)]";
 
+// Signature-edit tile widths: five in a row from lg up (4 gaps of 16px).
+const signatureItem =
+  "w-[42vw] min-[420px]:w-[34vw] sm:w-[27vw] md:w-[22vw] lg:w-[calc((100%-64px)/5)]";
+
 // Carousel item widths: a peek of the next card on phones invites a swipe;
 // four columns on desktop.
 const productItem =
@@ -182,15 +187,15 @@ function preferUnseen<T extends { id: string }>(items: T[], seen: Set<string>, c
 
 const getHomeData = unstable_cache(
   async () => {
-    const [bestAll, premium, arrivalsAll, testimonials, rating] = await Promise.all([
-      getBestSellers(16), // extra candidates so 8 remain after skipping the premium picks
-      // Premium picks: products ticked "Featured on homepage" in admin come
-      // first (dearest first), topped up with the dearest other pieces.
+    const [bestAll, signature, arrivalsAll, testimonials, rating] = await Promise.all([
+      getBestSellers(16), // extra candidates so 8 remain after skipping the signature pieces
+      // The signature edit: products ticked "Featured on homepage" in admin
+      // come first (dearest first), topped up with the dearest other pieces.
       // Sold-out pieces are left out.
       db.product.findMany({
         where: { published: true, stock: { gt: 0 } },
         orderBy: [{ featured: "desc" }, { priceCents: "desc" }],
-        take: 4,
+        take: 8,
         select: cardSelect,
       }),
       db.product.findMany({
@@ -210,15 +215,15 @@ const getHomeData = unstable_cache(
     // Plain array (the cache serialises its result as JSON).
     const verifiedIds = [...(await verifiedReviewIds(testimonials))];
     // Keep the product rows varied: each prefers pieces not already shown
-    // elsewhere on the page. The premium picks are chosen first, so the
-    // larger rows fill in around them.
-    const seen = new Set(premium.map((p) => p.id));
+    // elsewhere on the page. The signature pieces are chosen first, so the
+    // other rows fill in around them.
+    const seen = new Set(signature.map((p) => p.id));
     const bestSellers = preferUnseen(bestAll, seen, 8);
     bestSellers.forEach((p) => seen.add(p.id));
     const arrivals = preferUnseen(arrivalsAll, seen, 8);
-    return { bestSellers, premium, arrivals, testimonials, rating, verifiedIds };
+    return { bestSellers, signature, arrivals, testimonials, rating, verifiedIds };
   },
-  ["home-data-v6"],
+  ["home-data-v7"],
   { revalidate: 60, tags: ["catalog"] }
 );
 
@@ -282,8 +287,38 @@ function SectionHeader({
   );
 }
 
+/** Compact section heading: label + title on the left, one link on the right. */
+function CompactHeader({
+  eyebrow,
+  title,
+  accent,
+  link,
+}: {
+  eyebrow: string;
+  title: string;
+  accent: string;
+  link: { href: string; label: string };
+}) {
+  return (
+    <div className="mb-6 flex items-end justify-between gap-4 sm:mb-8">
+      <div>
+        <p className="eyebrow">{eyebrow}</p>
+        <h2 className="mt-3 font-serif text-[1.75rem] leading-[1.1] tracking-[-0.01em] sm:text-[2.3rem]">
+          {title} <em className="font-normal text-gold">{accent}</em>
+        </h2>
+      </div>
+      <Link href={link.href} className="link-caps shrink-0 text-ink">
+        {link.label}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
+      </Link>
+    </div>
+  );
+}
+
 export default async function HomePage() {
-  const { bestSellers, premium, arrivals, testimonials, rating, verifiedIds } = await getHomeData();
+  const { bestSellers, signature, arrivals, testimonials, rating, verifiedIds } = await getHomeData();
 
   return (
     <div>
@@ -295,20 +330,12 @@ export default async function HomePage() {
 
       {/* ————— Shop by category: one compact row that slides sideways ————— */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
-        <div className="mb-6 flex items-end justify-between gap-4 sm:mb-8">
-          <div>
-            <p className="eyebrow">Shop by category</p>
-            <h2 className="mt-3 font-serif text-[1.75rem] leading-[1.1] tracking-[-0.01em] sm:text-[2.3rem]">
-              The <em className="font-normal text-gold">collections</em>
-            </h2>
-          </div>
-          <Link href="/shop" className="link-caps shrink-0 text-ink">
-            Shop all
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </Link>
-        </div>
+        <CompactHeader
+          eyebrow="Shop by category"
+          title="The"
+          accent="collections"
+          link={{ href: "/shop", label: "Shop all" }}
+        />
         <Carousel label="Shop by category" itemClassName={categoryItem}>
           {categories.map((c) => (
             <Link key={c.href} href={c.href} className="group block">
@@ -371,22 +398,48 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* ————— Premium picks (products ticked "Featured on homepage" in admin) ————— */}
-      {premium.length > 0 && (
+      {/* ————— The signature edit: a short row of quiet tiles (photo, name,
+          price) for the products ticked "Featured on homepage" in admin ————— */}
+      {signature.length > 0 && (
         <section className="bg-cream-dark">
-          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24">
-            <SectionHeader
-              eyebrow="Handpicked"
-              title="Our premium"
-              accent="picks"
-              intro="Our finest lace and satin pieces, chosen by us."
-              link={{ href: "/shop?sort=price-desc", label: "Shop premium" }}
+          <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16">
+            <CompactHeader
+              eyebrow="Handpicked by us"
+              title="The signature"
+              accent="edit"
+              link={{ href: "/shop?sort=price-desc", label: "View all" }}
             />
-            <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 lg:grid-cols-4">
-              {premium.map((p) => (
-                <ProductCard key={p.id} product={p} />
+            <Carousel label="The signature edit" itemClassName={signatureItem}>
+              {signature.map((p) => (
+                <Link key={p.id} href={`/product/${p.slug}`} className="group block">
+                  <span className="relative block aspect-[4/5] overflow-hidden bg-surface">
+                    <Image
+                      src={p.image}
+                      alt={p.name}
+                      fill
+                      sizes="(max-width: 640px) 42vw, (max-width: 1024px) 27vw, 240px"
+                      className="object-cover transition duration-700 ease-out group-hover:scale-[1.04]"
+                    />
+                  </span>
+                  {p.style && (
+                    <span className="mt-3 block text-[9.5px] uppercase tracking-[0.22em] text-ink-soft sm:text-[10px]">
+                      {p.style}
+                    </span>
+                  )}
+                  <span className="mt-1 block truncate text-[15px] transition group-hover:text-gold sm:text-base">
+                    {p.name}
+                  </span>
+                  <span className="mt-1 flex items-baseline gap-2 text-[13px] tracking-wide sm:text-sm">
+                    {formatPrice(p.priceCents)}
+                    {p.compareAtCents !== null && p.compareAtCents > p.priceCents && (
+                      <span className="text-[11px] text-ink-soft line-through sm:text-xs">
+                        {formatPrice(p.compareAtCents)}
+                      </span>
+                    )}
+                  </span>
+                </Link>
               ))}
-            </div>
+            </Carousel>
           </div>
         </section>
       )}
@@ -461,6 +514,12 @@ export default async function HomePage() {
         </section>
       )}
 
+      {/* Only renders for shoppers who have browsed products before */}
+      <RecentlyViewed />
+
+      {/* ————— Store promises (the footer skips its copy on this page) ————— */}
+      <PromiseStrip />
+
       {/* ————— About the store + FAQ (the descriptive text search engines rank on) ————— */}
       <section className="border-t border-parchment bg-surface">
         <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 sm:py-20 md:grid-cols-2 md:gap-16">
@@ -526,9 +585,6 @@ export default async function HomePage() {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(homeFaqJsonLd).replace(/</g, "\\u003c") }}
         />
       </section>
-
-      {/* Only renders for shoppers who have browsed products before */}
-      <RecentlyViewed />
     </div>
   );
 }

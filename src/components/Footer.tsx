@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { site, socialProfiles, type SocialNetwork } from "@/lib/site";
 import NewsletterForm from "./NewsletterForm";
+import PromiseStrip from "./PromiseStrip";
 
 const columns = [
   {
@@ -40,14 +41,6 @@ const columns = [
   },
 ];
 
-// Shown as a light strip at the very bottom of every page, just above the
-// dark footer (free delivery is already in the top announcement bar).
-const promises = [
-  { title: "Discreet packaging", text: "Plain, unbranded parcels" },
-  { title: "Cash on Delivery", text: "Pay when it arrives" },
-  { title: `${site.exchangeDays}-day exchange`, text: "Wrong size? Swap it" },
-  { title: "Sizes 30A–44DD", text: "Plus S to 4XL" },
-];
 
 const socialLabels: Record<SocialNetwork, string> = {
   instagram: "Instagram",
@@ -102,26 +95,12 @@ function LinkList({ links }: { links: { href: string; label: string }[] }) {
   );
 }
 
-export default function Footer() {
+export default function Footer({ showPromises = true }: { showPromises?: boolean }) {
   const socials = socialProfiles();
   return (
     <footer className="bg-ink text-cream">
-      {/* Promise strip */}
-      <div className="border-t border-parchment bg-surface text-ink">
-        <ul className="mx-auto grid max-w-7xl grid-cols-2 px-4 sm:px-6 md:grid-cols-4">
-          {promises.map((p, i) => (
-            <li
-              key={p.title}
-              className={`flex flex-col items-center gap-1 px-2 py-5 text-center md:py-6 ${
-                i % 2 === 1 ? "border-l border-parchment" : ""
-              } ${i === 2 ? "md:border-l" : ""} ${i > 1 ? "border-t border-parchment md:border-t-0" : ""}`}
-            >
-              <span className="text-[10.5px] font-medium uppercase tracking-[0.22em]">{p.title}</span>
-              <span className="text-xs text-ink-soft">{p.text}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      {/* Promise strip (the homepage shows its own, higher up) */}
+      {showPromises && <PromiseStrip />}
 
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 md:grid md:grid-cols-12 md:gap-10">
         {/* Brand + newsletter */}
