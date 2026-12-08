@@ -233,6 +233,8 @@ export const productSchema = z.object({
         name: z.string().trim().min(1).max(40),
         hex: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Colour must be a hex code like #f4c9cf."),
         image: localImage.or(z.literal("")),
+        // Extra photos of this colour (back, detail…); the card fades to the first on hover.
+        images: z.array(localImage).max(8).optional(),
       })
     )
     .max(12),

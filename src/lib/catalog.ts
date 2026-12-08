@@ -2,7 +2,8 @@
 // client — keep this file pure (no Prisma, no Node APIs).
 import { site } from "./site";
 
-export type ColorOption = { name: string; hex: string; image: string };
+/** `image` is the colour's main photo; `images` are extra photos (back, detail…). */
+export type ColorOption = { name: string; hex: string; image: string; images: string[] };
 
 /** Shape of any product record we read variants from (Prisma Json columns). */
 export type VariantSource = {
@@ -19,14 +20,31 @@ export function parseColors(raw: unknown): ColorOption[] {
   if (!Array.isArray(raw)) return [];
   return raw
     .filter(
-      (c): c is { name: string; hex?: unknown; image?: unknown } =>
+      (c): c is { name: string; hex?: unknown; image?: unknown; images?: unknown } =>
         Boolean(c) && typeof (c as { name?: unknown }).name === "string" && (c as { name: string }).name.trim() !== ""
     )
     .map((c) => ({
       name: c.name.trim(),
       hex: typeof c.hex === "string" && /^#[0-9a-fA-F]{6}$/.test(c.hex) ? c.hex : "#cccccc",
       image: typeof c.image === "string" && c.image.startsWith("/") ? c.image : "",
+      images: parseStringList(c.images).filter((s) => s.startsWith("/")),
     }));
+}
+
+/** All photos of one colour, main photo first (falls back to the product image). */
+export function colorPhotos(c: ColorOption | undefined, productImage: string): string[] {
+  return [...new Set([c?.image || productImage, ...(c?.images ?? [])])];
+}
+
+/**
+ * The photo a product card fades to on hover: the colour's 2nd photo, else
+ * another colour's different photo, else none (the card just zooms).
+ */
+export function hoverPhoto(colors: ColorOption[], colorIdx: number, productImage: string): string | null {
+  const own = colorPhotos(colors[colorIdx], productImage);
+  if (own.length > 1) return own[1];
+  const other = colors.map((c) => c.image || productImage).find((src) => src !== own[0]);
+  return other ?? null;
 }
 
 export function parseStringList(raw: unknown): string[] {
@@ -53,7 +71,7 @@ export function sizesFor(p: VariantSource): string[] {
 /** Colour options; products without colours get one implicit option. */
 export function colorsFor(p: VariantSource): ColorOption[] {
   const colors = parseColors(p.colors);
-  return colors.length ? colors : [{ name: "", hex: "#cccccc", image: p.image }];
+  return colors.length ? colors : [{ name: "", hex: "#cccccc", image: p.image, images: [] }];
 }
 
 /** Image to show for a colour (falls back to the product's main image). */

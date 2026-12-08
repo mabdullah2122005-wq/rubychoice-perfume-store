@@ -18,7 +18,8 @@ export type ProductFormValues = {
   care: string;
   tags: TagSlug[];
   sizeOptions: string[];
-  colors: { name: string; hex: string; image: string }[];
+  /** `images` = extra photos of that colour (the card fades to the first on hover). */
+  colors: { name: string; hex: string; image: string; images: string[] }[];
   /** "size|colour" keys marked sold out (see lib/catalog.ts). */
   soldOut: string[];
   priceCents: number;
@@ -128,11 +129,17 @@ export default function ProductForm({
       colors: f.colors.map((c, idx) => (idx === i ? { ...c, [key]: value } : c)),
     }));
   }
+  function updateColorImages(i: number, images: string[]) {
+    setForm((f) => ({
+      ...f,
+      colors: f.colors.map((c, idx) => (idx === i ? { ...c, images } : c)),
+    }));
+  }
   function addColor(c?: { name: string; hex: string }) {
     setForm((f) =>
       c && f.colors.some((x) => x.name === c.name)
         ? f
-        : { ...f, colors: [...f.colors, { name: c?.name ?? "", hex: c?.hex ?? "#f1bfc4", image: "" }] }
+        : { ...f, colors: [...f.colors, { name: c?.name ?? "", hex: c?.hex ?? "#f1bfc4", image: "", images: [] }] }
     );
   }
   function removeColor(i: number) {
@@ -325,8 +332,17 @@ export default function ProductForm({
                   value={c.image}
                   onChange={(e) => updateColor(i, "image", e.target.value)}
                 />
+                <ExtraPhotosInput
+                  label={`Colour ${i + 1} extra photos`}
+                  value={c.images}
+                  onChange={(images) => updateColorImages(i, images)}
+                />
               </div>
             ))}
+            <p className="text-xs text-ink-soft">
+              Extra photos (optional): more photos of that colour, separated by commas. On the shop, the first extra
+              photo shows when someone points at the product card.
+            </p>
           </div>
         )}
       </div>
@@ -388,6 +404,43 @@ export default function ProductForm({
         {busy ? "Saving…" : productId ? "Save changes" : "Create product"}
       </button>
     </form>
+  );
+}
+
+const splitPaths = (text: string) => [...new Set(text.split(/[,\n]/).map((s) => s.trim()).filter(Boolean))];
+
+/**
+ * Comma-separated photo paths. Keeps the typed text (so a trailing comma
+ * isn't eaten) and re-syncs when the list changes from outside (a colour row
+ * above was removed).
+ */
+function ExtraPhotosInput({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string[];
+  onChange: (images: string[]) => void;
+}) {
+  const [text, setText] = useState(value.join(", "));
+  const [prev, setPrev] = useState(value);
+  if (value !== prev) {
+    setPrev(value);
+    if (splitPaths(text).join("|") !== value.join("|")) setText(value.join(", "));
+  }
+  return (
+    <input
+      aria-label={label}
+      className={`${inputClass} order-last col-span-3 !py-1.5 sm:col-span-4`}
+      maxLength={2000}
+      placeholder="Extra photos (optional): /products/name-back.jpg, /products/name-detail.jpg"
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(splitPaths(e.target.value));
+      }}
+    />
   );
 }
 
