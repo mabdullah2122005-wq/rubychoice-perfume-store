@@ -205,8 +205,7 @@ export default async function RootLayout({
                   announcement={settings.announcement}
                 />
                 <main className="flex-1">{children}</main>
-                {/* The homepage shows the promise strip itself, above About + FAQ. */}
-                <Footer showPromises={pathname !== "/"} />
+                <Footer />
                 <WhatsAppButton />
                 <CartDrawer />
                 <AttributionCapture />

@@ -95,12 +95,12 @@ function LinkList({ links }: { links: { href: string; label: string }[] }) {
   );
 }
 
-export default function Footer({ showPromises = true }: { showPromises?: boolean }) {
+export default function Footer() {
   const socials = socialProfiles();
   return (
     <footer className="bg-ink text-cream">
-      {/* Promise strip (the homepage shows its own, higher up) */}
-      {showPromises && <PromiseStrip />}
+      {/* Promise strip: the light band at the bottom of every page */}
+      <PromiseStrip />
 
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 md:grid md:grid-cols-12 md:gap-10">
         {/* Brand + newsletter */}

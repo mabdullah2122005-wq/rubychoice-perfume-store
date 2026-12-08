@@ -14,8 +14,6 @@ import Carousel from "@/components/Carousel";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import FavouritesReminder from "@/components/FavouritesReminder";
 import HeroSlider, { type HeroSlide } from "@/components/HeroSlider";
-import PromiseStrip from "@/components/PromiseStrip";
-
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
   openGraph: {
@@ -516,9 +514,6 @@ export default async function HomePage() {
 
       {/* Only renders for shoppers who have browsed products before */}
       <RecentlyViewed />
-
-      {/* ————— Store promises (the footer skips its copy on this page) ————— */}
-      <PromiseStrip />
 
       {/* ————— About the store + FAQ (the descriptive text search engines rank on) ————— */}
       <section className="border-t border-parchment bg-surface">

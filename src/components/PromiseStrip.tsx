@@ -9,8 +9,8 @@ const promises = [
 
 /**
  * The four store promises as a light strip (2 × 2 on phones, one row from md).
- * The homepage shows it above "About + FAQ"; every other page shows it at the
- * top of the footer (the footer skips it on the homepage so it never repeats).
+ * Rendered at the top of the footer, so it sits at the bottom of every page
+ * (on the homepage: right below About + FAQ).
  */
 export default function PromiseStrip() {
   return (
