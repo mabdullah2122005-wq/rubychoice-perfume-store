@@ -43,7 +43,7 @@ export const guides: Guide[] = [
         h: "Step 1: Measure under your bust (band)",
         p: [
           "Wrap the tape snugly around your ribcage, right under your bust where a bra band sits. Keep it level all the way round and breathe out normally. Write the number down in inches.",
-          "Round it to the nearest even number. That's your band size. For example, 31 inches becomes 32, and 33.5 inches becomes 34.",
+          "Round it to the nearest whole inch. If that is an odd number, go up one to the next even number. That's your band size. For example, 31 inches becomes 32, 32 stays 32, and 33.5 inches rounds to 34.",
         ],
       },
       {
@@ -56,7 +56,7 @@ export const guides: Guide[] = [
         h: "Step 3: Work out your cup",
         p: ["Subtract your band size from your bust measurement. Each inch of difference is one cup size:"],
         list: [
-          "Up to 1 inch: A cup",
+          "1 inch (or less): A cup",
           "2 inches: B cup",
           "3 inches: C cup",
           "4 inches: D cup",

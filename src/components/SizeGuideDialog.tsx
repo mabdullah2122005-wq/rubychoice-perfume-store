@@ -55,7 +55,7 @@ export default function SizeGuideDialog({ kind }: { kind: "bra" | "letter" | "no
           )}
           <p className="text-xs leading-relaxed text-ink-soft">
             Between sizes? For bras, choose the band that feels snug on the loosest hook. For panties
-            and nightwear, size up. Still unsure?{" "}
+            and nightwear, pick the bigger size. Still unsure?{" "}
             <Link href="/size-guide" className="text-gold-dark underline">
               Read the full fitting guide
             </Link>{" "}

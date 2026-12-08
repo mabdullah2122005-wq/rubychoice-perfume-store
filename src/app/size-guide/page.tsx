@@ -6,7 +6,7 @@ import { BraChart, LetterChart } from "@/components/SizeCharts";
 
 const title = "Bra Size Calculator & Size Chart (Pakistan) — Find Your Size";
 const description =
-  "Find your bra size in a minute: free bra size calculator, how to measure at home, band and cup chart, sister sizes, and S–4XL panty & nightwear chart.";
+  "Find your bra size in a minute: free bra size calculator, how to measure at home, an easy bra size chart (30A–44DD), sister sizes, and the S–4XL panty & nightwear chart.";
 
 export const metadata: Metadata = {
   title,
@@ -15,41 +15,44 @@ export const metadata: Metadata = {
   openGraph: { siteName: site.name, type: "website", locale: "en_PK", url: "/size-guide", title, description },
 };
 
-const steps = [
+const measureSteps = [
   {
-    n: "1",
-    t: "Measure under your bust",
-    d: "Wrap the tape snugly around your ribcage, right under the bust, keeping it level. Round to the nearest even inch: this is your band (e.g. 33 in → 34).",
+    t: "Underbust",
+    d: "Wrap the tape snugly around your ribcage, right under your bust where a bra band sits. Keep it level and breathe out normally.",
   },
   {
-    n: "2",
-    t: "Measure across the fullest part",
-    d: "Wrap the tape loosely around the fullest part of your bust, straight across your back. Don't pull tight.",
-  },
-  {
-    n: "3",
-    t: "Subtract to find your cup",
-    d: "Bust minus band: 1 in = A, 2 in = B, 3 in = C, 4 in = D, 5 in = DD. Example: 37 − 34 = 3 → 34C.",
+    t: "Bust",
+    d: "Wrap the tape loosely around the fullest part of your bust, straight across your back. Don't pull it tight.",
   },
 ];
 
+const tips = [
+  "Wear a non-padded bra, or no bra.",
+  "Stand straight and keep the tape level all the way round.",
+  "Use a soft sewing tape, in inches or cm.",
+];
+
 const fitChecks = [
-  { problem: "Band rides up at the back", fix: "Band too big. Go down a band, up a cup (36B → 34C)." },
-  { problem: "Band digs in or leaves marks", fix: "Band too small. Go up a band, down a cup (34C → 36B)." },
-  { problem: "Spilling over the top or sides", fix: "Cup too small. Go up a cup (34B → 34C)." },
-  { problem: "Gaps or wrinkles in the cup", fix: "Cup too big. Go down a cup (34C → 34B)." },
-  { problem: "Straps slip or dig in", fix: "Adjust straps; if the band is loose, it isn't supporting you — size down the band." },
-  { problem: "Centre gore lifts off your chest", fix: "Cups too small, or band too loose. Try a cup up first." },
+  { problem: "Band rides up at the back", fix: "Band too loose. Go one band smaller and one cup bigger (36B → 34C)." },
+  { problem: "Band digs in or leaves marks", fix: "Band too tight. Go one band bigger and one cup smaller (34C → 36B)." },
+  { problem: "Spilling over the top or sides", fix: "Cup too small. Go one cup bigger (34B → 34C)." },
+  { problem: "Gaps or wrinkles in the cups", fix: "Cup too big. Go one cup smaller (34C → 34B)." },
+  { problem: "Straps keep slipping", fix: "Shorten the straps. If they still slip, the band is too loose: one band smaller, one cup bigger." },
+  { problem: "Middle part lifts off your chest", fix: "The cups are usually too small. Go one cup bigger." },
 ];
 
 const faqs = [
   {
     q: "What is my bra size if my underbust is 32 and bust is 36 inches?",
-    a: "Your band is 32 and the difference is 4 inches, which is a D cup, so start with 32D. Sister sizes to try are 34C and 30DD.",
+    a: "Your band is 32. Your bust is 4 inches more than the band, which is a D cup, so start with 32D. If the band feels tight, try 34C; if it feels loose, try 30DD.",
+  },
+  {
+    q: "My underbust is an odd number, like 33. Which band do I choose?",
+    a: "Round up to the next even number: 33 inches is a 34 band. Round half inches to the nearest whole inch first (32½ → 33 → 34).",
   },
   {
     q: "What are sister sizes?",
-    a: "Bras that hold the same cup volume on a different band. 34C, 32D and 36B are sister sizes. Go down a band and up a cup if the band is loose; up a band and down a cup if it's tight.",
+    a: "Sizes with the same cup size on a different band, like 32D, 34C and 36B. If the band is loose, go one band smaller and one cup bigger. If it's tight, go one band bigger and one cup smaller.",
   },
   {
     q: "Which hook should a new bra fit on?",
@@ -57,7 +60,7 @@ const faqs = [
   },
   {
     q: "What size panty goes with my bra?",
-    a: "As a rough guide: 30–32 band → S, 34 → M, 36 → L, 38 → XL, 40–42 → XXL, 44 → 3XL. Check the hip measurement in the chart below for the best fit.",
+    a: "By bra band: 30–32 → S, 34 → M, 36 → L, 38 → XL, 40 → XXL, 42 → 3XL, 44 → 4XL. Our bra & panty sets use this. For panties bought on their own, choose by your hip measurement in the S–4XL chart.",
   },
   {
     q: "What if the size I ordered doesn't fit?",
@@ -86,98 +89,128 @@ const jsonLd = {
   ],
 };
 
+const sectionTitle = "mt-3 font-serif text-[1.75rem] leading-[1.1] tracking-[-0.01em] sm:text-[2.3rem]";
+
 export default function SizeGuidePage() {
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
+    <div className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
       <nav aria-label="Breadcrumb" className="text-xs text-ink-soft">
         <Link href="/" className="hover:text-ink">Home</Link> <span aria-hidden="true">/</span>{" "}
         <span className="text-ink">Size guide</span>
       </nav>
 
-      <div className="mt-6 grid items-start gap-8 md:grid-cols-2 md:gap-12">
+      {/* ————— Measure + calculator ————— */}
+      <div className="mt-6 grid items-start gap-10 md:grid-cols-2 md:gap-14">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-gold">Size guide</p>
-          <h1 className="mt-2 font-serif text-3xl leading-tight sm:text-5xl">
-            Bra size calculator &amp; size chart
+          <p className="eyebrow">Size guide</p>
+          <h1 className="mt-3 font-serif text-[2.2rem] leading-[1.08] tracking-[-0.01em] sm:text-5xl">
+            Find your <em className="font-normal text-gold">size</em>
           </h1>
           <p className="mt-4 max-w-md leading-relaxed text-ink-soft">
-            Most women are wearing the wrong bra size, usually a band that&apos;s too big and cups
-            that are too small. Take two measurements with a soft tape and find the size that
-            actually fits.
+            Take two measurements with a soft tape and type them into the calculator. It does the
+            maths for you.
           </p>
-          <ol className="mt-6 space-y-4">
-            {steps.map((s) => (
-              <li key={s.n} className="flex gap-4">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gold font-semibold text-white">
-                  {s.n}
+
+          <ol className="mt-7 space-y-5">
+            {measureSteps.map((s, i) => (
+              <li key={s.t} className="flex gap-4">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gold text-sm font-medium text-white">
+                  {i + 1}
                 </span>
                 <span>
-                  <span className="block font-semibold">{s.t}</span>
+                  <span className="block font-medium">Measure your {s.t.toLowerCase()}</span>
                   <span className="mt-0.5 block text-sm leading-relaxed text-ink-soft">{s.d}</span>
                 </span>
               </li>
             ))}
           </ol>
+
+          <ul className="mt-6 space-y-1.5 border-l-2 border-champagne pl-4 text-sm text-ink-soft">
+            {tips.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+
+          <p className="mt-6 text-xs text-ink-soft">
+            Jump to:{" "}
+            <a href="#bra-chart" className="text-gold underline underline-offset-2">bra size chart</a>
+            {" · "}
+            <a href="#letter-chart" className="text-gold underline underline-offset-2">S–4XL chart</a>
+            {" · "}
+            <a href="#fit-check" className="text-gold underline underline-offset-2">fit check</a>
+          </p>
         </div>
         <div className="md:sticky md:top-40">
           <BraSizeCalculator />
         </div>
       </div>
 
-      <section className="mt-14" aria-labelledby="bra-chart">
-        <h2 id="bra-chart" className="font-serif text-2xl sm:text-3xl">Bra size chart</h2>
-        <p className="mt-2 max-w-2xl text-sm text-ink-soft">
-          Find your band from your underbust, then your cup from the difference between your bust and band.
+      {/* ————— Bra chart ————— */}
+      <section className="mt-16 scroll-mt-40 border-t border-parchment pt-12" id="bra-chart" aria-labelledby="bra-chart-title">
+        <p className="eyebrow">Bras</p>
+        <h2 id="bra-chart-title" className={sectionTitle}>
+          Bra size <em className="font-normal text-gold">chart</em>
+        </h2>
+        <p className="mb-6 mt-3 max-w-2xl text-sm leading-relaxed text-ink-soft">
+          Your band comes from your underbust, and your cup from how much bigger your bust is: every
+          inch over the band is one cup (1 = A, 2 = B, 3 = C, 4 = D, 5 = DD).
         </p>
-        <div className="mt-5">
-          <BraChart />
-        </div>
+        <BraChart />
       </section>
 
-      <section className="mt-14" aria-labelledby="letter-chart">
-        <h2 id="letter-chart" className="font-serif text-2xl sm:text-3xl">Panty, nightwear &amp; shapewear size chart</h2>
-        <p className="mt-2 max-w-2xl text-sm text-ink-soft">
-          For S–4XL items. If you&apos;re between sizes, choose the larger size for nightwear and
-          the size that matches your hips for panties and shapewear.
-        </p>
-        <div className="mt-5">
+      {/* ————— S–4XL chart ————— */}
+      <section className="mt-16 scroll-mt-40 border-t border-parchment pt-12" id="letter-chart" aria-labelledby="letter-chart-title">
+        <p className="eyebrow">Panties, nightwear &amp; shapewear</p>
+        <h2 id="letter-chart-title" className={sectionTitle}>
+          S–4XL size <em className="font-normal text-gold">chart</em>
+        </h2>
+        <div className="mt-6">
           <LetterChart />
         </div>
       </section>
 
-      <section className="mt-14" aria-labelledby="fit-check">
-        <h2 id="fit-check" className="font-serif text-2xl sm:text-3xl">Is your bra the right size? Quick fit check</h2>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {/* ————— Fit check ————— */}
+      <section className="mt-16 scroll-mt-40 border-t border-parchment pt-12" id="fit-check" aria-labelledby="fit-check-title">
+        <p className="eyebrow">Already have a bra?</p>
+        <h2 id="fit-check-title" className={sectionTitle}>
+          Quick fit <em className="font-normal text-gold">check</em>
+        </h2>
+        <dl className="mt-6 grid gap-x-10 border-t border-parchment sm:grid-cols-2">
           {fitChecks.map((f) => (
-            <div key={f.problem} className="card-panel p-4">
-              <p className="font-semibold">{f.problem}</p>
-              <p className="mt-1 text-sm text-ink-soft">{f.fix}</p>
+            <div key={f.problem} className="border-b border-parchment py-4">
+              <dt className="font-medium">{f.problem}</dt>
+              <dd className="mt-1 text-sm leading-relaxed text-ink-soft">{f.fix}</dd>
             </div>
           ))}
-        </div>
+        </dl>
       </section>
 
-      <section className="mt-14 grid gap-10 md:grid-cols-2" aria-labelledby="size-faq">
+      {/* ————— Questions + help ————— */}
+      <section className="mt-16 grid gap-10 border-t border-parchment pt-12 md:grid-cols-2" aria-labelledby="size-faq">
         <div>
-          <h2 id="size-faq" className="font-serif text-2xl sm:text-3xl">Size questions</h2>
-          <div className="mt-4 divide-y divide-parchment border-y border-parchment">
+          <p className="eyebrow">Good to know</p>
+          <h2 id="size-faq" className={sectionTitle}>
+            Size <em className="font-normal text-gold">questions</em>
+          </h2>
+          <div className="mt-6 divide-y divide-parchment border-y border-parchment">
             {faqs.map((f) => (
-              <details key={f.q} className="group py-3">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium">
-                  {f.q} <span className="text-ink-soft transition group-open:rotate-45">+</span>
+              <details key={f.q} className="group py-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[15px]">
+                  {f.q}
+                  <span className="text-lg font-light text-ink-soft transition group-open:rotate-45" aria-hidden="true">+</span>
                 </summary>
                 <p className="mt-2 text-sm leading-relaxed text-ink-soft">{f.a}</p>
               </details>
             ))}
           </div>
         </div>
-        <div className="card-panel self-start p-6">
-          <p className="font-serif text-xl">Still unsure?</p>
+        <div className="self-start border border-parchment bg-surface p-6 sm:p-8">
+          <p className="text-xl">Still unsure?</p>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-            Send us your two measurements on WhatsApp and we&apos;ll suggest a size and style. And
-            if it doesn&apos;t fit, you can exchange it within {site.exchangeDays} days.
+            Send us your two measurements on WhatsApp and we&apos;ll suggest a size and style. If it
+            doesn&apos;t fit, you can exchange it within {site.exchangeDays} days.
           </p>
-          <div className="mt-4 flex flex-wrap gap-3">
+          <div className="mt-5 flex flex-wrap gap-3">
             <a
               href={`https://wa.me/${site.whatsapp.number}?text=${encodeURIComponent("Hi! Can you help me find my bra size? My measurements are: underbust ___ in, bust ___ in.")}`}
               className="btn-primary"
@@ -190,11 +223,11 @@ export default function SizeGuidePage() {
               Full measuring guide
             </Link>
           </div>
-          <div className="mt-6 flex flex-wrap gap-2 text-sm">
-            <Link href="/shop/bras" className="chip hover:border-gold">Shop bras</Link>
-            <Link href="/shop/plus-size-lingerie" className="chip hover:border-gold">Plus size</Link>
-            <Link href="/shop/panties" className="chip hover:border-gold">Panties</Link>
-            <Link href="/shop/nightwear" className="chip hover:border-gold">Nightwear</Link>
+          <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2">
+            <Link href="/shop/bras" className="link-caps text-ink">Shop bras</Link>
+            <Link href="/shop/panties" className="link-caps text-ink">Panties</Link>
+            <Link href="/shop/nightwear" className="link-caps text-ink">Nightwear</Link>
+            <Link href="/shop/plus-size-lingerie" className="link-caps text-ink">Plus size</Link>
           </div>
         </div>
       </section>
