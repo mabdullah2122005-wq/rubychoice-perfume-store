@@ -124,11 +124,11 @@ export default function Lookbook({ looks }: { looks: Look[] }) {
             </div>
 
             <figcaption className="mt-4 flex items-baseline gap-3">
-              <span className="font-serif text-sm italic text-champagne" aria-hidden="true">
+              <span className="font-serif text-sm text-champagne" aria-hidden="true">
                 {numerals[i]}
               </span>
               <span className="min-w-0">
-                <span className="block font-serif text-[1.3rem] italic leading-tight">{look.title}</span>
+                <span className="block font-serif text-[1.3rem] leading-tight">{look.title}</span>
                 <Link href={href} className="mt-1 block truncate text-xs text-ink-soft transition hover:text-gold">
                   {p.name} · {formatPrice(p.priceCents)}
                 </Link>

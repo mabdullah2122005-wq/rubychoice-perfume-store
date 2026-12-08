@@ -27,11 +27,17 @@
 }
 
 @theme inline {
-  /* font-logo = the RUBY CHOICE wordmark (Bodoni Moda); font-serif = headings
-     (Lora, soft); font-sans = everything else (Jost). */
+  /* font-logo = the RUBY CHOICE wordmark (Bodoni Moda) only. font-serif is the
+     heading class name, kept so existing markup works, but it is Jost (a simple
+     sans) like font-sans: the owner found serif headings too sharp. */
   --font-logo: var(--font-brand), Georgia, "Times New Roman", serif;
-  --font-serif: var(--font-display), Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-body), system-ui, -apple-system, sans-serif;
   --font-sans: var(--font-body), system-ui, -apple-system, sans-serif;
+}
+
+/* The accent word in a heading (`<em>`) is shown in colour only, upright. */
+.font-serif em {
+  font-style: normal;
 }
 
 body {

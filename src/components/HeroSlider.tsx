@@ -15,7 +15,7 @@ export type HeroSlide = {
   tone: "dark" | "light";
   eyebrow: string;
   title: string;
-  /** Second line of the heading, set in italics. */
+  /** Second line of the heading (shown upright, like the first). */
   titleItalic?: string;
   text: string;
   primary: { href: string; label: string };
@@ -188,7 +188,7 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                   >
                     {slide.eyebrow}
                   </p>
-                  <Heading className="mt-4 font-serif text-[2.5rem] leading-[1.04] sm:text-6xl lg:text-[clamp(2.6rem,3.8vw,4.2rem)]">
+                  <Heading className="mt-4 font-serif text-[2.5rem] leading-[1.08] sm:text-6xl lg:text-[clamp(2.6rem,3.8vw,4.2rem)]">
                     {slide.title}
                     {slide.titleItalic && (
                       <>

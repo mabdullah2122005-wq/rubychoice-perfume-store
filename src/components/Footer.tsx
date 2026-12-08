@@ -142,7 +142,7 @@ export default function Footer() {
             </ul>
           )}
           <div className="mt-8">
-            <p className="mb-1 font-serif text-xl italic">Join the list</p>
+            <p className="mb-1 font-serif text-xl">Join the list</p>
             <p className="mb-4 text-xs text-cream/60">
               New collections and private offers, plus 10% off your first order.
             </p>

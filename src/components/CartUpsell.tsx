@@ -165,7 +165,7 @@ export function CartUpsellGrid() {
   return (
     <section className="mt-14 border-t border-parchment pt-10" aria-labelledby="upsell-page-title">
       <h2 id="upsell-page-title" className="font-serif text-3xl">
-        Complete your <span className="italic text-gold">order</span>
+        Complete your <span className="text-gold">order</span>
       </h2>
       <p className="mt-1 text-sm text-ink-soft">Pieces that go with what&rsquo;s in your bag.</p>
       <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">

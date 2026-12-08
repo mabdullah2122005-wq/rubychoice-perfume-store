@@ -38,7 +38,7 @@ export default function StoreReviews({
             Customer voice
           </p>
           <h2 id="store-reviews-title" className="mt-3 font-serif text-3xl sm:text-4xl">
-            Loved by our <span className="italic text-gold">customers</span>
+            Loved by our <span className="text-gold">customers</span>
           </h2>
         </div>
         {showStoreScore({ average, count }) && (

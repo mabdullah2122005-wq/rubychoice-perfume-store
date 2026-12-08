@@ -250,12 +250,12 @@ const getHomeData = unstable_cache(
   { revalidate: 60, tags: ["catalog"] }
 );
 
-/** Shared heading sizes: a large serif display title with one word set in claret italics. */
-const displayTitle = "font-serif text-[2.35rem] leading-[1.02] tracking-[-0.01em] sm:text-5xl lg:text-[3.5rem]";
+/** Shared heading sizes: a large display title (Jost) with one word in claret. */
+const displayTitle = "font-serif text-[2.35rem] leading-[1.08] tracking-[-0.01em] sm:text-5xl lg:text-[3.5rem]";
 
 /**
- * Editorial section heading: hairline-led label, a large serif title whose
- * last word (`accent`) is in italics, and the intro + "view all" link set to
+ * Editorial section heading: hairline-led label, a large title whose
+ * last word (`accent`) is in claret, and the intro + "view all" link set to
  * the right on wider screens, closed by a hairline.
  */
 function SectionHeader({

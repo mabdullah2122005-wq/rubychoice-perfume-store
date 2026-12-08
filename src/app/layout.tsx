@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Bodoni_Moda, Lora, Jost } from "next/font/google";
+import { Bodoni_Moda, Jost } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
 import { site, socialProfiles } from "@/lib/site";
@@ -19,25 +19,20 @@ import { FavouritesProvider } from "@/components/FavouritesProvider";
 import { ToastProvider } from "@/components/ToastProvider";
 
 // Bodoni Moda (a classic high-contrast Didone) is the "RUBY CHOICE" logo only
-// (`font-logo`). Headings use Lora (`font-serif`): a soft serif with even
-// strokes and rounded curves, so large headings never look sharp (the owner
-// found Bodoni and Cormorant too sharp). Jost (a clean geometric sans) is for
-// body text and labels.
+// (`font-logo`). Everything else, headings included, is Jost: a simple, clean
+// sans with even strokes. The owner found every serif heading font tried
+// (Bodoni, Cormorant, Lora) too sharp, so headings must stay sans-serif.
+// `font-serif` is kept as the heading class name but now resolves to Jost.
 const logo = Bodoni_Moda({
   variable: "--font-brand",
   subsets: ["latin"],
   axes: ["opsz"],
 });
 
-const display = Lora({
-  variable: "--font-display",
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-});
-
 const body = Jost({
   variable: "--font-body",
   subsets: ["latin"],
+  style: ["normal", "italic"],
 });
 
 export const viewport: Viewport = {
@@ -175,7 +170,7 @@ export default async function RootLayout({
   const adminApp = pathname.startsWith("/admin");
 
   return (
-    <html lang="en" className={`${logo.variable} ${display.variable} ${body.variable} h-full antialiased`}>
+    <html lang="en" className={`${logo.variable} ${body.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <script
           type="application/ld+json"

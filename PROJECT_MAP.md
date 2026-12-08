@@ -160,7 +160,7 @@ SEO: `sitemap.ts` (lists every collection + guide automatically), `robots.ts`, `
 (copy + keywords in `site.seo`; while the store is closed only `/` is indexable) · `not-found.tsx` · `error.tsx` (root error boundary, added)
 · `loading.tsx` skeletons for `home`, `shop`, `product`, `checkout`, `favourites`, and
 the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
-`globals.css` (all custom CSS/theme: ivory/claret/champagne tokens, fonts — `font-logo` = Bodoni Moda for the RUBY CHOICE wordmark only, `font-serif` = Lora headings (soft, even strokes), `font-sans` = Jost (loaded in `app/layout.tsx`), square-cornered `.btn-*`, `.eyebrow`, `.ornament`, `.link-caps`) · `admin/not-found.tsx` for 404s inside admin
+`globals.css` (all custom CSS/theme: ivory/claret/champagne tokens, fonts — `font-logo` = Bodoni Moda for the RUBY CHOICE wordmark only, `font-serif` = the heading class, now Jost too (serif headings were too sharp; heading `<em>` accents are upright, colour only), `font-sans` = Jost (loaded in `app/layout.tsx`), square-cornered `.btn-*`, `.eyebrow`, `.ornament`, `.link-caps`) · `admin/not-found.tsx` for 404s inside admin
 
 **`src/app/api/`** — `products` (+`[slug]`, `[slug]/reviews`, `[slug]/notify`, `by-ids`) ·
 `orders` (+`track`) · `checkout` (+`draft`) · `coupons` · `discounts` (active automatic discounts) · `recommendations` (cart upsell picks, `?ids=`) · `wishlist` · `newsletter` (+`unsubscribe`) · `contact` ·

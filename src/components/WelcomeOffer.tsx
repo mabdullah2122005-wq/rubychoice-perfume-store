@@ -103,7 +103,7 @@ export default function WelcomeOffer() {
             Welcome to Ruby Choice
           </p>
           <h2 id="welcome-title" className="mt-4 font-serif text-[2rem] leading-[1.1] sm:text-[2.4rem]">
-            Take 10% off your <span className="italic text-gold">first order</span>
+            Take 10% off your <span className="text-gold">first order</span>
           </h2>
           <p className="mt-4 text-sm leading-relaxed text-ink-soft">
             Join the list for first access to new collections and private offers. Your code
