@@ -14,6 +14,9 @@ import Carousel from "@/components/Carousel";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import FavouritesReminder from "@/components/FavouritesReminder";
 import HeroSlider, { type HeroSlide } from "@/components/HeroSlider";
+import SampleReviews from "@/components/SampleReviews";
+import { getCurrentUser } from "@/lib/auth";
+import { getStoreSettings, storefrontClosed } from "@/lib/settings";
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
   openGraph: {
@@ -316,7 +319,15 @@ function CompactHeader({
 }
 
 export default async function HomePage() {
-  const { bestSellers, signature, arrivals, testimonials, rating, verifiedIds } = await getHomeData();
+  const [{ bestSellers, signature, arrivals, testimonials, rating, verifiedIds }, user, settings] = await Promise.all([
+    getHomeData(),
+    getCurrentUser(),
+    getStoreSettings(),
+  ]);
+  // Preview-only sample reviews: owner/staff, and only while the store is
+  // closed. Customers never get them; they vanish once the store is LIVE.
+  const showSampleReviews =
+    storefrontClosed(settings) && (user?.role === "ADMIN" || user?.role === "STAFF");
 
   return (
     <div>
@@ -514,6 +525,9 @@ export default async function HomePage() {
 
       {/* Only renders for shoppers who have browsed products before */}
       <RecentlyViewed />
+
+      {/* Preview-only sample reviews (see src/lib/sample-reviews.ts) */}
+      {showSampleReviews && <SampleReviews />}
 
       {/* ————— About the store + FAQ (the descriptive text search engines rank on) ————— */}
       <section className="border-t border-parchment bg-surface">
