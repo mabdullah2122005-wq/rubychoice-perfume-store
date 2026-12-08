@@ -30,7 +30,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
       <article className="mx-auto max-w-[760px] rounded-lg border border-parchment bg-white p-8 text-ink sm:p-12 print:max-w-none print:rounded-none print:border-0 print:p-0">
         <header className="flex flex-wrap items-start justify-between gap-6 border-b border-ink/15 pb-6">
           <div>
-            <p className="font-serif text-2xl tracking-[0.18em]">{site.name.toUpperCase()}</p>
+            <p className="font-logo text-2xl tracking-[0.18em]">{site.name.toUpperCase()}</p>
             <p className="mt-1 text-xs text-ink-soft">{site.url.replace(/^https?:\/\//, "")} · WhatsApp {site.whatsapp.display}</p>
           </div>
           <div className="text-right text-sm">

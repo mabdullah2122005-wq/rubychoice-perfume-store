@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Bodoni_Moda, Jost } from "next/font/google";
+import { Bodoni_Moda, Cormorant_Garamond, Jost } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
 import { site, socialProfiles } from "@/lib/site";
@@ -18,13 +18,23 @@ import { CartProvider } from "@/components/CartProvider";
 import { FavouritesProvider } from "@/components/FavouritesProvider";
 import { ToastProvider } from "@/components/ToastProvider";
 
-// Bodoni Moda (a classic high-contrast Didone, variable with optical sizes)
-// for headings; Jost (a clean geometric sans) for body text and labels.
-const display = Bodoni_Moda({
+// Bodoni Moda (a classic high-contrast Didone) is the "RUBY CHOICE" logo only
+// (`font-logo`). Headings use Cormorant Garamond (`font-serif`): softer and
+// less sharp than Bodoni at large sizes. Jost (a clean geometric sans) is for
+// body text and labels.
+const logo = Bodoni_Moda({
+  variable: "--font-brand",
+  subsets: ["latin"],
+  axes: ["opsz"],
+});
+
+const display = Cormorant_Garamond({
   variable: "--font-display",
   subsets: ["latin"],
+  // 500 is the lightest loaded: regular-weight headings resolve to it, which
+  // reads better than Cormorant's thin 400.
+  weight: ["500", "600", "700"],
   style: ["normal", "italic"],
-  axes: ["opsz"],
 });
 
 const body = Jost({
@@ -167,7 +177,7 @@ export default async function RootLayout({
   const adminApp = pathname.startsWith("/admin");
 
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} h-full antialiased`}>
+    <html lang="en" className={`${logo.variable} ${display.variable} ${body.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <script
           type="application/ld+json"

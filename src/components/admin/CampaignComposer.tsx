@@ -113,7 +113,7 @@ export default function CampaignComposer({
       {/* Preview */}
       <div aria-label="Email preview" className="rounded-lg bg-[#f6f6f4] p-4 sm:p-6">
         <p className="mb-1 text-[11px] text-ink-soft">Subject: <span className="text-ink">{subject || "—"}</span></p>
-        <p className="mb-4 text-center font-serif text-base tracking-[0.3em]">RUBY CHOICE</p>
+        <p className="mb-4 text-center font-logo text-base tracking-[0.3em]">RUBY CHOICE</p>
         <div className="rounded-xl border border-[#e7e5e0] bg-white p-5 font-serif">
           <p className="mb-3 text-xl">{heading || "Your heading"}</p>
           {(body || "Your message appears here.").split(/\n\s*\n/).map((p, i) => (

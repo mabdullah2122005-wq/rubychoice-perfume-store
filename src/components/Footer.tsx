@@ -118,7 +118,7 @@ export default function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 md:grid md:grid-cols-12 md:gap-10">
         {/* Brand + newsletter */}
         <div className="md:col-span-5">
-          <p className="font-serif text-[1.7rem] font-medium tracking-[0.24em]">{site.name.toUpperCase()}</p>
+          <p className="font-logo text-[1.7rem] font-medium tracking-[0.24em]">{site.name.toUpperCase()}</p>
           <p className="mt-1 text-[10px] uppercase tracking-[0.5em] text-cream/55">Lingerie &amp; Nightwear</p>
           <p className="mt-5 max-w-sm text-sm leading-relaxed text-cream/70">
             Bras, panties, nightwear and shapewear for every woman in Pakistan, in sizes

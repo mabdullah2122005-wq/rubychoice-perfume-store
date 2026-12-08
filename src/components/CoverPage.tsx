@@ -32,7 +32,7 @@ export default function CoverPage({ settings }: { settings: StoreSettingsData })
         />
       </div>
       <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-        <p className="font-serif text-[1.7rem] font-medium tracking-[0.24em] sm:text-[2.2rem]">
+        <p className="font-logo text-[1.7rem] font-medium tracking-[0.24em] sm:text-[2.2rem]">
           {site.name.toUpperCase()}
         </p>
         <p className="mt-1.5 text-[10px] uppercase tracking-[0.5em] text-ink-soft">Lingerie &amp; Nightwear</p>

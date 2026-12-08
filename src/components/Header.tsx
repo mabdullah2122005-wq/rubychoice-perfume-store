@@ -133,7 +133,7 @@ export default function Header({
           </div>
 
           <Link href="/" className="text-center leading-none" aria-label={`${site.name} home`}>
-            <span className="block whitespace-nowrap font-serif text-[1.3rem] font-medium tracking-[0.18em] text-ink min-[400px]:text-[1.45rem] sm:text-[2rem] sm:tracking-[0.24em]">
+            <span className="block whitespace-nowrap font-logo text-[1.3rem] font-medium tracking-[0.18em] text-ink min-[400px]:text-[1.45rem] sm:text-[2rem] sm:tracking-[0.24em]">
               {site.name.toUpperCase()}
             </span>
             <span

@@ -175,7 +175,7 @@ export default function AdminShell({
           </svg>
         </button>
         <Link href="/admin" className="flex items-baseline gap-2 whitespace-nowrap">
-          <span className="font-serif text-lg tracking-[0.12em] sm:tracking-[0.16em]">RUBY CHOICE</span>
+          <span className="font-logo text-lg tracking-[0.12em] sm:tracking-[0.16em]">RUBY CHOICE</span>
           <span className="hidden text-[10px] uppercase tracking-[0.24em] text-ink-soft sm:inline">Admin</span>
         </Link>
         <Link

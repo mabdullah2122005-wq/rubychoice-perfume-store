@@ -70,7 +70,7 @@ export default async function ReportPage({ params }: { params: Promise<{ month: 
 
       {/* Print header */}
       <div className="hidden print:block">
-        <p className="font-serif text-2xl tracking-[0.16em]">{site.name.toUpperCase()}</p>
+        <p className="font-logo text-2xl tracking-[0.16em]">{site.name.toUpperCase()}</p>
         <p className="text-sm">Monthly report · {r.label}</p>
       </div>
 
