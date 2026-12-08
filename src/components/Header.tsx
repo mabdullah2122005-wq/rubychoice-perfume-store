@@ -241,10 +241,11 @@ export default function Header({
                 </div>
               </div>
             ) : l.accent ? (
-              // "Sale": a filled red tag so it stands out from the plain links.
-              <Link key={l.label} href={l.href} className="group/sale flex items-center py-2">
-                <span className="sale-badge inline-flex items-center gap-1.5 rounded-[2px] bg-wine px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-white shadow-sm shadow-wine/30 transition group-hover/sale:bg-gold-dark">
-                  <span className="h-1.5 w-1.5 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
+              // "Sale": claret text in a hairline frame with a small diamond —
+              // stands out from the plain links without shouting. Fills on hover.
+              <Link key={l.label} href={l.href} className="group/sale flex items-center py-2.5">
+                <span className="inline-flex items-center gap-2 border border-gold/45 px-3.5 py-[5px] text-[11.5px] font-medium uppercase tracking-[0.24em] text-gold transition duration-300 group-hover/sale:border-gold group-hover/sale:bg-gold group-hover/sale:text-cream">
+                  <span className="h-[5px] w-[5px] rotate-45 bg-current" aria-hidden="true" />
                   {l.label}
                 </span>
               </Link>
@@ -294,13 +295,13 @@ export default function Header({
                   key={l.label}
                   href={l.href}
                   onClick={() => setOpen(false)}
-                  className={`block border-b border-parchment/70 text-[12px] uppercase tracking-[0.2em] text-ink transition ${
-                    l.accent ? "py-2.5" : "py-3.5"
+                  className={`block border-b border-parchment/70 py-3.5 text-[12px] uppercase tracking-[0.2em] transition ${
+                    l.accent ? "font-medium text-gold" : "text-ink"
                   }`}
                 >
                   {l.accent ? (
-                    <span className="sale-badge inline-flex items-center gap-1.5 rounded-[2px] bg-wine px-3 py-1.5 font-semibold text-white shadow-sm shadow-wine/30">
-                      <span className="h-1.5 w-1.5 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-2.5">
+                      <span className="h-[5px] w-[5px] rotate-45 bg-current" aria-hidden="true" />
                       {l.label}
                     </span>
                   ) : (
