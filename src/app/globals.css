@@ -28,16 +28,10 @@
 
 @theme inline {
   /* font-logo = the RUBY CHOICE wordmark (Bodoni Moda); font-serif = headings
-     (Cormorant Garamond); font-sans = everything else (Jost). */
+     (Lora, soft); font-sans = everything else (Jost). */
   --font-logo: var(--font-brand), Georgia, "Times New Roman", serif;
   --font-serif: var(--font-display), Georgia, "Times New Roman", serif;
   --font-sans: var(--font-body), system-ui, -apple-system, sans-serif;
-}
-
-/* Cormorant's default numbers dip below the line (old-style); prices and
-   counts in headings read better with lining numbers. */
-.font-serif {
-  font-feature-settings: "lnum" 1;
 }
 
 body {

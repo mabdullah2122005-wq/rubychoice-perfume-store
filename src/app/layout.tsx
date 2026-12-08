@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Bodoni_Moda, Cormorant_Garamond, Jost } from "next/font/google";
+import { Bodoni_Moda, Lora, Jost } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
 import { site, socialProfiles } from "@/lib/site";
@@ -19,8 +19,9 @@ import { FavouritesProvider } from "@/components/FavouritesProvider";
 import { ToastProvider } from "@/components/ToastProvider";
 
 // Bodoni Moda (a classic high-contrast Didone) is the "RUBY CHOICE" logo only
-// (`font-logo`). Headings use Cormorant Garamond (`font-serif`): softer and
-// less sharp than Bodoni at large sizes. Jost (a clean geometric sans) is for
+// (`font-logo`). Headings use Lora (`font-serif`): a soft serif with even
+// strokes and rounded curves, so large headings never look sharp (the owner
+// found Bodoni and Cormorant too sharp). Jost (a clean geometric sans) is for
 // body text and labels.
 const logo = Bodoni_Moda({
   variable: "--font-brand",
@@ -28,12 +29,9 @@ const logo = Bodoni_Moda({
   axes: ["opsz"],
 });
 
-const display = Cormorant_Garamond({
+const display = Lora({
   variable: "--font-display",
   subsets: ["latin"],
-  // 500 is the lightest loaded: regular-weight headings resolve to it, which
-  // reads better than Cormorant's thin 400.
-  weight: ["500", "600", "700"],
   style: ["normal", "italic"],
 });
 
