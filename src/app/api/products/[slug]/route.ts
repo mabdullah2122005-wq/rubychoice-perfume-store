@@ -24,6 +24,7 @@ export async function GET(
         tags: true,
         colors: true,
         sizeOptions: true,
+        soldOut: true,
         priceCents: true,
         compareAtCents: true,
         stock: true,

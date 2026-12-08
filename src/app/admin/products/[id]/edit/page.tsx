@@ -49,6 +49,7 @@ export default async function EditProductPage({
           tags: parseStringList(product.tags).filter((t): t is TagSlug => tagSlugs.has(t)),
           sizeOptions: parseStringList(product.sizeOptions),
           colors: parseColors(product.colors),
+          soldOut: parseStringList(product.soldOut),
           priceCents: product.priceCents,
           compareAtCents: product.compareAtCents,
           stock: product.stock,

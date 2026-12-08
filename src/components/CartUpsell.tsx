@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useCart } from "./CartProvider";
 import ProductCard, { type ProductCardData } from "./ProductCard";
 import { formatPrice } from "@/lib/format";
-import { colorsFor, discountPercent, sizesFor, ONE_SIZE } from "@/lib/catalog";
+import { colorsFor, discountPercent, firstAvailableColor, sizesFor, soldOutSet, variantKey, ONE_SIZE } from "@/lib/catalog";
 
 // "Complete your order" suggestions (api/recommendations): pieces that go
 // with what's already in the bag. Compact rows in the cart drawer, a card
@@ -73,7 +73,10 @@ function UpsellRow({ product }: { product: ProductCardData }) {
   const { addItem, closeCart } = useCart();
   const sizes = sizesFor(product);
   const needsSize = !(sizes.length === 1 && sizes[0] === ONE_SIZE);
-  const color = colorsFor(product)[0];
+  const outSet = soldOutSet(product.soldOut);
+  const colors = colorsFor(product);
+  const color = colors[firstAvailableColor(colors, sizes, outSet)];
+  const isOut = (s: string) => outSet.has(variantKey(s, color?.name ?? ""));
   const [size, setSize] = useState("");
   const [missing, setMissing] = useState(false);
   const discount = discountPercent(product.priceCents, product.compareAtCents);
@@ -136,8 +139,8 @@ function UpsellRow({ product }: { product: ProductCardData }) {
               >
                 <option value="">{missing ? "Choose size" : "Size"}</option>
                 {sizes.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
+                  <option key={s} value={s} disabled={isOut(s)}>
+                    {isOut(s) ? `${s} · sold out` : s}
                   </option>
                 ))}
               </select>

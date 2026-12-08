@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { jsonError } from "@/lib/http";
 import { cardSelect } from "@/lib/product-query";
+import { anyVariantLeft } from "@/lib/catalog";
 
 // "Complete your order" picks for the cart drawer / cart page. Given the
 // product ids already in the bag, returns up to 4 in-stock products —
@@ -58,6 +59,7 @@ export async function GET(request: NextRequest) {
       return i === -1 ? order.length : i;
     };
     const sorted = candidates
+      .filter(anyVariantLeft)
       .map((p, i) => ({ p, i }))
       .sort((a, b) => rank(a.p.category) - rank(b.p.category) || a.i - b.i)
       .map(({ p }) => p);

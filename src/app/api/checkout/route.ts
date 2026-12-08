@@ -11,7 +11,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { redeemCoupon, CouponExhaustedError } from "@/lib/coupons";
 import { priceDiscounts } from "@/lib/pricing";
 import { getStoreSettings, storefrontClosed } from "@/lib/settings";
-import { isValidVariant, imageFor, variantLabel } from "@/lib/catalog";
+import { isValidVariant, isVariantSoldOut, imageFor, variantLabel } from "@/lib/catalog";
 
 class OutOfStockError extends Error {}
 class UnavailableLineError extends Error {}
@@ -69,6 +69,10 @@ export async function POST(request: NextRequest) {
       if (!isValidVariant(product, line.size, line.color)) throw new UnavailableLineError();
       perProductQty.set(line.id, (perProductQty.get(line.id) ?? 0) + line.quantity);
       const variant = variantLabel(line.color, line.size);
+      // Staff marked this size/colour sold out after it went into the bag.
+      if (isVariantSoldOut(product, line.size, line.color)) {
+        throw new UnavailableLineError(variant ? `${product.name} (${variant})` : product.name);
+      }
       return {
         product,
         label: variant ? `${product.name} (${variant})` : product.name,
@@ -350,7 +354,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ url: session.url });
   } catch (error) {
     if (error instanceof UnavailableLineError) {
-      return jsonError("Some items are no longer available in the selected size or colour. Please refresh your cart.", 409);
+      return jsonError(
+        error.message
+          ? `${error.message} is sold out. Please remove it from your bag or choose another size.`
+          : "Some items are no longer available in the selected size or colour. Please refresh your cart.",
+        409
+      );
     }
     console.error("checkout failed:", error);
     return jsonError("Checkout failed — please try again.", 500);

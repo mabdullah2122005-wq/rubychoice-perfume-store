@@ -95,6 +95,40 @@ body {
   .chip {
     @apply inline-flex items-center gap-1 rounded-[2px] border border-parchment bg-cream-dark px-3 py-1 text-[10px] uppercase tracking-[0.2em] text-ink-soft;
   }
+  /* Not available (sold out / not made): a thin line corner to corner through
+     a size button. Uses the text colour, so fade the text with it. */
+  .slash {
+    position: relative;
+    overflow: hidden;
+  }
+  .slash::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      to top right,
+      transparent calc(50% - 0.6px),
+      currentColor calc(50% - 0.6px),
+      currentColor calc(50% + 0.6px),
+      transparent calc(50% + 0.6px)
+    );
+  }
+  /* Colour swatch version: a dark line with light edges so it shows on
+     black and white swatches alike. */
+  .slash-swatch::after {
+    background: linear-gradient(
+      to top right,
+      transparent calc(50% - 2px),
+      rgb(255 255 255 / 0.9) calc(50% - 2px),
+      rgb(255 255 255 / 0.9) calc(50% - 0.7px),
+      var(--color-ink) calc(50% - 0.7px),
+      var(--color-ink) calc(50% + 0.7px),
+      rgb(255 255 255 / 0.9) calc(50% + 0.7px),
+      rgb(255 255 255 / 0.9) calc(50% + 2px),
+      transparent calc(50% + 2px)
+    );
+  }
   /* Small-caps label above a heading, led by a short hairline
      ("—— MOST LOVED"). Add .eyebrow-center for a hairline on both sides. */
   .eyebrow {

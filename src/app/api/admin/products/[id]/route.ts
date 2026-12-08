@@ -8,6 +8,7 @@ import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 import { dispatchBackInStock } from "@/lib/email";
 import { actorOf, recordActivity } from "@/lib/activity";
 import { formatPrice } from "@/lib/format";
+import { cleanSoldOut, parseColors, parseStringList, variantLabel } from "@/lib/catalog";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -26,7 +27,17 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
 
     const target = await db.product.findUnique({
       where: { id },
-      select: { id: true, stock: true, name: true, priceCents: true, compareAtCents: true, published: true },
+      select: {
+        id: true,
+        stock: true,
+        name: true,
+        priceCents: true,
+        compareAtCents: true,
+        published: true,
+        sizeOptions: true,
+        colors: true,
+        soldOut: true,
+      },
     });
     if (!target) return jsonError("Product not found.", 404);
 
@@ -40,7 +51,23 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
       }
     }
 
-    const { tags, sizeOptions, colors, ...rest } = parsed.data;
+    const { tags, sizeOptions, colors, soldOut, ...rest } = parsed.data;
+    // Sold-out marks follow the product's sizes/colours: a removed size or a
+    // renamed colour drops its marks.
+    const oldSoldOut = parseStringList(target.soldOut);
+    const touchesVariants = soldOut !== undefined || sizeOptions !== undefined || colors !== undefined;
+    const nextSizes = sizeOptions ?? parseStringList(target.sizeOptions);
+    const nextColors = colors ?? parseColors(target.colors);
+    const nextSoldOut = touchesVariants ? cleanSoldOut(soldOut ?? oldSoldOut, nextSizes, nextColors) : oldSoldOut;
+    // For the activity feed: marks added, and marks removed from sizes that still exist.
+    const keyLabel = (k: string) => {
+      const [size, color] = [k.slice(0, k.indexOf("|")), k.slice(k.indexOf("|") + 1)];
+      return variantLabel(color, size) || "One Size";
+    };
+    const nowSoldOut = nextSoldOut.filter((k) => !oldSoldOut.includes(k)).map(keyLabel);
+    const backInStock = cleanSoldOut(oldSoldOut, nextSizes, nextColors)
+      .filter((k) => !nextSoldOut.includes(k))
+      .map(keyLabel);
     const product = await db.product.update({
       where: { id },
       data: {
@@ -48,6 +75,7 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
         ...(tags !== undefined ? { tags: tags as Prisma.InputJsonValue } : {}),
         ...(sizeOptions !== undefined ? { sizeOptions: sizeOptions as Prisma.InputJsonValue } : {}),
         ...(colors !== undefined ? { colors: colors as Prisma.InputJsonValue } : {}),
+        ...(touchesVariants ? { soldOut: nextSoldOut as Prisma.InputJsonValue } : {}),
       },
     });
 
@@ -63,6 +91,8 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
         (product.compareAtCents ? `Sale "was" price set to ${formatPrice(product.compareAtCents)}` : "Sale \"was\" price removed"),
       target.published !== product.published && (product.published ? "Now visible in the shop" : "Hidden from the shop"),
       target.stock !== product.stock && `Stock ${target.stock} → ${product.stock}`,
+      nowSoldOut.length > 0 && `Sold out: ${nowSoldOut.join(", ")}`,
+      backInStock.length > 0 && `Back in stock: ${backInStock.join(", ")}`,
       target.name !== product.name && `Renamed from ${target.name}`,
     ].filter((c): c is string => Boolean(c));
     const important = target.priceCents !== product.priceCents || target.compareAtCents !== product.compareAtCents || target.published !== product.published;

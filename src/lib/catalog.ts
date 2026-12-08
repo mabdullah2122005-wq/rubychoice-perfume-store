@@ -10,6 +10,7 @@ export type VariantSource = {
   colors?: unknown;
   sizeOptions?: unknown;
   tags?: unknown;
+  soldOut?: unknown;
 };
 
 export const ONE_SIZE = "One Size";
@@ -94,4 +95,89 @@ export function isValidVariant(p: VariantSource, size: string, color: string): b
   const colors = parseColors(p.colors);
   const colorOk = colors.length === 0 ? color === "" : colors.some((c) => c.name === color);
   return sizeOk && colorOk;
+}
+
+// ---- Sold-out sizes -------------------------------------------------------
+// Staff mark single size/colour pairs as sold out (Product.soldOut, a JSON
+// list of "size|colour" keys). Sizes never contain "|" (validation.ts), so the
+// first "|" splits the key. Colour is "" for products without colours.
+
+export function variantKey(size: string, color: string): string {
+  return `${size}|${color}`;
+}
+
+/** Sold-out keys as a Set for quick lookups. */
+export function soldOutSet(raw: unknown): Set<string> {
+  return new Set(parseStringList(raw).filter((k) => k.includes("|")));
+}
+
+/** Drops keys whose size or colour the product no longer has. */
+export function cleanSoldOut(keys: string[], sizes: string[], colors: { name: string }[]): string[] {
+  const sizeList = sizes.length ? sizes : [ONE_SIZE];
+  const colorList = colors.length ? colors.map((c) => c.name) : [""];
+  const valid = new Set(sizeList.flatMap((s) => colorList.map((c) => variantKey(s, c))));
+  return [...new Set(keys)].filter((k) => valid.has(k));
+}
+
+/** True when staff marked this exact size + colour as sold out. */
+export function isVariantSoldOut(p: VariantSource, size: string, color: string): boolean {
+  return soldOutSet(p.soldOut).has(variantKey(size, color));
+}
+
+/** True when every size of this colour is sold out. */
+export function colorSoldOut(sizes: string[], soldOut: Set<string>, color: string): boolean {
+  return sizes.length > 0 && sizes.every((s) => soldOut.has(variantKey(s, color)));
+}
+
+/** True when at least one size/colour is not marked sold out (ignores stock). */
+export function anyVariantLeft(p: VariantSource): boolean {
+  const sizes = sizesFor(p);
+  const out = soldOutSet(p.soldOut);
+  return colorsFor(p).some((c) => !colorSoldOut(sizes, out, c.name));
+}
+
+/** Index of the first colour that still has a size left (0 if none do). */
+export function firstAvailableColor(colors: { name: string }[], sizes: string[], soldOut: Set<string>): number {
+  const i = colors.findIndex((c) => !colorSoldOut(sizes, soldOut, c.name));
+  return i < 0 ? 0 : i;
+}
+
+// ---- Bra sizes as band + cup ---------------------------------------------
+
+const CUP_ORDER = ["AA", "A", "B", "C", "D", "DD", "DDD", "E", "F", "FF", "G", "GG", "H"];
+
+function cupRank(cup: string): number {
+  const i = CUP_ORDER.indexOf(cup);
+  return i < 0 ? 100 + cup.charCodeAt(0) : i;
+}
+
+export type BraGrid = {
+  bands: string[];
+  cups: string[];
+  /** "34" + "B" → "34B" when the product is made in that size. */
+  sizeFor: (band: string, cup: string) => string | undefined;
+};
+
+/**
+ * Splits bra sizes ("32B", "34C", …) into separate band and cup choices.
+ * Returns null unless EVERY size is a bra size, so mixed lists stay as one
+ * row of buttons.
+ */
+export function braGrid(sizes: string[]): BraGrid | null {
+  if (sizes.length < 2) return null;
+  const map = new Map<string, string>();
+  const bands = new Set<string>();
+  const cups = new Set<string>();
+  for (const s of sizes) {
+    const m = /^(\d{2,3})([A-Z]{1,3})$/.exec(s);
+    if (!m) return null;
+    bands.add(m[1]);
+    cups.add(m[2]);
+    map.set(`${m[1]}|${m[2]}`, s);
+  }
+  return {
+    bands: [...bands].sort((a, b) => Number(a) - Number(b)),
+    cups: [...cups].sort((a, b) => cupRank(a) - cupRank(b) || a.localeCompare(b)),
+    sizeFor: (band, cup) => map.get(`${band}|${cup}`),
+  };
 }

@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { site } from "@/lib/site";
 import { formatPrice, formatDate } from "@/lib/format";
-import { colorsFor, featureList, parseColors, sizesFor, tagLabel, tagsFor } from "@/lib/catalog";
+import { colorSoldOut, colorsFor, featureList, parseColors, sizesFor, soldOutSet, tagLabel, tagsFor } from "@/lib/catalog";
 import { chartKind } from "@/lib/size-charts";
 import { collectionForCategory } from "@/lib/collections";
 import { cardSelect } from "@/lib/product-query";
@@ -105,6 +105,10 @@ export default async function ProductPage({ params, searchParams }: Props) {
 
   const colors = colorsFor(product).filter((c) => c.name);
   const sizes = sizesFor(product);
+  const soldOut = [...soldOutSet(product.soldOut)];
+  const outSet = new Set(soldOut);
+  const inStock =
+    product.stock > 0 && (colors.length ? colors.map((c) => c.name) : [""]).some((c) => !colorSoldOut(sizes, outSet, c));
   const tags = tagsFor(product);
   const features = featureList(product.features);
   const care = featureList(product.care);
@@ -142,7 +146,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
           priceCurrency: "PKR",
           price: (product.priceCents / 100).toFixed(2),
           priceValidUntil,
-          availability: product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+          availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
           itemCondition: "https://schema.org/NewCondition",
           seller: { "@id": `${site.url}/#organization` },
           shippingDetails: {
@@ -254,6 +258,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
           compareAtCents: product.compareAtCents,
           colors,
           sizes,
+          soldOut,
           chart: chartKind(sizes),
         }}
       >

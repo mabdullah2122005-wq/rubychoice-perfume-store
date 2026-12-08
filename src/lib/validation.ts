@@ -223,7 +223,10 @@ export const productSchema = z.object({
   tags: z.array(z.enum(site.tags.map((t) => t.slug) as [TagSlug, ...TagSlug[]])).max(13),
   // Sizes the shopper picks from, e.g. ["32B","34B"] or ["S","M","L"].
   // Empty = One Size.
-  sizeOptions: z.array(z.string().trim().min(1).max(20)).max(40),
+  sizeOptions: z.array(z.string().trim().min(1).max(20).regex(/^[^|]+$/, "Sizes can't contain “|”.")).max(40),
+  // Size/colour pairs marked sold out: "size|colour" keys (see lib/catalog.ts).
+  // Keys for sizes/colours the product doesn't have are dropped on save.
+  soldOut: z.array(z.string().max(70)).max(600).optional(),
   colors: z
     .array(
       z.object({

@@ -7,6 +7,7 @@ import { actorOf, recordActivity } from "@/lib/activity";
 import { formatPrice } from "@/lib/format";
 import { productSchema } from "@/lib/validation";
 import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
+import { cleanSoldOut } from "@/lib/catalog";
 
 export async function GET() {
   const admin = await staffFor("products");
@@ -33,7 +34,7 @@ export async function POST(request: NextRequest) {
     });
     if (existing) return jsonError("A product with this slug already exists.", 409);
 
-    const { tags, sizeOptions, colors, ...rest } = parsed.data;
+    const { tags, sizeOptions, colors, soldOut, ...rest } = parsed.data;
     const product = await db.product.create({
       data: {
         ...rest,
@@ -41,6 +42,7 @@ export async function POST(request: NextRequest) {
         tags: tags as Prisma.InputJsonValue,
         sizeOptions: sizeOptions as Prisma.InputJsonValue,
         colors: colors as Prisma.InputJsonValue,
+        soldOut: cleanSoldOut(soldOut ?? [], sizeOptions, colors) as Prisma.InputJsonValue,
       },
     });
     after(() =>

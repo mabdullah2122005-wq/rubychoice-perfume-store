@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { site, type TagSlug } from "@/lib/site";
+import { cleanSoldOut, ONE_SIZE, variantKey } from "@/lib/catalog";
 
 export type ProductFormValues = {
   slug: string;
@@ -18,6 +19,8 @@ export type ProductFormValues = {
   tags: TagSlug[];
   sizeOptions: string[];
   colors: { name: string; hex: string; image: string }[];
+  /** "size|colour" keys marked sold out (see lib/catalog.ts). */
+  soldOut: string[];
   priceCents: number;
   compareAtCents: number | null;
   stock: number;
@@ -39,6 +42,7 @@ const empty: ProductFormValues = {
   tags: [],
   sizeOptions: [...site.sizePresets.bra],
   colors: [],
+  soldOut: [],
   priceCents: 150000,
   compareAtCents: null,
   stock: 20,
@@ -133,6 +137,18 @@ export default function ProductForm({
   }
   function removeColor(i: number) {
     setForm((f) => ({ ...f, colors: f.colors.filter((_, idx) => idx !== i) }));
+  }
+  /** Marks the given size/colour keys sold out, or back in stock if they all already are. */
+  function toggleSoldOut(keys: string[]) {
+    setForm((f) => {
+      const next = new Set(f.soldOut);
+      const allOut = keys.every((k) => next.has(k));
+      for (const k of keys) {
+        if (allOut) next.delete(k);
+        else next.add(k);
+      }
+      return { ...f, soldOut: [...next] };
+    });
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -315,6 +331,14 @@ export default function ProductForm({
         )}
       </div>
 
+      <SoldOutPicker
+        sizes={form.sizeOptions}
+        colors={form.colors.map((c) => ({ name: c.name.trim(), hex: c.hex })).filter((c) => c.name)}
+        soldOut={form.soldOut}
+        onToggle={toggleSoldOut}
+        onClear={() => set("soldOut", [])}
+      />
+
       <div>
         <label className={labelClass} htmlFor="pf-image">Main image path</label>
         <input id="pf-image" className={inputClass} required maxLength={300} value={form.image} onChange={(e) => set("image", e.target.value)} />
@@ -364,5 +388,109 @@ export default function ProductForm({
         {busy ? "Saving…" : productId ? "Save changes" : "Create product"}
       </button>
     </form>
+  );
+}
+
+/**
+ * Tap sizes to mark them sold out, per colour (plus an "All colours" row
+ * when there are several). Shoppers see these crossed out and checkout
+ * refuses them.
+ */
+function SoldOutPicker({
+  sizes,
+  colors,
+  soldOut,
+  onToggle,
+  onClear,
+}: {
+  sizes: string[];
+  colors: { name: string; hex: string }[];
+  soldOut: string[];
+  onToggle: (keys: string[]) => void;
+  onClear: () => void;
+}) {
+  const sizeList = sizes.length ? sizes : [ONE_SIZE];
+  const rows = colors.length ? colors : [{ name: "", hex: "" }];
+  const marked = new Set(soldOut);
+  const count = cleanSoldOut(soldOut, sizes, colors).length;
+
+  const chip = (out: boolean) =>
+    `min-w-12 rounded-[2px] border px-2.5 py-1.5 text-xs font-medium tabular-nums transition ${
+      out ? "slash border-wine/40 bg-wine/5 text-wine/70" : "border-parchment bg-surface hover:border-ink/50"
+    }`;
+
+  return (
+    <div className="rounded-2xl border border-parchment p-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs uppercase tracking-widest text-ink-soft">Sold-out sizes</p>
+        {count > 0 && (
+          <button type="button" onClick={onClear} className="text-xs uppercase tracking-widest text-gold-dark hover:underline">
+            Clear all
+          </button>
+        )}
+      </div>
+      <p className="mt-1 text-xs text-ink-soft">
+        Tap a size to mark it sold out. Shoppers see it crossed out and can&rsquo;t order it. Tap it again when it&rsquo;s back.
+      </p>
+
+      <div className="mt-3 space-y-3">
+        {colors.length > 1 && (
+          <div>
+            <p className="mb-1.5 text-[11px] font-medium text-ink">All colours</p>
+            <div className="flex flex-wrap gap-1.5">
+              {sizeList.map((s) => {
+                const keys = colors.map((c) => variantKey(s, c.name));
+                const out = keys.every((k) => marked.has(k));
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={out}
+                    title={out ? `${s} is sold out in every colour. Tap to bring it back.` : `Mark ${s} sold out in every colour`}
+                    onClick={() => onToggle(keys)}
+                    className={chip(out)}
+                  >
+                    {s}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {rows.map((c, i) => (
+          <div key={`${c.name}-${i}`}>
+            {c.name && (
+              <p className="mb-1.5 flex items-center gap-1.5 text-[11px] text-ink-soft">
+                <span className="h-3 w-3 rounded-full border border-black/10" style={{ backgroundColor: c.hex }} />
+                {c.name}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-1.5">
+              {sizeList.map((s) => {
+                const key = variantKey(s, c.name);
+                const out = marked.has(key);
+                const label = `${s}${c.name ? ` in ${c.name}` : ""}`;
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={out}
+                    title={out ? `${label} is sold out. Tap to bring it back.` : `Mark ${label} sold out`}
+                    onClick={() => onToggle([key])}
+                    className={chip(out)}
+                  >
+                    {s}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <p className="mt-3 text-xs text-ink-soft">
+        {count > 0 ? `${count} marked sold out.` : "Everything is in stock."}
+      </p>
+    </div>
   );
 }

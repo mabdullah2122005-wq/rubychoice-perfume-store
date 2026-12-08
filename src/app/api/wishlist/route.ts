@@ -23,6 +23,7 @@ export async function GET() {
           compareAtCents: true,
           colors: true,
           sizeOptions: true,
+          soldOut: true,
           stock: true,
           image: true,
           published: true,

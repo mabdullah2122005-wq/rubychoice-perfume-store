@@ -4,7 +4,17 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { formatPrice } from "@/lib/format";
-import { colorsFor, discountPercent, sizesFor, tagsFor, ONE_SIZE } from "@/lib/catalog";
+import {
+  colorSoldOut,
+  colorsFor,
+  discountPercent,
+  firstAvailableColor,
+  sizesFor,
+  soldOutSet,
+  tagsFor,
+  variantKey,
+  ONE_SIZE,
+} from "@/lib/catalog";
 import { useCart } from "./CartProvider";
 import FavouriteButton from "./FavouriteButton";
 import StarRating from "./StarRating";
@@ -24,6 +34,8 @@ export type ProductCardData = {
   colors?: unknown;
   sizeOptions?: unknown;
   tags?: unknown;
+  /** "size|colour" keys marked sold out (lib/catalog.ts). */
+  soldOut?: unknown;
   /** Pass `reviews: { select: { rating: true } }` from the query to show stars. */
   reviews?: { rating: number }[];
 };
@@ -43,8 +55,9 @@ export default function ProductCard({
   const colors = colorsFor(product);
   const sizes = sizesFor(product);
   const needsSize = !(sizes.length === 1 && sizes[0] === ONE_SIZE);
+  const outSet = soldOutSet(product.soldOut);
 
-  const [colorIdx, setColorIdx] = useState(0);
+  const [colorIdx, setColorIdx] = useState(() => firstAvailableColor(colors, sizes, outSet));
   const [previewIdx, setPreviewIdx] = useState<number | null>(null);
   const [size, setSize] = useState("");
   const [qty, setQty] = useState(1);
@@ -55,7 +68,14 @@ export default function ProductCard({
   const color = colors[colorIdx] ?? colors[0];
   const shown = colors[previewIdx ?? colorIdx] ?? color;
   const image = shown.image || product.image;
-  const soldOut = product.stock <= 0;
+  const soldOut = product.stock <= 0 || colors.every((c) => colorSoldOut(sizes, outSet, c.name));
+  const colorOut = colorSoldOut(sizes, outSet, color.name);
+  const isOut = (s: string) => outSet.has(variantKey(s, color.name));
+
+  function pickColor(i: number) {
+    setColorIdx(i);
+    if (size && outSet.has(variantKey(size, colors[i].name))) setSize("");
+  }
   const lowStock = !soldOut && product.stock <= 5;
   const maxQty = Math.max(1, Math.min(MAX_QTY, product.stock));
   const discount = discountPercent(product.priceCents, product.compareAtCents);
@@ -67,8 +87,8 @@ export default function ProductCard({
   const selectId = `size-${product.id}`;
 
   function add() {
-    if (soldOut) return;
-    if (needsSize && !size) {
+    if (soldOut || colorOut) return;
+    if (needsSize && (!size || isOut(size))) {
       setSizeError(true);
       sizeRef.current?.focus();
       return;
@@ -167,23 +187,26 @@ export default function ProductCard({
             aria-label={`Colour: ${color.name}`}
             onMouseLeave={() => setPreviewIdx(null)}
           >
-            {colors.slice(0, MAX_SWATCHES).map((c, i) => (
-              <button
-                key={c.name}
-                type="button"
-                title={c.name}
-                aria-label={c.name}
-                aria-pressed={i === colorIdx}
-                onClick={() => setColorIdx(i)}
-                onMouseEnter={() => setPreviewIdx(i)}
-                onFocus={() => setPreviewIdx(i)}
-                onBlur={() => setPreviewIdx(null)}
-                className={`h-4 w-4 rounded-full border border-ink/15 transition sm:h-[18px] sm:w-[18px] ${
-                  i === colorIdx ? "ring-1 ring-ink ring-offset-2 ring-offset-cream" : "hover:scale-110"
-                }`}
-                style={{ backgroundColor: c.hex }}
-              />
-            ))}
+            {colors.slice(0, MAX_SWATCHES).map((c, i) => {
+              const out = colorSoldOut(sizes, outSet, c.name);
+              return (
+                <button
+                  key={c.name}
+                  type="button"
+                  title={out ? `${c.name} (sold out)` : c.name}
+                  aria-label={out ? `${c.name}, sold out` : c.name}
+                  aria-pressed={i === colorIdx}
+                  onClick={() => pickColor(i)}
+                  onMouseEnter={() => setPreviewIdx(i)}
+                  onFocus={() => setPreviewIdx(i)}
+                  onBlur={() => setPreviewIdx(null)}
+                  className={`h-4 w-4 rounded-full border border-ink/15 transition sm:h-[18px] sm:w-[18px] ${
+                    out ? "slash slash-swatch opacity-70" : ""
+                  } ${i === colorIdx ? "ring-1 ring-ink ring-offset-2 ring-offset-cream" : "hover:scale-110"}`}
+                  style={{ backgroundColor: c.hex }}
+                />
+              );
+            })}
             {colors.length > MAX_SWATCHES && (
               <span className="text-[11px] text-ink-soft">+{colors.length - MAX_SWATCHES}</span>
             )}
@@ -215,8 +238,8 @@ export default function ProductCard({
                   >
                     <option value="">Size</option>
                     {sizes.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
+                      <option key={s} value={s} disabled={isOut(s)}>
+                        {isOut(s) ? `${s} · sold out` : s}
                       </option>
                     ))}
                   </select>
@@ -269,13 +292,13 @@ export default function ProductCard({
           )}
           <button
             type="button"
-            disabled={soldOut}
+            disabled={soldOut || colorOut}
             onClick={add}
             className={`mt-1.5 h-10 w-full rounded-[2px] text-[10px] font-medium uppercase tracking-[0.2em] transition active:scale-[0.99] sm:text-[11px] ${
               added ? "bg-gold text-cream" : "bg-ink text-cream hover:bg-gold"
             } disabled:cursor-not-allowed disabled:bg-ink/30`}
           >
-            {soldOut ? "Sold out" : added ? "Added to bag ✓" : "Add to bag"}
+            {soldOut ? "Sold out" : colorOut ? "Colour sold out" : added ? "Added to bag ✓" : "Add to bag"}
           </button>
         </div>
       </div>

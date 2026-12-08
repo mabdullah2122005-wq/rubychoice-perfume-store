@@ -44,6 +44,10 @@ model Product {
   tags           Json? // ["padded", "cotton", "bridal", …] — see site.tags
   colors         Json? // [{ name, hex, image }] — first colour is the default
   sizeOptions    Json? // ["32B", "34B", …] or ["S", "M", "L"]; empty = One Size
+  // Size/colour pairs staff marked sold out, as "size|colour" keys
+  // (["34B|Black", "M|"]; colour "" for products without colours). Shown
+  // crossed out on the store and refused at checkout. See src/lib/catalog.ts.
+  soldOut        Json?
   // ---- Legacy perfume fields (unused since the lingerie relaunch; kept so
   // the old catalog and its order history stay readable) ----
   productType    String              @default("")

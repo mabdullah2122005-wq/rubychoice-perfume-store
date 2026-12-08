@@ -2,9 +2,18 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatPrice } from "@/lib/format";
-import { discountPercent, ONE_SIZE, variantLabel, type ColorOption } from "@/lib/catalog";
+import {
+  braGrid,
+  colorSoldOut,
+  discountPercent,
+  firstAvailableColor,
+  ONE_SIZE,
+  variantKey,
+  variantLabel,
+  type ColorOption,
+} from "@/lib/catalog";
 import { site } from "@/lib/site";
 import { useCart } from "./CartProvider";
 import { trackShopEvent } from "@/lib/track";
@@ -22,8 +31,18 @@ export type PurchaseProduct = {
   compareAtCents: number | null;
   colors: ColorOption[];
   sizes: string[];
+  /** "size|colour" keys staff marked sold out. */
+  soldOut: string[];
   chart: "bra" | "letter" | "none";
 };
+
+/** Size button: dark when picked, crossed out when it can't be bought. */
+function sizeButtonClass(selected: boolean, unavailable: boolean, error: boolean): string {
+  const base = "min-w-12 rounded-[2px] border px-3 py-2.5 text-sm font-medium tabular-nums transition";
+  if (unavailable) return `${base} slash cursor-not-allowed border-parchment bg-cream-dark/50 text-ink-soft/70`;
+  if (selected) return `${base} border-ink bg-ink text-cream`;
+  return `${base} ${error ? "border-wine/50 hover:border-ink" : "border-parchment hover:border-ink/60"}`;
+}
 
 /**
  * Product page purchase area: colour-aware gallery (left) + buy box (right),
@@ -43,10 +62,18 @@ export default function ProductPurchase({
 }) {
   const router = useRouter();
   const { addItem } = useCart();
-  const startIdx = Math.max(0, product.colors.findIndex((c) => c.name === initialColor));
-  const [colorIdx, setColorIdx] = useState(startIdx);
+  const soldSet = useMemo(() => new Set(product.soldOut), [product.soldOut]);
+  // Bras with sizes like "34C" get two rows: band, then cup.
+  const grid = useMemo(() => braGrid(product.sizes), [product.sizes]);
+
+  const linkedIdx = product.colors.findIndex((c) => c.name === initialColor);
+  const [colorIdx, setColorIdx] = useState(
+    linkedIdx >= 0 ? linkedIdx : firstAvailableColor(product.colors, product.sizes, soldSet)
+  );
   const onlyOneSize = product.sizes.length === 1;
-  const [size, setSize] = useState<string>(onlyOneSize ? product.sizes[0] : "");
+  const [flatSize, setFlatSize] = useState<string>(onlyOneSize ? product.sizes[0] : "");
+  const [band, setBand] = useState("");
+  const [cup, setCup] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [sizeError, setSizeError] = useState(false);
   const [added, setAdded] = useState(false);
@@ -55,9 +82,44 @@ export default function ProductPurchase({
   const sizeRef = useRef<HTMLDivElement>(null);
 
   const color = product.colors[colorIdx] ?? product.colors[0];
+  const colorName = color?.name ?? "";
   const image = color?.image || product.image;
-  const soldOut = product.stock <= 0;
   const discount = discountPercent(product.priceCents, product.compareAtCents);
+
+  // ---- What can be bought (staff mark single size/colour pairs sold out) ----
+  const isOut = (s: string, c = colorName) => soldSet.has(variantKey(s, c));
+  const canBuy = (s: string | undefined, c = colorName): s is string => Boolean(s) && !isOut(s!, c);
+  const colorNames = product.colors.length ? product.colors.map((c) => c.name) : [""];
+  const everythingOut = colorNames.every((c) => colorSoldOut(product.sizes, soldSet, c));
+  const soldOut = product.stock <= 0 || everythingOut;
+  const thisColorOut = !soldOut && colorSoldOut(product.sizes, soldSet, colorName);
+  const bandOk = (b: string, c = colorName) => grid!.cups.some((x) => canBuy(grid!.sizeFor(b, x), c));
+  const cupOk = (x: string) =>
+    band ? canBuy(grid!.sizeFor(band, x)) : grid!.bands.some((b) => canBuy(grid!.sizeFor(b, x)));
+
+  const size = grid ? (band && cup ? (grid.sizeFor(band, cup) ?? "") : "") : flatSize;
+  const sizeReady = Boolean(size) && !isOut(size);
+  const hasCrossed = grid
+    ? grid.bands.some((b) => !bandOk(b)) || grid.cups.some((x) => !cupOk(x))
+    : product.sizes.some((s) => isOut(s));
+
+  function pickColor(i: number) {
+    setColorIdx(i);
+    const next = product.colors[i]?.name ?? "";
+    // Drop a size choice that is sold out in the new colour.
+    if (grid) {
+      if (band && !bandOk(band, next)) {
+        setBand("");
+        setCup("");
+      } else if (band && cup && !canBuy(grid.sizeFor(band, cup), next)) setCup("");
+    } else if (flatSize && !onlyOneSize && isOut(flatSize, next)) setFlatSize("");
+  }
+
+  function pickBand(b: string) {
+    setBand(b);
+    if (cup && !canBuy(grid!.sizeFor(b, cup))) setCup("");
+    setSizeError(false);
+  }
 
   // Product view for the ad pixels (no-op when none are set up).
   useEffect(() => {
@@ -78,14 +140,14 @@ export default function ProductPurchase({
   }, []);
 
   function requireSize(): boolean {
-    if (size) return true;
+    if (sizeReady) return true;
     setSizeError(true);
     sizeRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     return false;
   }
 
   function add(goToCheckout = false) {
-    if (soldOut || !requireSize()) return;
+    if (soldOut || thisColorOut || !requireSize()) return;
     addItem(
       {
         id: product.id,
@@ -135,7 +197,7 @@ export default function ProductPurchase({
               <button
                 key={c.name}
                 type="button"
-                onClick={() => setColorIdx(i)}
+                onClick={() => pickColor(i)}
                 aria-label={`Show ${c.name}`}
                 aria-pressed={i === colorIdx}
                 className={`relative aspect-[4/5] w-16 shrink-0 overflow-hidden border transition sm:w-20 ${
@@ -173,63 +235,135 @@ export default function ProductPurchase({
           <div className="mt-6">
             <p className="mb-2 text-sm">
               <span className="text-ink-soft">Colour:</span> <span className="font-medium">{color.name}</span>
+              {thisColorOut && <span className="text-wine"> · Sold out</span>}
             </p>
             <div className="flex flex-wrap gap-2.5" role="radiogroup" aria-label="Colour">
-              {product.colors.map((c, i) => (
-                <button
-                  key={c.name}
-                  type="button"
-                  role="radio"
-                  aria-checked={i === colorIdx}
-                  aria-label={c.name}
-                  title={c.name}
-                  onClick={() => setColorIdx(i)}
-                  className={`h-9 w-9 rounded-full border transition ${
-                    i === colorIdx ? "ring-2 ring-gold ring-offset-2 ring-offset-cream" : "border-ink/15 hover:scale-110"
-                  }`}
-                  style={{ backgroundColor: c.hex }}
-                />
-              ))}
+              {product.colors.map((c, i) => {
+                const out = colorSoldOut(product.sizes, soldSet, c.name);
+                return (
+                  <button
+                    key={c.name}
+                    type="button"
+                    role="radio"
+                    aria-checked={i === colorIdx}
+                    aria-label={out ? `${c.name}, sold out` : c.name}
+                    title={out ? `${c.name} (sold out)` : c.name}
+                    onClick={() => pickColor(i)}
+                    className={`h-9 w-9 rounded-full border transition ${out ? "slash slash-swatch opacity-70" : ""} ${
+                      i === colorIdx ? "ring-2 ring-gold ring-offset-2 ring-offset-cream" : "border-ink/15 hover:scale-110"
+                    }`}
+                    style={{ backgroundColor: c.hex }}
+                  />
+                );
+              })}
             </div>
+            {thisColorOut && (
+              <p className="mt-2 text-sm text-wine">Sold out in {color.name}. Please pick another colour.</p>
+            )}
           </div>
         )}
 
-        {/* Size */}
+        {/* Size: bras as band + cup, everything else as one row */}
         {!(onlyOneSize && product.sizes[0] === ONE_SIZE) && (
           <div className="mt-6" ref={sizeRef}>
             <div className="mb-2 flex items-center justify-between">
               <p className="text-sm">
                 <span className="text-ink-soft">Size:</span>{" "}
-                <span className="font-medium">{size || "Select your size"}</span>
+                <span className="font-medium">
+                  {size || (grid ? (band ? `${band}, now pick a cup` : "Pick band and cup") : "Select your size")}
+                </span>
               </p>
               <SizeGuideDialog kind={product.chart} />
             </div>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Size">
-              {product.sizes.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  role="radio"
-                  aria-checked={size === s}
-                  onClick={() => {
-                    setSize(s);
-                    setSizeError(false);
-                  }}
-                  className={`min-w-14 rounded-[2px] border px-3 py-2.5 text-sm font-medium tabular-nums transition ${
-                    size === s
-                      ? "border-ink bg-ink text-cream"
-                      : sizeError
-                        ? "border-wine/50 hover:border-ink"
-                        : "border-parchment hover:border-ink/60"
-                  }`}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
+
+            {grid ? (
+              <div className="space-y-3">
+                <div>
+                  <p className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.2em] text-ink-soft">Band (number)</p>
+                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Band size">
+                    {grid.bands.map((b) => {
+                      const off = !bandOk(b);
+                      return (
+                        <button
+                          key={b}
+                          type="button"
+                          role="radio"
+                          aria-checked={band === b}
+                          aria-label={off ? `Band ${b}, sold out` : `Band ${b}`}
+                          title={off ? `${b} is sold out` : undefined}
+                          disabled={off}
+                          onClick={() => pickBand(b)}
+                          className={sizeButtonClass(band === b, off, sizeError && !band)}
+                        >
+                          {b}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div>
+                  <p className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.2em] text-ink-soft">Cup (letter)</p>
+                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Cup size">
+                    {grid.cups.map((x) => {
+                      const off = !cupOk(x);
+                      const why = band && grid.sizeFor(band, x) ? `${band}${x} is sold out` : band ? `No ${x} cup in ${band}` : `${x} cup is sold out`;
+                      return (
+                        <button
+                          key={x}
+                          type="button"
+                          role="radio"
+                          aria-checked={cup === x}
+                          aria-label={off ? `Cup ${x}, ${why}` : `Cup ${x}`}
+                          title={off ? why : undefined}
+                          disabled={off}
+                          onClick={() => {
+                            setCup(x);
+                            setSizeError(false);
+                          }}
+                          className={sizeButtonClass(cup === x, off, sizeError && Boolean(band) && !cup)}
+                        >
+                          {x}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Size">
+                {product.sizes.map((s) => {
+                  const off = isOut(s);
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      role="radio"
+                      aria-checked={flatSize === s}
+                      aria-label={off ? `${s}, sold out` : s}
+                      title={off ? `${s} is sold out` : undefined}
+                      disabled={off}
+                      onClick={() => {
+                        setFlatSize(s);
+                        setSizeError(false);
+                      }}
+                      className={sizeButtonClass(flatSize === s, off, sizeError)}
+                    >
+                      {s}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {!soldOut && !thisColorOut && hasCrossed && (
+              <p className="mt-2.5 flex items-center gap-2 text-xs text-ink-soft">
+                <span className="slash inline-block h-4 w-6 rounded-[2px] border border-parchment bg-cream-dark/50 text-ink-soft/70" aria-hidden="true" />
+                {grid ? "Crossed out = not available" : "Crossed out = sold out"}
+              </p>
+            )}
             {sizeError && (
               <p className="mt-2 text-sm text-wine" role="alert">
-                Please select your size.
+                {grid ? (band ? "Please pick your cup size." : "Please pick your band and cup size.") : "Please select your size."}
               </p>
             )}
           </div>
@@ -263,15 +397,20 @@ export default function ProductPurchase({
                   +
                 </button>
               </div>
-              <button type="button" onClick={() => add()} className="btn-primary flex-1 !px-4">
-                {added ? "Added to bag ✓" : "Add to bag"}
+              <button type="button" onClick={() => add()} disabled={thisColorOut} className="btn-primary flex-1 !px-4">
+                {thisColorOut ? `Sold out in ${colorName}` : added ? "Added to bag ✓" : "Add to bag"}
               </button>
               <FavouriteButton
                 variant="full"
                 product={{ id: product.id, slug: product.slug, name: product.name, image: product.image, priceCents: product.priceCents }}
               />
             </div>
-            <button type="button" onClick={() => add(true)} className="btn-outline w-full">
+            <button
+              type="button"
+              onClick={() => add(true)}
+              disabled={thisColorOut}
+              className="btn-outline w-full disabled:cursor-not-allowed disabled:opacity-40"
+            >
               Buy now · Cash on Delivery
             </button>
             <a
@@ -326,9 +465,10 @@ export default function ProductPurchase({
               type="button"
               tabIndex={showSticky ? 0 : -1}
               onClick={() => add()}
+              disabled={thisColorOut}
               className="btn-primary shrink-0 !px-5 !py-3"
             >
-              {added ? "Added ✓" : size ? "Add to bag" : "Select size"}
+              {thisColorOut ? "Sold out" : added ? "Added ✓" : sizeReady ? "Add to bag" : "Select size"}
             </button>
           </div>
         </div>
