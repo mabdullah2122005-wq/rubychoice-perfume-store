@@ -12,55 +12,60 @@ datasource db {
 }
 
 model User {
-  id           String         @id @default(cuid())
-  email        String         @unique
-  name         String
-  passwordHash String
-  role         String         @default("CUSTOMER") // CUSTOMER | STAFF | ADMIN (SQLite has no enums)
+  id                  String               @id @default(cuid())
+  email               String               @unique
+  name                String
+  passwordHash        String
+  role                String               @default("CUSTOMER") // CUSTOMER | STAFF | ADMIN (SQLite has no enums)
   // STAFF only: back-office areas they may open, e.g. ["orders","products"]
   // (see STAFF_AREAS in src/lib/staff.ts). ADMIN (the owner) sees everything.
-  permissions  Json?
-  createdAt    DateTime       @default(now())
-  orders       Order[]
-  reviews      Review[]
-  wishlist     WishlistItem[]
-  resetTokens  PasswordResetToken[]
+  permissions         Json?
+  // Back office: activity newer than this shows as unread in the bell.
+  notificationsSeenAt DateTime?
+  createdAt           DateTime             @default(now())
+  orders              Order[]
+  reviews             Review[]
+  wishlist            WishlistItem[]
+  resetTokens         PasswordResetToken[]
 }
 
 model Product {
-  id             String         @id @default(cuid())
-  slug           String         @unique
+  id             String              @id @default(cuid())
+  slug           String              @unique
   name           String
   tagline        String
   description    String
   // ---- Lingerie catalog (current) — allowed values live in src/lib/site.ts ----
-  category       String         @default("") // Bras | Panties | Bra & Panty Sets | Nightwear | Shapewear | Camisoles & Slips
-  style          String         @default("") // e.g. "T-Shirt Bra", "Push-Up Bra", "High-Waist Brief"
-  fabric         String         @default("") // e.g. "95% cotton, 5% spandex"
-  features       String         @default("") // one highlight per line
-  care           String         @default("") // washing instructions
+  category       String              @default("") // Bras | Panties | Bra & Panty Sets | Nightwear | Shapewear | Camisoles & Slips
+  style          String              @default("") // e.g. "T-Shirt Bra", "Push-Up Bra", "High-Waist Brief"
+  fabric         String              @default("") // e.g. "95% cotton, 5% spandex"
+  features       String              @default("") // one highlight per line
+  care           String              @default("") // washing instructions
   tags           Json? // ["padded", "cotton", "bridal", …] — see site.tags
   colors         Json? // [{ name, hex, image }] — first colour is the default
   sizeOptions    Json? // ["32B", "34B", …] or ["S", "M", "L"]; empty = One Size
   // ---- Legacy perfume fields (unused since the lingerie relaunch; kept so
   // the old catalog and its order history stay readable) ----
-  productType    String         @default("")
-  scentFamily    String         @default("")
-  gender         String         @default("Women")
-  notesTop       String         @default("")
-  notesHeart     String         @default("")
-  notesBase      String         @default("")
-  sizeMl         Int            @default(0)
+  productType    String              @default("")
+  scentFamily    String              @default("")
+  gender         String              @default("Women")
+  notesTop       String              @default("")
+  notesHeart     String              @default("")
+  notesBase      String              @default("")
+  sizeMl         Int                 @default(0)
   sizes          Json?
   // ----
   priceCents     Int
   compareAtCents Int?
-  stock          Int            @default(0)
+  // What the business pays per piece (paisa) — for cost of goods sold and
+  // profit in /admin/finance. Null = not entered yet.
+  costCents      Int?
+  stock          Int                 @default(0)
   image          String
-  featured       Boolean        @default(false)
-  published      Boolean        @default(true)
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  featured       Boolean             @default(false)
+  published      Boolean             @default(true)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
   reviews        Review[]
   orderItems     OrderItem[]
   wishlistedBy   WishlistItem[]
@@ -99,44 +104,44 @@ model WishlistItem {
 }
 
 model Order {
-  id              String      @id @default(cuid())
-  orderNumber     Int         @unique @default(autoincrement()) // short, human-facing order id (shown as RC-…)
-  status          String      @default("PENDING") // PENDING | CONFIRMED | PAID | SHIPPED | DELIVERED | CANCELLED
-  paymentMethod   String      @default("COD") // COD | BANK | CARD
-  email           String
-  phone           String      @default("")
-  totalCents      Int
-  shippingCents   Int         @default(0)
-  discountCents   Int         @default(0) // total discount: coupon + automatic
-  couponCode      String?
+  id                String       @id @default(cuid())
+  orderNumber       Int          @unique @default(autoincrement()) // short, human-facing order id (shown as RC-…)
+  status            String       @default("PENDING") // PENDING | CONFIRMED | PAID | SHIPPED | DELIVERED | CANCELLED
+  paymentMethod     String       @default("COD") // COD | BANK | CARD
+  email             String
+  phone             String       @default("")
+  totalCents        Int
+  shippingCents     Int          @default(0)
+  discountCents     Int          @default(0) // total discount: coupon + automatic
+  couponCode        String?
   autoDiscountName  String? // automatic discount applied, e.g. "Buy 2, save 10%"
-  autoDiscountCents Int     @default(0) // its part of discountCents
-  currency        String      @default("pkr")
-  stripeSessionId String?     @unique
-  courierName     String? // e.g. TCS, Leopards — set when marked SHIPPED
-  trackingNumber  String?
-  shippingName    String
-  addressLine1    String
-  addressLine2    String?
-  city            String
-  province        String?
-  postalCode      String
-  country         String      @default("Pakistan")
-  customerNote    String      @default("") // delivery instructions typed at checkout
-  tags            Json? // back-office labels, e.g. ["vip","exchange"]
+  autoDiscountCents Int          @default(0) // its part of discountCents
+  currency          String       @default("pkr")
+  stripeSessionId   String?      @unique
+  courierName       String? // e.g. TCS, Leopards — set when marked SHIPPED
+  trackingNumber    String?
+  shippingName      String
+  addressLine1      String
+  addressLine2      String?
+  city              String
+  province          String?
+  postalCode        String
+  country           String       @default("Pakistan")
+  customerNote      String       @default("") // delivery instructions typed at checkout
+  tags              Json? // back-office labels, e.g. ["vip","exchange"]
   // Where the order came from (last non-direct visit, from UTM tags or the referrer).
-  utmSource       String?
-  utmMedium       String?
-  utmCampaign     String?
-  utmContent      String?
-  referrer        String?
-  landingPage     String?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
-  user            User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
-  userId          String?
-  items           OrderItem[]
-  events          OrderEvent[]
+  utmSource         String?
+  utmMedium         String?
+  utmCampaign       String?
+  utmContent        String?
+  referrer          String?
+  landingPage       String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  user              User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId            String?
+  items             OrderItem[]
+  events            OrderEvent[]
 }
 
 // Order timeline: placed, status changes, staff comments, tag edits.
@@ -209,6 +214,9 @@ model OrderItem {
   priceCents Int // snapshot at purchase time
   quantity   Int
   image      String
+  // Unit cost (paisa), frozen from Product.costCents when the month's report
+  // is closed, so later cost changes don't rewrite past profit.
+  costCents  Int?
   order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   orderId    String
   product    Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
@@ -216,31 +224,31 @@ model OrderItem {
 }
 
 model Coupon {
-  id              String    @id @default(cuid())
-  code            String    @unique // stored uppercase
-  kind            String // PERCENT | FIXED (SQLite has no enums)
-  value           Int // percent (1-90) or paisa amount
-  minSubtotalCents Int      @default(0)
-  maxUses         Int? // null = unlimited
-  usedCount       Int       @default(0)
-  active          Boolean   @default(true)
-  expiresAt       DateTime?
-  createdAt       DateTime  @default(now())
+  id               String    @id @default(cuid())
+  code             String    @unique // stored uppercase
+  kind             String // PERCENT | FIXED (SQLite has no enums)
+  value            Int // percent (1-90) or paisa amount
+  minSubtotalCents Int       @default(0)
+  maxUses          Int? // null = unlimited
+  usedCount        Int       @default(0)
+  active           Boolean   @default(true)
+  expiresAt        DateTime?
+  createdAt        DateTime  @default(now())
 }
 
 // Singleton (id "main") — storefront mode + editable cover/announcement copy.
 model StoreSettings {
-  id           String    @id @default("main")
-  mode         String    @default("LIVE") // LIVE | COMING_SOON | MAINTENANCE
-  coverTitle   String    @default("")
-  coverMessage String    @default("")
-  launchAt     DateTime?
-  announcement String    @default("")
+  id            String    @id @default("main")
+  mode          String    @default("LIVE") // LIVE | COMING_SOON | MAINTENANCE
+  coverTitle    String    @default("")
+  coverMessage  String    @default("")
+  launchAt      DateTime?
+  announcement  String    @default("")
   // Ad / analytics tracking IDs (empty = off). Validated formats only.
-  metaPixelId   String   @default("")
-  ga4Id         String   @default("")
-  tiktokPixelId String   @default("")
-  updatedAt    DateTime  @updatedAt
+  metaPixelId   String    @default("")
+  ga4Id         String    @default("")
+  tiktokPixelId String    @default("")
+  updatedAt     DateTime  @updatedAt
 }
 
 model NewsletterSubscriber {
@@ -280,4 +288,138 @@ model ContactMessage {
   subject   String
   message   String
   createdAt DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Finance & partners (/admin/finance). Money is integer paisa throughout.
+// ---------------------------------------------------------------------------
+
+// A business owner. Active partners' shareBps should total 10000 (= 100%);
+// profit and every other number is split by these shares.
+model Partner {
+  id            String               @id @default(cuid())
+  name          String
+  email         String // also how a signed-in back-office user is matched to "their" partner
+  phone         String               @default("")
+  shareBps      Int // ownership share in basis points: 3334 = 33.34%
+  active        Boolean              @default(true)
+  joinedAt      DateTime             @default(now()) // profit is shared from this month on
+  // Email preferences (the in-app feed always shows everything)
+  emailOrders   Boolean              @default(true) // instant: new orders, payments, cancellations
+  emailMoney    Boolean              @default(true) // instant: expenses, income, deposits, withdrawals, reports
+  emailStore    Boolean              @default(true) // instant: products, prices, stock alerts, discounts, settings, staff
+  dailySummary  Boolean              @default(true) // every morning: yesterday's numbers + all activity
+  monthlyReport Boolean              @default(true) // 1st of the month: last month's full report
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  capital       PartnerTransaction[]
+  paidEntries   FinanceEntry[]
+}
+
+// An expense or a non-website income (offline sale, wholesale…).
+model FinanceEntry {
+  id              String   @id @default(cuid())
+  type            String // EXPENSE | INCOME
+  date            DateTime
+  category        String // keys in src/lib/validation.ts (EXPENSE_CATEGORY_KEYS / INCOME_CATEGORY_KEYS)
+  description     String
+  amountCents     Int
+  method          String   @default("CASH") // CASH | BANK | JAZZCASH | EASYPAISA | CARD | OTHER
+  vendor          String   @default("")
+  // Set when a partner paid from their own pocket: counts as their contribution.
+  paidByPartner   Partner? @relation(fields: [paidByPartnerId], references: [id], onDelete: SetNull)
+  paidByPartnerId String?
+  recurring       Boolean  @default(false) // monthly: the daily cron copies it into each new month
+  recurringFromId String? // the recurring entry this copy came from
+  fileId          String? // receipt (StoredFile)
+  createdBy       String   @default("")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([date])
+  @@index([recurringFromId])
+}
+
+// Money a partner put into or took out of the business.
+model PartnerTransaction {
+  id          String   @id @default(cuid())
+  partner     Partner  @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  partnerId   String
+  kind        String // CONTRIBUTION | WITHDRAWAL
+  amountCents Int
+  date        DateTime
+  method      String   @default("CASH")
+  note        String   @default("")
+  createdBy   String   @default("")
+  createdAt   DateTime @default(now())
+
+  @@index([partnerId, date])
+}
+
+// Business paperwork: agreements, invoices, licences, bank statements…
+model BusinessDocument {
+  id        String   @id @default(cuid())
+  title     String
+  kind      String // AGREEMENT | INVOICE | RECEIPT | BANK | TAX | LICENCE | REPORT | OTHER
+  date      DateTime
+  notes     String   @default("")
+  link      String   @default("") // e.g. a Google Drive link
+  fileId    String?
+  createdBy String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([date])
+}
+
+// Uploaded file bytes (receipts, documents), max 4 MB, served only to
+// back-office users with finance access.
+model StoredFile {
+  id        String   @id @default(cuid())
+  name      String
+  mime      String // application/pdf | image/jpeg | image/png | image/webp
+  size      Int
+  data      Bytes
+  createdBy String   @default("")
+  createdAt DateTime @default(now())
+}
+
+// Everything that happens in the business, for the admin feed, the bell
+// and partner emails.
+model ActivityEvent {
+  id        String   @id @default(cuid())
+  area      String // orders | products | finance | discounts | marketing | reviews | inbox | customers | general
+  kind      String // e.g. ORDER_NEW, ORDER_STATUS, EXPENSE, CAPITAL, PRODUCT, PRICE, STOCK, SETTINGS, STAFF, REPORT…
+  notify    String   @default("") // email group: orders | money | store | "" (feed only)
+  quiet     Boolean  @default(false) // true = daily summary only, never an instant email
+  title     String
+  body      String   @default("")
+  href      String   @default("")
+  actor     String   @default("") // who did it ("" = customer / system)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([area, createdAt])
+}
+
+// One row per month once its report is generated: a frozen copy of the
+// numbers (so later edits don't silently change what partners were sent).
+model FinanceReport {
+  id        String    @id @default(cuid())
+  month     String    @unique // "2026-11" (Pakistan time)
+  data      Json
+  sentTo    Json? // emails it went to
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+// Singleton (id "main").
+model FinanceSettings {
+  id               String    @id @default("main")
+  profitMethod     String    @default("SIMPLE") // SIMPLE (money in − money out) | COGS (sales − cost of items sold − running costs)
+  openingCashCents Int       @default(0) // cash the business had when tracking started
+  budgets          Json? // { [expense category]: monthly budget in paisa }
+  reportsFrom      String    @default("") // first month ("2026-12") the monthly report is emailed for
+  lastDigestAt     DateTime? // last daily summary sent
+  updatedAt        DateTime  @updatedAt
 }

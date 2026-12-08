@@ -6,6 +6,8 @@ import { staffFor } from "@/lib/staff";
 import { productSchema } from "@/lib/validation";
 import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 import { dispatchBackInStock } from "@/lib/email";
+import { actorOf, recordActivity } from "@/lib/activity";
+import { formatPrice } from "@/lib/format";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -22,7 +24,10 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
     const parsed = productSchema.partial().safeParse(body);
     if (!parsed.success) return zodErrorResponse(parsed.error);
 
-    const target = await db.product.findUnique({ where: { id }, select: { id: true, stock: true } });
+    const target = await db.product.findUnique({
+      where: { id },
+      select: { id: true, stock: true, name: true, priceCents: true, compareAtCents: true, published: true },
+    });
     if (!target) return jsonError("Product not found.", 404);
 
     if (parsed.data.slug) {
@@ -51,6 +56,29 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
       after(() => dispatchBackInStock(product.id));
     }
 
+    // Tell the partners: price and visibility changes by email, the rest in the feed.
+    const changes = [
+      target.priceCents !== product.priceCents && `Price ${formatPrice(target.priceCents)} → ${formatPrice(product.priceCents)}`,
+      target.compareAtCents !== product.compareAtCents &&
+        (product.compareAtCents ? `Sale "was" price set to ${formatPrice(product.compareAtCents)}` : "Sale \"was\" price removed"),
+      target.published !== product.published && (product.published ? "Now visible in the shop" : "Hidden from the shop"),
+      target.stock !== product.stock && `Stock ${target.stock} → ${product.stock}`,
+      target.name !== product.name && `Renamed from ${target.name}`,
+    ].filter((c): c is string => Boolean(c));
+    const important = target.priceCents !== product.priceCents || target.compareAtCents !== product.compareAtCents || target.published !== product.published;
+    after(() =>
+      recordActivity({
+        area: "products",
+        kind: important ? "PRODUCT_PRICE" : "PRODUCT_EDIT",
+        notify: "store",
+        quiet: !important,
+        title: important ? `${product.name}: ${changes[0]}` : `Product edited: ${product.name}`,
+        body: changes.join("\n"),
+        href: `/admin/products/${product.id}/edit`,
+        actor: actorOf(admin),
+      })
+    );
+
     revalidateTag("catalog", "max");
     return NextResponse.json({ product });
   } catch (error) {
@@ -68,11 +96,21 @@ export async function DELETE(request: NextRequest, { params }: Ctx) {
     if (!admin) return jsonError("You don't have access to this.", 403);
 
     const { id } = await params;
-    const target = await db.product.findUnique({ where: { id }, select: { id: true } });
+    const target = await db.product.findUnique({ where: { id }, select: { id: true, name: true } });
     if (!target) return jsonError("Product not found.", 404);
 
     // Order items keep their snapshot (productId becomes null via SetNull).
     await db.product.delete({ where: { id } });
+    after(() =>
+      recordActivity({
+        area: "products",
+        kind: "PRODUCT_DELETE",
+        notify: "store",
+        title: `Product deleted: ${target.name}`,
+        href: "/admin/products",
+        actor: actorOf(admin),
+      })
+    );
     revalidateTag("catalog", "max");
     return NextResponse.json({ ok: true });
   } catch (error) {

@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { actorOf, recordActivity } from "@/lib/activity";
 import { db } from "@/lib/db";
 import { staffFor } from "@/lib/staff";
 import { campaignSchema } from "@/lib/validation";
@@ -50,6 +51,17 @@ export async function POST(request: NextRequest) {
           },
         })
         .catch((e) => console.error("campaign history save failed:", e));
+      after(() =>
+        recordActivity({
+          area: "marketing",
+          kind: "CAMPAIGN",
+          notify: "store",
+          title: `Email campaign sent: "${campaign.subject}"`,
+          body: `Sent to ${result.sent} subscriber${result.sent === 1 ? "" : "s"}${result.failed ? `, ${result.failed} failed` : ""}.`,
+          href: "/admin/marketing",
+          actor: actorOf(admin),
+        })
+      );
     }
     return NextResponse.json({ ...result, test });
   } catch (error) {

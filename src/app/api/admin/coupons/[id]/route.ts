@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { actorOf, recordActivity } from "@/lib/activity";
 import { db } from "@/lib/db";
 import { staffFor } from "@/lib/staff";
 import { couponUpdateSchema } from "@/lib/validation";
@@ -26,6 +27,18 @@ export async function PATCH(request: NextRequest, { params }: Props) {
       where: { id },
       data: { active: parsed.data.active },
     });
+    if (existing.active !== coupon.active) {
+      after(() =>
+        recordActivity({
+          area: "discounts",
+          kind: "COUPON_TOGGLE",
+          notify: "store",
+          title: `Discount code ${coupon.code} switched ${coupon.active ? "on" : "off"}`,
+          href: "/admin/coupons",
+          actor: actorOf(admin),
+        })
+      );
+    }
     return NextResponse.json({ coupon });
   } catch (error) {
     console.error("coupon update failed:", error);
@@ -46,6 +59,16 @@ export async function DELETE(request: NextRequest, { params }: Props) {
     if (!existing) return jsonError("Coupon not found.", 404);
 
     await db.coupon.delete({ where: { id } });
+    after(() =>
+      recordActivity({
+        area: "discounts",
+        kind: "COUPON_DELETE",
+        notify: "store",
+        title: `Discount code ${existing.code} deleted`,
+        href: "/admin/coupons",
+        actor: actorOf(admin),
+      })
+    );
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("coupon delete failed:", error);

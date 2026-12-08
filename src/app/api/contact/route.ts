@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { recordActivity } from "@/lib/activity";
 import { db } from "@/lib/db";
 import { contactSchema } from "@/lib/validation";
 import { csrfGuard, getClientIp, jsonError, readJson, zodErrorResponse } from "@/lib/http";
@@ -18,6 +19,17 @@ export async function POST(request: NextRequest) {
     if (!parsed.success) return zodErrorResponse(parsed.error);
 
     await db.contactMessage.create({ data: parsed.data });
+    after(() =>
+      recordActivity({
+        area: "inbox",
+        kind: "MESSAGE",
+        notify: "store",
+        quiet: true,
+        title: `New message from ${parsed.data.name}: ${parsed.data.subject}`,
+        body: parsed.data.message.slice(0, 200),
+        href: "/admin/messages",
+      })
+    );
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch (error) {
     console.error("contact message failed:", error);

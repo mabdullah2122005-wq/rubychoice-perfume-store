@@ -18,6 +18,7 @@ export const STAFF_AREAS: { key: Area; label: string; note: string }[] = [
   { key: "discounts", label: "Discounts", note: "Discount codes and automatic discounts" },
   { key: "reviews", label: "Reviews", note: "Moderate reviews" },
   { key: "inbox", label: "Inbox", note: "Contact-form messages" },
+  { key: "finance", label: "Finance & partners", note: "Expenses, profit, partner shares, reports, documents" },
 ];
 
 export type BackOfficeUser = SessionUser & { isOwner: boolean; areas: Area[] };

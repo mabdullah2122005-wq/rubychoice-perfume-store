@@ -1,4 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { actorOf, recordActivity } from "@/lib/activity";
+import { formatPrice } from "@/lib/format";
 import { db } from "@/lib/db";
 import { staffFor } from "@/lib/staff";
 import { couponSchema } from "@/lib/validation";
@@ -40,6 +42,17 @@ export async function POST(request: NextRequest) {
         active: parsed.data.active,
       },
     });
+    after(() =>
+      recordActivity({
+        area: "discounts",
+        kind: "COUPON_NEW",
+        notify: "store",
+        title: `New discount code ${coupon.code}: ${coupon.kind === "PERCENT" ? `${coupon.value}% off` : `${formatPrice(coupon.value)} off`}`,
+        body: [coupon.minSubtotalCents ? `On orders over ${formatPrice(coupon.minSubtotalCents)}` : "", coupon.maxUses ? `Max ${coupon.maxUses} uses` : "", coupon.active ? "" : "Switched off for now"].filter(Boolean).join(" · "),
+        href: "/admin/coupons",
+        actor: actorOf(admin),
+      })
+    );
     return NextResponse.json({ coupon }, { status: 201 });
   } catch (error) {
     console.error("coupon create failed:", error);

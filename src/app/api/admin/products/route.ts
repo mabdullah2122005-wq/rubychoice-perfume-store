@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { revalidateTag } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { staffFor } from "@/lib/staff";
+import { actorOf, recordActivity } from "@/lib/activity";
+import { formatPrice } from "@/lib/format";
 import { productSchema } from "@/lib/validation";
 import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 
@@ -41,6 +43,17 @@ export async function POST(request: NextRequest) {
         colors: colors as Prisma.InputJsonValue,
       },
     });
+    after(() =>
+      recordActivity({
+        area: "products",
+        kind: "PRODUCT_NEW",
+        notify: "store",
+        title: `New product added: ${product.name} (${formatPrice(product.priceCents)})`,
+        body: `${product.stock} in stock · ${product.published ? "visible in the shop" : "hidden for now"}`,
+        href: `/admin/products/${product.id}/edit`,
+        actor: actorOf(admin),
+      })
+    );
     revalidateTag("catalog", "max");
     return NextResponse.json({ product }, { status: 201 });
   } catch (error) {

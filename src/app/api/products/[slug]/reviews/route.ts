@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { recordActivity } from "@/lib/activity";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { reviewSchema } from "@/lib/validation";
@@ -50,7 +51,7 @@ export async function POST(
     const { slug } = await params;
     const product = await db.product.findUnique({
       where: { slug },
-      select: { id: true, published: true },
+      select: { id: true, published: true, name: true },
     });
     if (!product || !product.published) return jsonError("Product not found.", 404);
 
@@ -83,6 +84,18 @@ export async function POST(
           select: { id: true, rating: true, title: true, body: true, authorName: true, createdAt: true },
         });
 
+    after(() =>
+      recordActivity({
+        area: "reviews",
+        kind: "REVIEW_NEW",
+        notify: "store",
+        // Bad reviews deserve a quick reply: email those at once.
+        quiet: review.rating >= 3,
+        title: `New ${review.rating}★ review on ${product.name}`,
+        body: `${review.authorName}: ${review.title}`,
+        href: "/admin/reviews",
+      })
+    );
     return NextResponse.json({ review }, { status: 201 });
   } catch (error) {
     console.error("review save failed:", error);

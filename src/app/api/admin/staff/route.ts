@@ -1,4 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { actorOf, recordActivity } from "@/lib/activity";
+import { STAFF_AREAS } from "@/lib/staff";
+
+const areaNames = (areas: string[]) => STAFF_AREAS.filter((a) => areas.includes(a.key)).map((a) => a.label).join(", ");
 import { db } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
 import { staffFor } from "@/lib/staff";
@@ -24,6 +28,17 @@ export async function POST(request: NextRequest) {
     if (existing?.role === "ADMIN") return jsonError("That's the owner account; it already has full access.", 400);
 
     const select = { id: true, name: true, email: true, permissions: true, createdAt: true } as const;
+    after(() =>
+      recordActivity({
+        area: "general",
+        kind: "STAFF_NEW",
+        notify: "store",
+        title: `Team member added: ${name || email}`,
+        body: `Can open: ${areaNames(areas)}`,
+        href: "/admin/staff",
+        actor: actorOf(owner),
+      })
+    );
     if (existing) {
       const staff = await db.user.update({ where: { id: existing.id }, data: { role: "STAFF", permissions: areas }, select });
       return NextResponse.json({ staff, promoted: true });

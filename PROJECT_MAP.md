@@ -41,6 +41,7 @@ Stripe + PayFast · Resend email.
 - **Coupon** — `kind` = `PERCENT|FIXED`, usedCount vs maxUses
 - **StoreSettings** — **singleton, id `"main"`**; `mode` = `LIVE|COMING_SOON|MAINTENANCE` + cover copy + announcement + pixel IDs (`metaPixelId`, `ga4Id`, `tiktokPixelId`; empty = off)
 - **NewsletterSubscriber**, **PasswordResetToken** (sha-256 of emailed token), **StockNotification** (back-in-stock waitlist), **ContactMessage**
+- Finance: **Partner** (name/email, `shareBps` 10000 = 100%, active, joinedAt, 5 email-preference booleans) · **FinanceEntry** (`type` `EXPENSE|INCOME`, category keys in validation.ts, `paidByPartnerId` = paid from a partner's pocket, `recurring` → copies carry `recurringFromId`, `fileId`) · **PartnerTransaction** (`CONTRIBUTION|WITHDRAWAL`) · **BusinessDocument** · **StoredFile** (uploaded receipts/docs as bytes, ≤4 MB) · **FinanceReport** (per month: frozen JSON snapshot + `sentAt`) · **FinanceSettings** (singleton `"main"`: `profitMethod` `SIMPLE|COGS`, opening cash, budgets, `reportsFrom`, `lastDigestAt`) · **ActivityEvent** (business feed: area, kind, title/body/href, actor, `notify` group, `quiet`). Also `Product.costCents`, `OrderItem.costCents` (frozen when a month's report is sent), `User.notificationsSeenAt` (bell)
 
 ## Main flows — follow these file chains
 
@@ -94,7 +95,7 @@ mode ≠ LIVE; [src/app/layout.tsx](src/app/layout.tsx) decides using the `x-pat
 The privacy page lists whichever pixels are on.
 
 **Admin (Shopify-style back office)** → access: [src/lib/staff.ts](src/lib/staff.ts) — owner (ADMIN) sees everything; STAFF
-see only their areas (`orders, products, customers, analytics, marketing, discounts, reviews, inbox`). Pages call
+see only their areas (`orders, products, customers, analytics, marketing, discounts, reviews, inbox, finance`). Pages call
 `requireArea(area)` (no access → `/admin?denied=1`), API routes `staffFor(area)` (→ 403); settings + staff are owner-only.
 [src/app/admin/layout.tsx](src/app/admin/layout.tsx) is the back-office guard (`getBackOfficeUser`) and
 wraps every page in [src/components/admin/AdminShell.tsx](src/components/admin/AdminShell.tsx) (sidebar + top bar + phone drawer;
@@ -123,8 +124,26 @@ orders, customers, audience, subscribers, inventory) · `api/admin/marketing/ema
 `api/admin/marketing/pixels` · `api/admin/staff` (+`[id]`) · `api/admin/auto-discounts` (+`[id]`) · `api/admin/checkouts/[id]`
 (remind / delete) · `api/admin/orders/[id]/events` (comment) + `/tags`. The marketing page lists sent campaigns (EmailCampaign).
 
-**Emails** → [src/lib/email.ts](src/lib/email.ts) (313 lines — all templates: order confirmation,
-shipped, reset password, back-in-stock, contact + order alerts). Resend; no key = no-op.
+**Finance & partners** (area `finance`; settings owner-only) → engine [src/lib/finance.ts](src/lib/finance.ts) (`summarize` = every P&L/cash number for a
+period; `partnerBalances` = month-by-month profit split + each partner's account; `cashOnHand`; `freezeMonthCosts`) · client-safe labels,
+PKT month/day helpers and `splitCents` (exact largest-remainder split) in [src/lib/finance-shared.ts](src/lib/finance-shared.ts) ·
+monthly report [src/lib/finance-report.ts](src/lib/finance-report.ts) (build → freeze snapshot → email with CSV) · cron jobs
+[src/lib/finance-cron.ts](src/lib/finance-cron.ts) (monthly repeating expenses, last month's report) run by `api/cron/daily`
+(Vercel Cron 03:00 UTC = 08:00 PKT, `vercel.json`; optional `CRON_SECRET`), which also sends the morning summary.
+Pages `src/app/admin/finance/`: `page.tsx` (overview, `?month=`) · `expenses` (add/edit/filter, `?edit=`) · `partners` (balances,
+`?partner=` statement, money in/out, shares, email prefs) · `reports` + `reports/[month]` (printable; snapshot if sent) ·
+`documents` · `settings` (profit method, opening cash, budgets, product cost prices). Components in `src/components/admin/finance/`.
+API `api/admin/finance/{entries,capital,partners,documents}` (+`[id]`) · `files` (upload, magic-byte checked) + `files/[id]` (view, sandboxed) ·
+`settings` · `costs` · `reports` (send/re-send) · `export?month=` (CSV).
+**Activity & notifications** → [src/lib/activity.ts](src/lib/activity.ts) `recordActivity()` (call inside `after()`): saves an
+ActivityEvent and, unless `quiet`, emails active partners whose preference for its group (`orders|money|store`) is on;
+`recordOrderArrived` is called from `dispatchOrderEmails` (new order / paid online + low-stock alert); `sendDailySummary`.
+Hooks live in the admin order/product/coupon/discount/staff/settings/campaign/review routes, public reviews and contact.
+UI: `NotificationBell.tsx` in the AdminShell top bar (`api/admin/notifications`, polls each minute) and `/admin/activity` (feed).
+
+**Emails** → [src/lib/email.ts](src/lib/email.ts) (all customer templates: order confirmation,
+shipped, reset password, back-in-stock, contact + order alerts; `sendEmail()` for internal mail with attachments). Resend; no key = no-op.
+Partner emails (instant alerts, daily summary, monthly report) use `internalShell()` in activity.ts.
 
 ## Directory reference
 
@@ -132,7 +151,7 @@ shipped, reset password, back-in-stock, contact + order alerts). Resend; no key 
 `pricing.ts` + `auto-discount-rules.ts` (discounts) · `attribution.ts` · `checkout-drafts.ts` · `track.ts` (pixel events) ·
 `coupons.ts` · `settings.ts` · `site.ts` (site URL/meta, `social` profile URLs → footer icons + JSON-LD sameAs via `socialProfiles()`, shipping, categories, tags, size presets, colour palette) · `reviews.ts` (verified buyers, store rating) · `validation.ts` (all zod schemas) ·
 `format.ts` (price/date formatting) · `http.ts` (fetch + response helpers) · `catalog.ts` (variant helpers) · `collections.ts` · `product-query.ts` · `size-charts.ts` · `guides.ts` ·
-`rate-limit.ts` (in-memory limiter)
+`rate-limit.ts` (in-memory limiter) · `finance.ts` / `finance-shared.ts` / `finance-report.ts` / `finance-cron.ts` / `activity.ts` (finance & notifications)
 
 **`src/app/`** — storefront: `page.tsx` (homepage; the hero's slides — photo, text, links — are the `heroSlides` array at the top) · `shop` · `product/[slug]` · `cart` · `checkout` ·
 `favourites` · `account` · `track` (order tracking) · `login`/`register`/`forgot`/`reset` ·
@@ -145,7 +164,7 @@ the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 
 **`src/app/api/`** — `products` (+`[slug]`, `[slug]/reviews`, `[slug]/notify`, `by-ids`) ·
 `orders` (+`track`) · `checkout` (+`draft`) · `coupons` · `discounts` (active automatic discounts) · `recommendations` (cart upsell picks, `?ids=`) · `wishlist` · `newsletter` (+`unsubscribe`) · `contact` ·
-`auth/*` · `admin/*` · `webhooks/stripe` · `payments/payfast/return`
+`auth/*` · `admin/*` · `cron/daily` · `webhooks/stripe` · `payments/payfast/return`
 
 **`src/components/`** — storefront tracking/discounts: `TrackingPixels.tsx`, `PixelRouteEvents.tsx`, `AttributionCapture.tsx`, `PurchaseTracker.tsx`, `CartSavings.tsx`, `CartUpsell.tsx` (drawer rows + cart-page grid), `RestoreCart.tsx` · `WelcomeOffer.tsx` (first-visit 10%-off email card after 20s; not on checkout/cart/account; "no thanks" = 14 days; mounted in layout for non-staff) · `Header.tsx` (sticky; turns to see-through frosted glass while a `[data-hero]` element is under/below it, i.e. the homepage slider) · `Footer.tsx` · `SearchBar.tsx` (249) ·
 `ProductCard.tsx` (colour swatches + size select + quantity stepper + add to bag, right on the card) · `ProductPurchase.tsx` · `ShopView.tsx` · `InfiniteProductGrid.tsx` · `ShopFilters.tsx` ·
@@ -171,7 +190,7 @@ the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 `DATABASE_URL` (pooled Neon URL, runtime) · `DIRECT_DATABASE_URL` (direct URL, for `db push`) ·
 `AUTH_SECRET` · `NEXT_PUBLIC_SITE_URL` · `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` ·
 `PAYFAST_MERCHANT_ID` · `PAYFAST_SECURED_KEY` · `PAYFAST_BASE_URL` ·
-`RESEND_API_KEY` · `EMAIL_FROM` · `ORDER_ALERT_EMAIL` · `SEED_ADMIN_EMAIL` · `SEED_ADMIN_PASSWORD`
+`RESEND_API_KEY` · `EMAIL_FROM` · `ORDER_ALERT_EMAIL` · `SEED_ADMIN_EMAIL` · `SEED_ADMIN_PASSWORD` · `CRON_SECRET` (optional; Vercel sends it to `api/cron/daily`)
 
 ⚠️ [.env.example](.env.example) lists every variable — Neon (pooled + direct
 URLs), Stripe, PayFast, Resend, and seed admin credentials — so trust it

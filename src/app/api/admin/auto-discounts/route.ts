@@ -1,4 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { actorOf, recordActivity } from "@/lib/activity";
+import { formatPrice } from "@/lib/format";
 import { db } from "@/lib/db";
 import { staffFor } from "@/lib/staff";
 import { autoDiscountSchema } from "@/lib/validation";
@@ -9,7 +11,8 @@ export async function POST(request: NextRequest) {
   try {
     const csrf = csrfGuard(request);
     if (csrf) return csrf;
-    if (!(await staffFor("discounts"))) return jsonError("You don't have access to this.", 403);
+    const user = await staffFor("discounts");
+    if (!user) return jsonError("You don't have access to this.", 403);
 
     const parsed = autoDiscountSchema.safeParse(await readJson(request));
     if (!parsed.success) return zodErrorResponse(parsed.error);
@@ -28,6 +31,17 @@ export async function POST(request: NextRequest) {
         endsAt: d.endsAt ?? null,
       },
     });
+    after(() =>
+      recordActivity({
+        area: "discounts",
+        kind: "AUTO_DISCOUNT_NEW",
+        notify: "store",
+        title: `New automatic discount: ${discount.name} (${discount.kind === "PERCENT" ? `${discount.value}% off` : `${formatPrice(discount.value)} off`})`,
+        body: [discount.minQuantity ? `From ${discount.minQuantity} items` : "", discount.minSubtotalCents ? `On orders over ${formatPrice(discount.minSubtotalCents)}` : ""].filter(Boolean).join(" · "),
+        href: "/admin/coupons",
+        actor: actorOf(user),
+      })
+    );
     return NextResponse.json({ discount }, { status: 201 });
   } catch (error) {
     console.error("auto discount create failed:", error);

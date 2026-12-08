@@ -4,6 +4,8 @@ import { staffFor } from "@/lib/staff";
 import { orderStatusSchema } from "@/lib/validation";
 import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 import { dispatchOrderEmails } from "@/lib/email";
+import { actorOf, recordActivity } from "@/lib/activity";
+import { formatOrderNumber, formatPrice } from "@/lib/format";
 
 export async function PATCH(
   request: NextRequest,
@@ -62,12 +64,25 @@ export async function PATCH(
             }
           : {}),
       },
-      select: { id: true, status: true, courierName: true, trackingNumber: true },
+      select: { id: true, status: true, courierName: true, trackingNumber: true, orderNumber: true, totalCents: true, shippingName: true },
     });
 
     // Email the customer only on real transitions into SHIPPED / DELIVERED
     // (not on a no-op re-save of the same status).
     if (changed) {
+      // Everyone sees it in the feed; a cancellation is emailed to partners at once.
+      after(() =>
+        recordActivity({
+          area: "orders",
+          kind: `ORDER_${nextStatus}`,
+          notify: "orders",
+          quiet: nextStatus !== "CANCELLED",
+          title: `Order ${formatOrderNumber(order.orderNumber)} ${nextStatus === "CANCELLED" ? "cancelled" : `marked ${nextStatus.toLowerCase()}`} (${formatPrice(order.totalCents)})`,
+          body: `${order.shippingName}${nextStatus === "SHIPPED" && courier ? `\nCourier: ${courier}` : ""}`,
+          href: `/admin/orders/${order.id}`,
+          actor: actorOf(user),
+        })
+      );
       if (nextStatus === "SHIPPED") {
         after(() => dispatchOrderEmails(order.id, "shipped"));
       } else if (nextStatus === "DELIVERED") {

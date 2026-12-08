@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { actorOf, recordActivity } from "@/lib/activity";
 import { revalidateTag } from "next/cache";
 import { db } from "@/lib/db";
 import { staffFor } from "@/lib/staff";
@@ -14,8 +15,21 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     if (!admin) return jsonError("You don't have access to this.", 403);
 
     const { id } = await params;
+    const review = await db.review.findUnique({ where: { id }, select: { authorName: true, rating: true, product: { select: { name: true } } } });
     const result = await db.review.deleteMany({ where: { id } });
     if (result.count === 0) return jsonError("Review not found.", 404);
+    after(() =>
+      recordActivity({
+        area: "reviews",
+        kind: "REVIEW_DELETE",
+        quiet: true,
+        notify: "store",
+        title: `Review removed: ${review?.rating ?? "?"}★ by ${review?.authorName ?? "a customer"}`,
+        body: review?.product?.name ?? "",
+        href: "/admin/reviews",
+        actor: actorOf(admin),
+      })
+    );
 
     // Ratings feed product pages and listings.
     revalidateTag("catalog", "max");

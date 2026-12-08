@@ -182,7 +182,7 @@ export const orderCommentSchema = z.object({
 });
 
 // Back-office: staff accounts (owner only).
-export const STAFF_AREA_KEYS = ["orders", "products", "customers", "analytics", "marketing", "discounts", "reviews", "inbox"] as const;
+export const STAFF_AREA_KEYS = ["orders", "products", "customers", "analytics", "marketing", "discounts", "reviews", "inbox", "finance"] as const;
 
 export const staffCreateSchema = z.object({
   name: z.string().trim().min(2, "Name is too short.").max(60),
@@ -308,3 +308,119 @@ export const storeSettingsSchema = z.object({
   launchAt: z.coerce.date().nullable().optional(),
   announcement: z.string().trim().max(200),
 });
+
+// ---------------------------------------------------------------------------
+// Back-office: finance & partners (/admin/finance). Amounts arrive in paisa.
+// Labels for these keys live in src/lib/finance.ts.
+// ---------------------------------------------------------------------------
+export const EXPENSE_CATEGORY_KEYS = [
+  "STOCK", "PACKAGING", "DELIVERY", "ADS", "CONTENT", "WEBSITE", "SALARIES", "RENT",
+  "FEES", "REFUNDS", "TAX", "EQUIPMENT", "TRAVEL", "OFFICE", "OTHER",
+] as const;
+export const INCOME_CATEGORY_KEYS = ["OFFLINE_SALE", "WHOLESALE", "REFUND_RECEIVED", "OTHER_INCOME"] as const;
+export const PAYMENT_METHOD_KEYS = ["CASH", "BANK", "JAZZCASH", "EASYPAISA", "CARD", "OTHER"] as const;
+export const DOCUMENT_KIND_KEYS = ["AGREEMENT", "INVOICE", "RECEIPT", "BANK", "TAX", "LICENCE", "REPORT", "OTHER"] as const;
+
+/** "2026-12-08" — a calendar day in Pakistan time. */
+const dayString = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, "Pick a date.");
+/** "2026-12" */
+export const monthString = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Month looks like 2026-12.");
+const moneyCents = z.number().int().min(1, "Enter an amount.").max(2_000_000_000, "That amount is too large.");
+const cuidId = z.string().regex(/^[a-z0-9]{20,40}$/i, "Invalid id.");
+
+export const financeEntrySchema = z
+  .object({
+    type: z.enum(["EXPENSE", "INCOME"]),
+    date: dayString,
+    category: z.string(),
+    description: z.string().trim().min(2, "Describe it in a few words.").max(200),
+    amountCents: moneyCents,
+    method: z.enum(PAYMENT_METHOD_KEYS),
+    vendor: z.string().trim().max(100),
+    paidByPartnerId: cuidId.nullable(),
+    recurring: z.boolean(),
+    fileId: cuidId.nullable(),
+  })
+  .superRefine((e, ctx) => {
+    const keys: readonly string[] = e.type === "EXPENSE" ? EXPENSE_CATEGORY_KEYS : INCOME_CATEGORY_KEYS;
+    if (!keys.includes(e.category)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["category"], message: "Pick a category." });
+    }
+    if (e.type === "INCOME" && e.paidByPartnerId) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["paidByPartnerId"], message: "Only expenses can be paid by a partner." });
+    }
+  });
+
+export const partnerRowSchema = z.object({
+  id: cuidId.optional(),
+  name: z.string().trim().min(2, "Partner name is too short.").max(60),
+  email,
+  phone: z.string().trim().max(30),
+  shareBps: z.number().int().min(0).max(10_000),
+  active: z.boolean(),
+  joinedOn: dayString,
+});
+
+/** Save all partners at once; active shares must add up to exactly 100%. */
+export const partnersSaveSchema = z
+  .object({ partners: z.array(partnerRowSchema).min(1, "Add at least one partner.").max(10) })
+  .superRefine((v, ctx) => {
+    const total = v.partners.filter((p) => p.active).reduce((s, p) => s + p.shareBps, 0);
+    if (total !== 10_000) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["partners"],
+        message: `Active partners' shares add up to ${(total / 100).toFixed(2)}% — they must total exactly 100%.`,
+      });
+    }
+    const emails = v.partners.map((p) => p.email);
+    if (new Set(emails).size !== emails.length) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["partners"], message: "Two partners have the same email." });
+    }
+  });
+
+export const partnerPrefsSchema = z.object({
+  emailOrders: z.boolean(),
+  emailMoney: z.boolean(),
+  emailStore: z.boolean(),
+  dailySummary: z.boolean(),
+  monthlyReport: z.boolean(),
+});
+
+export const capitalSchema = z.object({
+  partnerId: cuidId,
+  kind: z.enum(["CONTRIBUTION", "WITHDRAWAL"]),
+  amountCents: moneyCents,
+  date: dayString,
+  method: z.enum(PAYMENT_METHOD_KEYS),
+  note: z.string().trim().max(200),
+});
+
+export const documentSchema = z.object({
+  title: z.string().trim().min(2, "Give it a title.").max(120),
+  kind: z.enum(DOCUMENT_KIND_KEYS),
+  date: dayString,
+  notes: z.string().trim().max(1000),
+  link: z
+    .string()
+    .trim()
+    .max(500)
+    .regex(/^(https:\/\/\S+)?$/, "Links must start with https://"),
+  fileId: cuidId.nullable(),
+});
+
+export const financeSettingsSchema = z.object({
+  profitMethod: z.enum(["SIMPLE", "COGS"]),
+  openingCashCents: z.number().int().min(-2_000_000_000).max(2_000_000_000),
+  // partialRecord: zod 4's z.record(enum) would demand every category.
+  budgets: z.partialRecord(z.enum(EXPENSE_CATEGORY_KEYS), z.number().int().min(0).max(2_000_000_000)),
+});
+
+export const productCostSchema = z.object({
+  costs: z
+    .array(z.object({ id: cuidId, costCents: z.number().int().min(0).max(10_000_000).nullable() }))
+    .min(1)
+    .max(500),
+});
+
+export const reportSendSchema = z.object({ month: monthString });

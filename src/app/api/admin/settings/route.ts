@@ -1,6 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminUser } from "@/lib/auth";
+import { actorOf, recordActivity } from "@/lib/activity";
+
+const MODE_LABELS: Record<string, string> = { LIVE: "LIVE (open for orders)", COMING_SOON: "on Coming soon", MAINTENANCE: "in maintenance" };
 import { invalidateSettingsCache } from "@/lib/settings";
 import { storeSettingsSchema } from "@/lib/validation";
 import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
@@ -24,12 +27,27 @@ export async function PATCH(request: NextRequest) {
       launchAt: parsed.data.launchAt ?? null,
       announcement: parsed.data.announcement,
     };
+    const before = await db.storeSettings.findUnique({ where: { id: "main" }, select: { mode: true, announcement: true } });
     const settings = await db.storeSettings.upsert({
       where: { id: "main" },
       update: data,
       create: { id: "main", ...data },
     });
     invalidateSettingsCache();
+    // Log only; doesn't change what the settings do.
+    const modeChanged = (before?.mode ?? "") !== settings.mode;
+    after(() =>
+      recordActivity({
+        area: "general",
+        kind: modeChanged ? "STORE_MODE" : "STORE_SETTINGS",
+        notify: "store",
+        quiet: !modeChanged,
+        title: modeChanged ? `Store is now ${MODE_LABELS[settings.mode] ?? settings.mode}` : "Store settings changed",
+        body: !modeChanged && before?.announcement !== settings.announcement ? `Announcement bar: ${settings.announcement || "(removed)"}` : "",
+        href: "/admin/settings",
+        actor: actorOf(admin),
+      })
+    );
     return NextResponse.json({ settings });
   } catch (error) {
     console.error("settings update failed:", error);

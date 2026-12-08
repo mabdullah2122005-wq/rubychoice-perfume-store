@@ -1,4 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { actorOf, recordActivity } from "@/lib/activity";
+import { STAFF_AREAS } from "@/lib/staff";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { staffFor } from "@/lib/staff";
@@ -8,7 +10,7 @@ import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 type Ctx = { params: Promise<{ id: string }> };
 
 async function findStaff(id: string) {
-  const user = await db.user.findUnique({ where: { id }, select: { id: true, role: true } });
+  const user = await db.user.findUnique({ where: { id }, select: { id: true, role: true, name: true, email: true } });
   return user?.role === "STAFF" ? user : null;
 }
 
@@ -17,14 +19,28 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
   try {
     const csrf = csrfGuard(request);
     if (csrf) return csrf;
-    if (!(await staffFor("owner"))) return jsonError("Only the store owner can manage staff.", 403);
+    const owner = await staffFor("owner");
+    if (!owner) return jsonError("Only the store owner can manage staff.", 403);
 
     const { id } = await params;
     const parsed = staffUpdateSchema.safeParse(await readJson(request));
     if (!parsed.success) return zodErrorResponse(parsed.error);
-    if (!(await findStaff(id))) return jsonError("Staff member not found.", 404);
+    const member = await findStaff(id);
+    if (!member) return jsonError("Staff member not found.", 404);
 
     await db.user.update({ where: { id }, data: { permissions: parsed.data.areas } });
+    after(() =>
+      recordActivity({
+        area: "general",
+        kind: "STAFF_ACCESS",
+        notify: "store",
+        quiet: true,
+        title: `Access changed for ${member.name || member.email}`,
+        body: `Can open: ${STAFF_AREAS.filter((a) => parsed.data.areas.includes(a.key)).map((a) => a.label).join(", ")}`,
+        href: "/admin/staff",
+        actor: actorOf(owner),
+      })
+    );
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("staff update failed:", error);
@@ -39,12 +55,24 @@ export async function DELETE(request: NextRequest, { params }: Ctx) {
   try {
     const csrf = csrfGuard(request);
     if (csrf) return csrf;
-    if (!(await staffFor("owner"))) return jsonError("Only the store owner can manage staff.", 403);
+    const owner = await staffFor("owner");
+    if (!owner) return jsonError("Only the store owner can manage staff.", 403);
 
     const { id } = await params;
-    if (!(await findStaff(id))) return jsonError("Staff member not found.", 404);
+    const member = await findStaff(id);
+    if (!member) return jsonError("Staff member not found.", 404);
 
     await db.user.update({ where: { id }, data: { role: "CUSTOMER", permissions: Prisma.DbNull } });
+    after(() =>
+      recordActivity({
+        area: "general",
+        kind: "STAFF_REMOVE",
+        notify: "store",
+        title: `Admin access removed for ${member.name || member.email}`,
+        href: "/admin/staff",
+        actor: actorOf(owner),
+      })
+    );
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("staff remove failed:", error);

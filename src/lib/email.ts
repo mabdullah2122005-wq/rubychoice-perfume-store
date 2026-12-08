@@ -37,15 +37,36 @@ export function fromAddress(): string {
 
 /** True when Resend accepted the email. */
 async function deliver(to: string, subject: string, html: string): Promise<boolean> {
+  return sendEmail({ to: [to], subject, html });
+}
+
+/**
+ * One email to one or more people (e.g. all partners), optionally with file
+ * attachments (`content` = base64). True when Resend accepted it.
+ */
+export async function sendEmail(opts: {
+  to: string[];
+  subject: string;
+  html: string;
+  attachments?: { filename: string; content: string }[];
+}): Promise<boolean> {
+  const to = [...new Set(opts.to.filter(Boolean))].slice(0, 50);
+  if (to.length === 0) return false;
   const key = process.env.RESEND_API_KEY;
   if (!key) {
-    console.log(`[email dev-log] to=${to} subject="${subject}" (RESEND_API_KEY not set — not sent)`);
+    console.log(`[email dev-log] to=${to.join(",")} subject="${opts.subject}" (RESEND_API_KEY not set — not sent)`);
     return false;
   }
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: fromAddress(), to: [to], subject, html }),
+    body: JSON.stringify({
+      from: fromAddress(),
+      to,
+      subject: opts.subject,
+      html: opts.html,
+      ...(opts.attachments?.length ? { attachments: opts.attachments } : {}),
+    }),
   });
   if (!res.ok) {
     console.error("email send failed:", res.status, await res.text().catch(() => ""));
@@ -243,12 +264,17 @@ export async function dispatchOrderEmails(
   try {
     const order = await db.order.findUnique({
       where: { id: orderId },
-      include: { items: { select: { name: true, quantity: true, priceCents: true } } },
+      include: { items: { select: { name: true, quantity: true, priceCents: true, productId: true } } },
     });
     if (!order) return;
     const payload = toEmailOrder(order);
     await sendOrderEmail(kind, payload);
-    if (opts?.alertAdmin) await sendAdminOrderAlert(payload);
+    if (opts?.alertAdmin) {
+      await sendAdminOrderAlert(payload);
+      // Partners' feed + emails (imported lazily: activity.ts imports this file).
+      const { recordOrderArrived } = await import("./activity");
+      await recordOrderArrived(kind, order);
+    }
   } catch (error) {
     console.error(`dispatchOrderEmails(${kind}) failed:`, error);
   }

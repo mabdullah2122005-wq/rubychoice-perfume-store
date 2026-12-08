@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import NotificationBell from "./NotificationBell";
 
 type Badges = { orders: number; messages: number; lowStock: number };
 
@@ -18,6 +19,13 @@ const ICONS: Record<string, string> = {
   reviews: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z",
   inbox: "M22 12h-6l-2 3h-4l-2-3H2M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z",
   cart: "M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2M9.5 20.5h.01M17 20.5h.01",
+  activity: "M22 12h-4l-3 9L9 3l-3 9H2",
+  finance: "M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M16 14.5h2",
+  receipt: "M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4",
+  partners: "M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM16 11a3.5 3.5 0 1 0 0-7M2 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1M16 14h1a5 5 0 0 1 5 5v1",
+  report: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 17v-3M12 17v-6M16 17v-4",
+  folder: "M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+  sliders: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4",
   staff: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1M17.5 4.5l1 1 2-2",
   settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4z",
 };
@@ -37,6 +45,7 @@ const SECTIONS: { title?: string; items: NavItem[] }[] = [
   {
     items: [
       { href: "/admin", label: "Home", icon: "home", exact: true },
+      { href: "/admin/activity", label: "Activity", icon: "activity" },
       { href: "/admin/orders", label: "Orders", icon: "orders", area: "orders", badge: "orders" },
       { href: "/admin/checkouts", label: "Abandoned checkouts", icon: "cart", area: "orders", sub: true },
       { href: "/admin/products", label: "Products", icon: "products", area: "products" },
@@ -52,6 +61,17 @@ const SECTIONS: { title?: string; items: NavItem[] }[] = [
       { href: "/admin/coupons", label: "Discounts", icon: "discounts", area: "discounts" },
       { href: "/admin/reviews", label: "Reviews", icon: "reviews", area: "reviews" },
       { href: "/admin/messages", label: "Inbox", icon: "inbox", area: "inbox", badge: "messages" },
+    ],
+  },
+  {
+    title: "Money & partners",
+    items: [
+      { href: "/admin/finance", label: "Finance overview", icon: "finance", area: "finance", exact: true },
+      { href: "/admin/finance/expenses", label: "Expenses & income", icon: "receipt", area: "finance" },
+      { href: "/admin/finance/partners", label: "Partners", icon: "partners", area: "finance" },
+      { href: "/admin/finance/reports", label: "Reports", icon: "report", area: "finance" },
+      { href: "/admin/finance/documents", label: "Documents", icon: "folder", area: "finance" },
+      { href: "/admin/finance/settings", label: "Finance settings", icon: "sliders", area: "owner", sub: true },
     ],
   },
   {
@@ -154,8 +174,8 @@ export default function AdminShell({
             {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M3 7h18M3 12h18M3 17h18" />}
           </svg>
         </button>
-        <Link href="/admin" className="flex items-baseline gap-2">
-          <span className="font-serif text-lg tracking-[0.16em]">RUBY CHOICE</span>
+        <Link href="/admin" className="flex items-baseline gap-2 whitespace-nowrap">
+          <span className="font-serif text-lg tracking-[0.12em] sm:tracking-[0.16em]">RUBY CHOICE</span>
           <span className="hidden text-[10px] uppercase tracking-[0.24em] text-ink-soft sm:inline">Admin</span>
         </Link>
         <Link
@@ -168,10 +188,12 @@ export default function AdminShell({
           <span className={`h-1.5 w-1.5 rounded-full ${storeLive ? "bg-emerald-600" : "bg-wine"}`} />
           {storeLive ? "Store live" : storeMode === "MAINTENANCE" ? "Maintenance" : "Coming soon"}
         </Link>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           <span className="hidden text-xs text-ink-soft md:inline">{email}</span>
-          <Link href="/" className="btn-outline !px-3 !py-1.5 !text-[10px]" target="_blank" rel="noopener noreferrer">
-            View store ↗
+          <NotificationBell />
+          <Link href="/" className="btn-outline whitespace-nowrap !px-2.5 !py-1.5 !text-[10px] sm:!px-3" target="_blank" rel="noopener noreferrer" aria-label="View store (opens in a new tab)">
+            <span className="hidden sm:inline">View store</span>
+            <span className="sm:hidden">Store</span> ↗
           </Link>
         </div>
       </header>
