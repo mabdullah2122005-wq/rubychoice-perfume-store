@@ -240,13 +240,19 @@ export default function Header({
                   ))}
                 </div>
               </div>
+            ) : l.accent ? (
+              // "Sale": a filled red tag so it stands out from the plain links.
+              <Link key={l.label} href={l.href} className="group/sale flex items-center py-2">
+                <span className="sale-badge inline-flex items-center gap-1.5 rounded-[2px] bg-wine px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-white shadow-sm shadow-wine/30 transition group-hover/sale:bg-gold-dark">
+                  <span className="h-1.5 w-1.5 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
+                  {l.label}
+                </span>
+              </Link>
             ) : (
               <Link
                 key={l.label}
                 href={l.href}
-                className={`nav-link py-3.5 text-[11.5px] uppercase tracking-[0.2em] transition ${
-                  l.accent ? "text-wine hover:text-gold-dark" : "text-ink hover:text-gold"
-                }`}
+                className="nav-link py-3.5 text-[11.5px] uppercase tracking-[0.2em] text-ink transition hover:text-gold"
               >
                 {l.label}
               </Link>
@@ -288,11 +294,18 @@ export default function Header({
                   key={l.label}
                   href={l.href}
                   onClick={() => setOpen(false)}
-                  className={`block border-b border-parchment/70 py-3.5 text-[12px] uppercase tracking-[0.2em] transition ${
-                    l.accent ? "text-wine" : "text-ink"
+                  className={`block border-b border-parchment/70 text-[12px] uppercase tracking-[0.2em] text-ink transition ${
+                    l.accent ? "py-2.5" : "py-3.5"
                   }`}
                 >
-                  {l.label}
+                  {l.accent ? (
+                    <span className="sale-badge inline-flex items-center gap-1.5 rounded-[2px] bg-wine px-3 py-1.5 font-semibold text-white shadow-sm shadow-wine/30">
+                      <span className="h-1.5 w-1.5 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
+                      {l.label}
+                    </span>
+                  ) : (
+                    l.label
+                  )}
                 </Link>
               )
             )}
