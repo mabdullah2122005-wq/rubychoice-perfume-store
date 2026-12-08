@@ -240,20 +240,14 @@ export default function Header({
                   ))}
                 </div>
               </div>
-            ) : l.accent ? (
-              // "Sale": claret text in a hairline frame with a small diamond —
-              // stands out from the plain links without shouting. Fills on hover.
-              <Link key={l.label} href={l.href} className="group/sale flex items-center py-2.5">
-                <span className="inline-flex items-center gap-2 border border-gold/45 px-3.5 py-[5px] text-[11.5px] font-medium uppercase tracking-[0.24em] text-gold transition duration-300 group-hover/sale:border-gold group-hover/sale:bg-gold group-hover/sale:text-cream">
-                  <span className="h-[5px] w-[5px] rotate-45 bg-current" aria-hidden="true" />
-                  {l.label}
-                </span>
-              </Link>
             ) : (
+              // "Sale" is plain text like the rest, just in red and a touch bolder.
               <Link
                 key={l.label}
                 href={l.href}
-                className="nav-link py-3.5 text-[11.5px] uppercase tracking-[0.2em] text-ink transition hover:text-gold"
+                className={`nav-link py-3.5 text-[11.5px] uppercase tracking-[0.2em] transition ${
+                  l.accent ? "font-semibold text-wine hover:text-gold" : "text-ink hover:text-gold"
+                }`}
               >
                 {l.label}
               </Link>
@@ -296,17 +290,10 @@ export default function Header({
                   href={l.href}
                   onClick={() => setOpen(false)}
                   className={`block border-b border-parchment/70 py-3.5 text-[12px] uppercase tracking-[0.2em] transition ${
-                    l.accent ? "font-medium text-gold" : "text-ink"
+                    l.accent ? "font-semibold text-wine" : "text-ink"
                   }`}
                 >
-                  {l.accent ? (
-                    <span className="inline-flex items-center gap-2.5">
-                      <span className="h-[5px] w-[5px] rotate-45 bg-current" aria-hidden="true" />
-                      {l.label}
-                    </span>
-                  ) : (
-                    l.label
-                  )}
+                  {l.label}
                 </Link>
               )
             )}
