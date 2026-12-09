@@ -9,7 +9,7 @@ import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 import { dispatchBackInStock } from "@/lib/email";
 import { actorOf, recordActivity } from "@/lib/activity";
 import { formatPrice } from "@/lib/format";
-import { cleanSoldOut, parseColors, parseStringList, variantLabel } from "@/lib/catalog";
+import { cleanSoldOut, discountPercent, parseColors, parseStringList, variantLabel } from "@/lib/catalog";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -105,10 +105,17 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
     }
 
     // Tell the partners: price and visibility changes by email, the rest in the feed.
+    const saleChanged = target.compareAtCents !== product.compareAtCents;
     const changes = [
-      target.priceCents !== product.priceCents && `Price ${formatPrice(target.priceCents)} → ${formatPrice(product.priceCents)}`,
-      target.compareAtCents !== product.compareAtCents &&
-        (product.compareAtCents ? `Sale "was" price set to ${formatPrice(product.compareAtCents)}` : "Sale \"was\" price removed"),
+      // Sale first (it's what the title shows); the price line is then only
+      // needed when the price moved for another reason.
+      saleChanged &&
+        (product.compareAtCents
+          ? `On sale: ${formatPrice(product.priceCents)} instead of ${formatPrice(product.compareAtCents)} (${discountPercent(product.priceCents, product.compareAtCents)}% off)`
+          : `Sale ended: back to ${formatPrice(product.priceCents)}`),
+      target.priceCents !== product.priceCents &&
+        !saleChanged &&
+        `${product.compareAtCents ? "Sale price" : "Price"} ${formatPrice(target.priceCents)} → ${formatPrice(product.priceCents)}`,
       target.published !== product.published && (product.published ? "Now visible in the shop" : "Hidden from the shop"),
       target.stock !== product.stock && `Stock ${target.stock} → ${product.stock}`,
       nowSoldOut.length > 0 && `Sold out: ${nowSoldOut.slice(0, 12).join(", ")}${nowSoldOut.length > 12 ? "…" : ""}`,

@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { site, type TagSlug } from "@/lib/site";
-import { braGrid, cupRank, ONE_SIZE, variantKey } from "@/lib/catalog";
+import { braGrid, cupRank, discountPercent, ONE_SIZE, variantKey } from "@/lib/catalog";
 import { collectionsFor } from "@/lib/collections";
 import { formatPrice } from "@/lib/format";
 import { Panel } from "@/components/admin/ui";
@@ -103,6 +103,31 @@ const sortBands = (b: string[]) => [...b].sort((x, y) => Number(x) - Number(y));
 const sortCups = (c: string[]) => [...c].sort((x, y) => cupRank(x) - cupRank(y) || x.localeCompare(y));
 const defaultMode = (category: string): SizeMode =>
   category === "Bras" || category === "Bra & Panty Sets" ? "bra" : "clothing";
+
+// ---- sale: "% off" or "Rs off" the normal price ----------------------------
+// Saved as before: priceCents = what shoppers pay, compareAtCents = the normal
+// price shown crossed out (null = not on sale).
+type SaleKind = "percent" | "amount";
+const MAX_SALE_PERCENT = 90;
+
+/** Sale price in paisa, rounded to whole rupees. */
+function salePriceFor(regular: number, kind: SaleKind, value: number): number {
+  if (!(value > 0)) return regular;
+  return kind === "percent" ? Math.round((regular * (100 - value)) / 10000) * 100 : regular - Math.round(value * 100);
+}
+
+/** Reads a saved price + crossed-out price back into the sale controls. */
+function initSale(v: ProductFormValues): { regular: number | null; on: boolean; kind: SaleKind; value: string } {
+  if (v.compareAtCents && v.compareAtCents > v.priceCents) {
+    const regular = v.compareAtCents;
+    const p = Math.round((1 - v.priceCents / regular) * 100);
+    const asPercent = p >= 1 && p <= MAX_SALE_PERCENT && salePriceFor(regular, "percent", p) === v.priceCents;
+    return asPercent
+      ? { regular, on: true, kind: "percent", value: String(p) }
+      : { regular, on: true, kind: "amount", value: String(Math.round((regular - v.priceCents) / 100)) };
+  }
+  return { regular: v.priceCents, on: false, kind: "percent", value: "" };
+}
 
 /** Turns saved product values into the form's working state. */
 function initState(v: ProductFormValues, isNew: boolean) {
@@ -226,6 +251,7 @@ export default function ProductForm({
   const [photos, setPhotos] = useState<string[]>(init.photos);
   const [qty, setQty] = useState<Record<string, string>>(init.qty);
   const [fillValue, setFillValue] = useState("");
+  const [sale, setSale] = useState(() => initSale(start));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const uidCounter = useRef(0);
@@ -304,8 +330,37 @@ export default function ProductForm({
     });
   }
 
+  // ---- price & sale -----------------------------------------------------------
+  const regularCents = sale.regular ?? 0;
+  const saleValue = Number(sale.value) || 0;
+  const salePrice = sale.on ? salePriceFor(regularCents, sale.kind, saleValue) : regularCents;
+  const saleError = !sale.on
+    ? ""
+    : !saleValue
+      ? `Enter how much off (${sale.kind === "percent" ? "%" : "Rs"}).`
+      : sale.kind === "percent" && saleValue > MAX_SALE_PERCENT
+        ? `A sale can be at most ${MAX_SALE_PERCENT}% off.`
+        : salePrice < 100 || salePrice >= regularCents
+          ? "The discount must be less than the price."
+          : "";
+  function setSaleKind(kind: SaleKind) {
+    // Keep the same sale price when switching between % and Rs.
+    setSale((s) => {
+      if (s.kind === kind) return s;
+      const price = s.regular ?? 0;
+      const now = salePriceFor(price, s.kind, Number(s.value) || 0);
+      const value =
+        !s.value || !price || now >= price
+          ? ""
+          : kind === "amount"
+            ? String(Math.round((price - now) / 100))
+            : String(Math.round((1 - now / price) * 100));
+      return { ...s, kind, value };
+    });
+  }
+
   // ---- where it shows ---------------------------------------------------------
-  const onSale = form.compareAtCents !== null;
+  const onSale = sale.on;
   const showsOn = form.published
     ? [
         { label: "All products", href: "/shop" },
@@ -339,6 +394,8 @@ export default function ProductForm({
     if (new Set(names).size !== names.length) return setError("Two colours have the same name.");
     const mainPhoto = named.length ? named.find((c) => c.photos.length)?.photos[0] : photos[0];
     if (!mainPhoto) return setError("Add at least one photo.");
+    if (regularCents < 100) return setError("Enter the price.");
+    if (saleError) return setError(saleError);
     if (mode === "bra" && sizes.length === 0) return setError("Pick at least one band (number) and one cup (letter).");
     if (mode === "clothing" && sizes.length === 0) return setError("Pick at least one size, or choose “One size”.");
     if (legacy && start.stock > 0 && total === 0) {
@@ -370,8 +427,8 @@ export default function ProductForm({
       images: named.length ? [] : photos.slice(1),
       image: mainPhoto,
       variants,
-      priceCents: form.priceCents,
-      compareAtCents: form.compareAtCents,
+      priceCents: salePrice,
+      compareAtCents: sale.on ? regularCents : null,
       ...(canSeeCost ? { costCents: form.costCents } : {}),
       featured: form.featured,
       published: form.published,
@@ -398,7 +455,7 @@ export default function ProductForm({
     }
   }
 
-  const profit = form.costCents !== null && form.priceCents > 0 ? form.priceCents - form.costCents : null;
+  const profit = form.costCents !== null && salePrice > 0 ? salePrice - form.costCents : null;
 
   return (
     <form onSubmit={handleSubmit} className="max-w-3xl space-y-5 pb-4">
@@ -595,7 +652,7 @@ export default function ProductForm({
               </ul>
             )}
             <p className="mt-2 text-[11px] text-ink-soft">
-              Set a &ldquo;Was&rdquo; price below to add it to Sale. Bridal, Plus size and Maternity each have their own page.
+              Tick &ldquo;On sale&rdquo; under Price to add it to the Sale page. Bridal, Plus size and Maternity each have their own page.
             </p>
           </div>
         </div>
@@ -807,14 +864,10 @@ export default function ProductForm({
 
       {/* ---- Price ---- */}
       <Panel title="Price">
-        <div className={`grid gap-4 ${canSeeCost ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+        <div className={`grid gap-4 ${canSeeCost ? "sm:grid-cols-2" : "sm:max-w-xs"}`}>
           <div>
             <label className={labelClass} htmlFor="pf-price">Price</label>
-            <RupeeInput id="pf-price" required value={form.priceCents} onChange={(v) => set("priceCents", v ?? 0)} />
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="pf-compare">Was (for sale)</label>
-            <RupeeInput id="pf-compare" value={form.compareAtCents} onChange={(v) => set("compareAtCents", v)} />
+            <RupeeInput id="pf-price" required value={sale.regular} onChange={(v) => setSale((s) => ({ ...s, regular: v }))} />
           </div>
           {canSeeCost && (
             <div>
@@ -823,18 +876,74 @@ export default function ProductForm({
             </div>
           )}
         </div>
+
+        <div className="mt-5 border-t border-parchment pt-4">
+          <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
+            <input type="checkbox" checked={sale.on} onChange={(e) => setSale((s) => ({ ...s, on: e.target.checked }))} />
+            On sale
+          </label>
+          {sale.on && (
+            <div className="mt-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex gap-1.5" role="radiogroup" aria-label="Discount type">
+                  {(
+                    [
+                      ["percent", "% off"],
+                      ["amount", "Rs off"],
+                    ] as const
+                  ).map(([k, label]) => (
+                    <button key={k} type="button" role="radio" aria-checked={sale.kind === k} onClick={() => setSaleKind(k)} className={chipClass(sale.kind === k)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <div className="relative w-32">
+                  {sale.kind === "amount" && (
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-soft">Rs</span>
+                  )}
+                  <input
+                    aria-label={sale.kind === "percent" ? "Percent off" : "Rupees off"}
+                    inputMode="numeric"
+                    className={`field !py-2 tabular-nums ${sale.kind === "amount" ? "pl-9" : "pr-8"}`}
+                    placeholder={sale.kind === "percent" ? "e.g. 20" : "e.g. 300"}
+                    value={sale.value}
+                    onChange={(e) =>
+                      setSale((s) => ({ ...s, value: e.target.value.replace(/\D/g, "").slice(0, s.kind === "percent" ? 2 : 6) }))
+                    }
+                  />
+                  {sale.kind === "percent" && (
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-soft">%</span>
+                  )}
+                </div>
+              </div>
+              {saleError ? (
+                <p className="mt-2.5 text-xs text-wine">{saleError}</p>
+              ) : (
+                <p className="mt-2.5 text-sm">
+                  Sale price <strong className="tabular-nums">{formatPrice(salePrice)}</strong>{" "}
+                  <s className="tabular-nums text-ink-soft">{formatPrice(regularCents)}</s>{" "}
+                  <span className="text-ink-soft">· {discountPercent(salePrice, regularCents)}% off</span>
+                </p>
+              )}
+              <p className="mt-1 text-xs text-ink-soft">
+                Shoppers see the normal price crossed out, and the product shows on the Sale page. Untick to end the sale.
+              </p>
+            </div>
+          )}
+        </div>
+
         {canSeeCost && (
-          <p className="mt-3 text-xs text-ink-soft">
-            {profit === null ? (
+          <p className="mt-4 text-xs text-ink-soft">
+            {profit === null || saleError ? (
               "Cost price = what you pay for one piece. Only you and finance staff see it; it's used for profit in Finance."
             ) : (
               <>
-                Profit per piece:{" "}
+                Profit per piece{sale.on ? " at the sale price" : ""}:{" "}
                 <strong className={profit < 0 ? "text-wine" : "text-ink"}>
                   {profit < 0 ? "−" : ""}
                   {formatPrice(Math.abs(profit))}
                 </strong>{" "}
-                ({Math.round((profit / form.priceCents) * 100)}% of the price)
+                ({Math.round((profit / salePrice) * 100)}% of the price)
               </>
             )}
           </p>
