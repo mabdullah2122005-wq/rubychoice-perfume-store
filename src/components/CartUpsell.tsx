@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useCart } from "./CartProvider";
 import ProductCard, { type ProductCardData } from "./ProductCard";
 import { formatPrice } from "@/lib/format";
-import { colorsFor, discountPercent, firstAvailableColor, sizesFor, soldOutSet, variantKey, ONE_SIZE } from "@/lib/catalog";
+import { colorsFor, discountPercent, firstAvailableColor, sizeLabel, sizesFor, soldOutSet, variantKey, ONE_SIZE } from "@/lib/catalog";
 
 // "Complete your order" suggestions (api/recommendations): pieces that go
 // with what's already in the bag. Compact rows in the cart drawer, a card
@@ -140,7 +140,7 @@ function UpsellRow({ product }: { product: ProductCardData }) {
                 <option value="">{missing ? "Choose size" : "Size"}</option>
                 {sizes.map((s) => (
                   <option key={s} value={s} disabled={isOut(s)}>
-                    {isOut(s) ? `${s} · sold out` : s}
+                    {isOut(s) ? `${sizeLabel(s)} · sold out` : sizeLabel(s)}
                   </option>
                 ))}
               </select>

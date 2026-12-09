@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { site, type TagSlug } from "@/lib/site";
-import { braGrid, cupRank, discountPercent, ONE_SIZE, variantKey } from "@/lib/catalog";
+import { braGrid, cupRank, discountPercent, ONE_SIZE, sizeLabel, splitBraSize, variantKey } from "@/lib/catalog";
 import { collectionsFor } from "@/lib/collections";
 import { formatPrice } from "@/lib/format";
 import { Panel } from "@/components/admin/ui";
@@ -66,7 +66,8 @@ const empty: ProductFormValues = {
   stock: 0,
 };
 
-const labelClass = "mb-1 block text-xs uppercase tracking-widest text-ink-soft";
+const labelClass = "mb-1.5 block text-[13px] text-ink";
+const hintClass = "mt-1.5 text-xs text-ink-soft";
 const chipClass = (on: boolean) =>
   `rounded-[3px] border px-3 py-1.5 text-xs transition ${
     on ? "border-ink bg-ink text-cream" : "border-parchment bg-surface text-ink hover:border-ink/40"
@@ -84,6 +85,13 @@ function slugify(text: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 80)
     .replace(/-+$/, "");
+}
+
+/** The short line under the name, when left empty: the description's first sentence. */
+function autoTagline(description: string, name: string): string {
+  const first = description.trim().split(/(?<=[.!?])\s+|\n/)[0]?.trim() ?? "";
+  const line = first.length > 140 ? `${first.slice(0, 137).replace(/\s+\S*$/, "")}…` : first;
+  return line.length >= 2 ? line : name;
 }
 
 /** Clothing sizes in the usual order, other sizes after in the order added. */
@@ -241,6 +249,7 @@ export default function ProductForm({
   const [init] = useState(() => initState(start, isNew));
   const [form, setForm] = useState(start);
   const [slugTouched, setSlugTouched] = useState(!isNew);
+  const [editSlug, setEditSlug] = useState(false);
   const [mode, setMode] = useState<SizeMode>(init.mode);
   const [bands, setBands] = useState<string[]>(init.bands);
   const [cups, setCups] = useState<string[]>(init.cups);
@@ -272,6 +281,8 @@ export default function ProductForm({
     return orderClothing(clothing);
   }, [mode, bands, cups, braOff, clothing]);
   const sizeList = sizes.length ? sizes : [ONE_SIZE];
+  // Band + cup pairs taken off with ✕ (only those still in the picked bands/cups).
+  const notSold = mode === "bra" ? sortBands(bands).flatMap((b) => sortCups(cups).map((c) => b + c)).filter((s) => braOff.includes(s)) : [];
   const toggle = (list: string[], value: string) => (list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
 
   function addCustomSize() {
@@ -316,7 +327,8 @@ export default function ProductForm({
   // ---- stock -----------------------------------------------------------------
   const stockRows = colors.length ? colors : [{ uid: "", name: "", hex: "", photos: [] }];
   const cellValue = (size: string, uid: string) => qty[`${size}|${uid}`] ?? "";
-  const total = stockRows.reduce((sum, r) => sum + sizeList.reduce((s, size) => s + (Number(cellValue(size, r.uid)) || 0), 0), 0);
+  const subtotal = (uid: string) => sizeList.reduce((s, size) => s + (Number(cellValue(size, uid)) || 0), 0);
+  const total = stockRows.reduce((sum, r) => sum + subtotal(r.uid), 0);
   function setCell(size: string, uid: string, value: string) {
     setQty((q) => ({ ...q, [`${size}|${uid}`]: value.replace(/\D/g, "").slice(0, 5) }));
   }
@@ -358,17 +370,17 @@ export default function ProductForm({
       return { ...s, kind, value };
     });
   }
+  const profit = form.costCents !== null && salePrice > 0 ? salePrice - form.costCents : null;
 
   // ---- where it shows ---------------------------------------------------------
-  const onSale = sale.on;
   const showsOn = form.published
     ? [
         { label: "All products", href: "/shop" },
-        ...collectionsFor({ category: form.category, style: form.style, tags: form.tags, onSale }).map((c) => ({
+        ...collectionsFor({ category: form.category, style: form.style, tags: form.tags, onSale: sale.on }).map((c) => ({
           label: c.label,
           href: `/shop/${c.slug}`,
         })),
-        ...(form.featured ? [{ label: "Homepage (featured)", href: "/" }] : []),
+        ...(form.featured ? [{ label: "Homepage", href: "/" }] : []),
       ]
     : [];
   const styleIdeas = site.styleSuggestions[form.category] ?? [];
@@ -396,7 +408,7 @@ export default function ProductForm({
     if (!mainPhoto) return setError("Add at least one photo.");
     if (regularCents < 100) return setError("Enter the price.");
     if (saleError) return setError(saleError);
-    if (mode === "bra" && sizes.length === 0) return setError("Pick at least one band (number) and one cup (letter).");
+    if (mode === "bra" && sizes.length === 0) return setError("Pick at least one band and one cup.");
     if (mode === "clothing" && sizes.length === 0) return setError("Pick at least one size, or choose “One size”.");
     if (legacy && start.stock > 0 && total === 0) {
       return setError(
@@ -412,9 +424,9 @@ export default function ProductForm({
       })
     );
     const payload = {
-      slug: form.slug,
+      slug: form.slug || slugify(form.name),
       name: form.name,
-      tagline: form.tagline,
+      tagline: form.tagline.trim() || autoTagline(form.description, form.name),
       description: form.description,
       category: form.category,
       style: form.style.trim(),
@@ -455,524 +467,611 @@ export default function ProductForm({
     }
   }
 
-  const profit = form.costCents !== null && salePrice > 0 ? salePrice - form.costCents : null;
-
   return (
-    <form onSubmit={handleSubmit} className="max-w-3xl space-y-5 pb-4">
-      {/* ---- Basics ---- */}
-      <Panel title="Product">
-        <div className="space-y-4">
-          <div>
-            <label className={labelClass} htmlFor="pf-name">Name</label>
-            <input
-              id="pf-name"
-              className="field"
-              required
-              minLength={2}
-              maxLength={80}
-              value={form.name}
-              onChange={(e) => {
-                const name = e.target.value;
-                setForm((f) => ({ ...f, name, ...(slugTouched ? {} : { slug: slugify(name) }) }));
-              }}
-            />
-            <div className="mt-1.5 flex flex-wrap items-center gap-1 text-xs text-ink-soft">
-              <label htmlFor="pf-slug">Link:</label>
-              <span>rubychoice.com/product/</span>
-              <input
-                id="pf-slug"
-                className="min-w-0 flex-1 border-b border-dashed border-parchment bg-transparent px-0.5 py-0.5 text-ink outline-none focus:border-gold"
-                required
-                pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                title="Lowercase letters, numbers and hyphens"
-                maxLength={80}
-                value={form.slug}
-                onChange={(e) => {
-                  setSlugTouched(true);
-                  set("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"));
-                }}
-              />
-            </div>
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="pf-tagline">Short line under the name</label>
-            <input id="pf-tagline" className="field" required minLength={2} maxLength={140} value={form.tagline} onChange={(e) => set("tagline", e.target.value)} />
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="pf-description">Description</label>
-            <textarea id="pf-description" className="field" required minLength={10} maxLength={4000} rows={5} value={form.description} onChange={(e) => set("description", e.target.value)} />
-          </div>
-        </div>
-      </Panel>
-
-      {/* ---- Colours & photos ---- */}
-      <Panel title="Colours & photos">
-        <p className="text-xs text-ink-soft">Add the colours you sell, then upload photos for each one.</p>
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {site.colorFamilies.map((c) => {
-            const added = colors.some((x) => x.name.toLowerCase() === c.name.toLowerCase());
-            return (
-              <button
-                key={c.name}
-                type="button"
-                disabled={added}
-                onClick={() => addColor(c)}
-                className="flex items-center gap-1.5 rounded-full border border-parchment bg-surface px-2.5 py-1 text-[11px] transition hover:border-ink/40 disabled:opacity-40"
-              >
-                <span className="h-3 w-3 rounded-full border border-black/10" style={{ backgroundColor: c.hex }} />
-                {c.name}
-              </button>
-            );
-          })}
-          <button type="button" onClick={() => addColor()} className="rounded-full border border-dashed border-parchment px-2.5 py-1 text-[11px] text-ink-soft hover:border-ink/40 hover:text-ink">
-            + Other colour
-          </button>
-        </div>
-
-        {colors.length === 0 ? (
-          <div className="mt-5">
-            <p className="mb-2 text-xs text-ink-soft">No colours: shoppers don&rsquo;t pick a colour. Photos of the product:</p>
-            <PhotoStrip photos={photos} onChange={(fn) => updatePhotos("", fn)} label="Product photos" />
-          </div>
-        ) : (
-          <div className="mt-5 space-y-5">
-            {colors.map((c, i) => (
-              <div key={c.uid} className="border-t border-parchment pt-4 first:border-t-0 first:pt-0">
-                <div className="mb-2.5 flex items-center gap-2">
-                  <input
-                    type="color"
-                    aria-label={`Swatch colour for ${c.name || `colour ${i + 1}`}`}
-                    className="h-8 w-9 shrink-0 cursor-pointer rounded border border-parchment bg-surface"
-                    value={c.hex}
-                    onChange={(e) => updateColor(c.uid, { hex: e.target.value })}
-                  />
-                  <input
-                    aria-label={`Colour ${i + 1} name`}
-                    className="field !py-1.5 max-w-60"
-                    required
-                    maxLength={40}
-                    placeholder="Colour name"
-                    value={c.name}
-                    onChange={(e) => updateColor(c.uid, { name: e.target.value.replace(/\|/g, "") })}
-                  />
-                  {i === 0 && colors.length > 1 && <span className="text-[11px] text-ink-soft">Shown first</span>}
-                  <button
-                    type="button"
-                    onClick={() => removeColor(c.uid)}
-                    className="ml-auto text-xs text-ink-soft underline-offset-2 hover:text-wine hover:underline"
-                  >
-                    Remove
-                  </button>
-                </div>
-                <PhotoStrip photos={c.photos} onChange={(fn) => updatePhotos(c.uid, fn)} label={`${c.name || "Colour"} photos`} />
+    <form onSubmit={handleSubmit} className="max-w-6xl">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+        {/* ================= main column ================= */}
+        <div className="min-w-0 space-y-5">
+          {/* ---- Title & description ---- */}
+          <Panel>
+            <div className="space-y-4">
+              <div>
+                <label className={labelClass} htmlFor="pf-name">Title</label>
+                <input
+                  id="pf-name"
+                  className="field"
+                  required
+                  minLength={2}
+                  maxLength={80}
+                  placeholder="e.g. Lace Push-Up Bra"
+                  value={form.name}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    setForm((f) => ({ ...f, name, ...(slugTouched ? {} : { slug: slugify(name) }) }));
+                  }}
+                />
               </div>
-            ))}
-          </div>
-        )}
-        <p className="mt-4 text-xs text-ink-soft">
-          The first photo is the main one. On the shop, the second photo shows when someone points at the product.
-          Photos are made smaller automatically before upload.
-        </p>
-      </Panel>
-
-      {/* ---- Where it shows ---- */}
-      <Panel title="Where it shows">
-        <div className="space-y-5">
-          <div>
-            <p className={labelClass}>Category</p>
-            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Category">
-              {site.categories.map((c) => (
-                <button key={c} type="button" role="radio" aria-checked={form.category === c} onClick={() => setCategory(c)} className={chipClass(form.category === c)}>
-                  {c}
-                </button>
-              ))}
+              <div>
+                <label className={labelClass} htmlFor="pf-description">Description</label>
+                <textarea
+                  id="pf-description"
+                  className="field"
+                  required
+                  minLength={10}
+                  maxLength={4000}
+                  rows={6}
+                  value={form.description}
+                  onChange={(e) => set("description", e.target.value)}
+                />
+              </div>
             </div>
-          </div>
+          </Panel>
 
-          <div>
-            <label className={labelClass} htmlFor="pf-style">Style</label>
-            <input
-              id="pf-style"
-              className="field"
-              maxLength={60}
-              list="pf-style-ideas"
-              placeholder={styleIdeas[0] ? `e.g. ${styleIdeas[0]}` : "e.g. T-Shirt Bra"}
-              value={form.style}
-              onChange={(e) => set("style", e.target.value)}
-            />
-            <datalist id="pf-style-ideas">
-              {styleIdeas.map((s) => <option key={s} value={s} />)}
-            </datalist>
-            {styleIdeas.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {styleIdeas.map((s) => (
-                  <button key={s} type="button" onClick={() => set("style", form.style === s ? "" : s)} className={chipClass(form.style === s)}>
-                    {s}
-                  </button>
+          {/* ---- Media ---- */}
+          <Panel title="Media">
+            {colors.length === 0 ? (
+              <PhotoStrip photos={photos} onChange={(fn) => updatePhotos("", fn)} label="Product photos" />
+            ) : (
+              <div className="space-y-4">
+                {colors.map((c) => (
+                  <div key={c.uid}>
+                    <p className="mb-2 flex items-center gap-1.5 text-xs text-ink-soft">
+                      <span className="h-3 w-3 rounded-full border border-black/10" style={{ backgroundColor: c.hex }} />
+                      {c.name || "New colour"}
+                    </p>
+                    <PhotoStrip photos={c.photos} onChange={(fn) => updatePhotos(c.uid, fn)} label={`${c.name || "Colour"} photos`} />
+                  </div>
                 ))}
               </div>
             )}
-          </div>
+            <p className={hintClass}>
+              Click &ldquo;Add photos&rdquo; or drop photos here. The first photo is the main one; the second shows when
+              shoppers point at the product.{colors.length > 0 ? " Each colour has its own photos." : ""}
+            </p>
+          </Panel>
 
-          <div>
-            <p className={labelClass}>Details shoppers filter by</p>
-            <div className="flex flex-wrap gap-1.5">
-              {site.tags.map((t) => (
-                <button key={t.slug} type="button" aria-pressed={form.tags.includes(t.slug)} onClick={() => toggleTag(t.slug)} className={chipClass(form.tags.includes(t.slug))}>
-                  {t.label}
-                </button>
-              ))}
+          {/* ---- Pricing ---- */}
+          <Panel title="Pricing">
+            <div className={`grid gap-4 ${canSeeCost ? "sm:grid-cols-2" : "sm:max-w-xs"}`}>
+              <div>
+                <label className={labelClass} htmlFor="pf-price">Price</label>
+                <RupeeInput id="pf-price" required value={sale.regular} onChange={(v) => setSale((s) => ({ ...s, regular: v }))} />
+              </div>
+              {canSeeCost && (
+                <div>
+                  <label className={labelClass} htmlFor="pf-cost">Cost per item</label>
+                  <RupeeInput id="pf-cost" min={0} value={form.costCents} onChange={(v) => set("costCents", v)} />
+                </div>
+              )}
             </div>
+
+            <div className="mt-4">
+              <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
+                <input type="checkbox" checked={sale.on} onChange={(e) => setSale((s) => ({ ...s, on: e.target.checked }))} />
+                On sale
+              </label>
+              {sale.on && (
+                <div className="mt-3 rounded-md bg-cream px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex gap-1.5" role="radiogroup" aria-label="Discount type">
+                      {(
+                        [
+                          ["percent", "% off"],
+                          ["amount", "Rs off"],
+                        ] as const
+                      ).map(([k, label]) => (
+                        <button key={k} type="button" role="radio" aria-checked={sale.kind === k} onClick={() => setSaleKind(k)} className={chipClass(sale.kind === k)}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="relative w-32">
+                      {sale.kind === "amount" && (
+                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-soft">Rs</span>
+                      )}
+                      <input
+                        aria-label={sale.kind === "percent" ? "Percent off" : "Rupees off"}
+                        inputMode="numeric"
+                        className={`field !py-2 tabular-nums ${sale.kind === "amount" ? "pl-9" : "pr-8"}`}
+                        placeholder={sale.kind === "percent" ? "e.g. 20" : "e.g. 300"}
+                        value={sale.value}
+                        onChange={(e) =>
+                          setSale((s) => ({ ...s, value: e.target.value.replace(/\D/g, "").slice(0, s.kind === "percent" ? 2 : 6) }))
+                        }
+                      />
+                      {sale.kind === "percent" && (
+                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-soft">%</span>
+                      )}
+                    </div>
+                  </div>
+                  {saleError ? (
+                    <p className="mt-2.5 text-xs text-wine">{saleError}</p>
+                  ) : (
+                    <p className="mt-2.5 text-sm">
+                      Sale price <strong className="tabular-nums">{formatPrice(salePrice)}</strong>{" "}
+                      <s className="tabular-nums text-ink-soft">{formatPrice(regularCents)}</s>{" "}
+                      <span className="text-ink-soft">· {discountPercent(salePrice, regularCents)}% off</span>
+                    </p>
+                  )}
+                  <p className="mt-1 text-xs text-ink-soft">Shoppers see the normal price crossed out. Untick to end the sale.</p>
+                </div>
+              )}
+            </div>
+
+            {canSeeCost && (
+              <div className="mt-4 grid grid-cols-2 gap-4 border-t border-parchment pt-4 text-sm sm:max-w-sm">
+                {profit === null || saleError ? (
+                  <p className="col-span-2 text-xs text-ink-soft">
+                    Cost per item = what you pay for one piece. Only you and finance staff see it.
+                  </p>
+                ) : (
+                  <>
+                    <div>
+                      <p className="text-xs text-ink-soft">Profit{sale.on ? " (sale price)" : ""}</p>
+                      <p className={`tabular-nums ${profit < 0 ? "text-wine" : ""}`}>
+                        {profit < 0 ? "−" : ""}
+                        {formatPrice(Math.abs(profit))}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-ink-soft">Margin</p>
+                      <p className="tabular-nums">{Math.round((profit / salePrice) * 100)}%</p>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </Panel>
+
+          {/* ---- Sizes, colours & stock ---- */}
+          <div id="stock" className="scroll-mt-24">
+            <Panel title="Sizes, colours & stock" action={<span className="text-xs tabular-nums text-ink-soft">{total} in stock</span>}>
+              <div className="space-y-5">
+                {/* Size type + choices */}
+                <div>
+                  <p className={labelClass}>Sizes</p>
+                  <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Size type">
+                    {(
+                      [
+                        ["bra", "Bra (band + cup)"],
+                        ["clothing", "S, M, L…"],
+                        ["one", "One size"],
+                      ] as const
+                    ).map(([m, label]) => (
+                      <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={chipClass(mode === m)}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {mode === "bra" && (
+                    <div className="mt-4 space-y-3">
+                      <ChipRow
+                        label="Band"
+                        options={sortBands(dedupe([...site.sizeChoices.bands, ...bands]))}
+                        selected={bands}
+                        onToggle={(b) => setBands((list) => toggle(list, b))}
+                      />
+                      <ChipRow
+                        label="Cup"
+                        options={sortCups(dedupe([...site.sizeChoices.cups, ...cups]))}
+                        selected={cups}
+                        onToggle={(c) => setCups((list) => toggle(list, c))}
+                      />
+                    </div>
+                  )}
+
+                  {mode === "clothing" && (
+                    <div className="mt-4 space-y-3">
+                      <ChipRow
+                        label="Size"
+                        options={orderClothing(dedupe([...site.sizeChoices.clothing, ...clothing]))}
+                        selected={clothing}
+                        onToggle={(s) => setClothing((list) => toggle(list, s))}
+                      />
+                      <div className="flex max-w-xs gap-2">
+                        <input
+                          aria-label="Other size"
+                          className="field !py-1.5"
+                          maxLength={20}
+                          placeholder="Other size, e.g. 28 or S/M"
+                          value={customSize}
+                          onChange={(e) => setCustomSize(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              addCustomSize();
+                            }
+                          }}
+                        />
+                        <button type="button" onClick={addCustomSize} className="btn-outline !px-4 !py-1.5 !text-[10px]">
+                          Add
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Colours */}
+                <div className="border-t border-parchment pt-4">
+                  <p className={labelClass}>Colours</p>
+                  {colors.length > 0 && (
+                    <div className="mb-3 space-y-2">
+                      {colors.map((c, i) => (
+                        <div key={c.uid} className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            aria-label={`Swatch colour for ${c.name || `colour ${i + 1}`}`}
+                            className="h-8 w-9 shrink-0 cursor-pointer rounded border border-parchment bg-surface"
+                            value={c.hex}
+                            onChange={(e) => updateColor(c.uid, { hex: e.target.value })}
+                          />
+                          <input
+                            aria-label={`Colour ${i + 1} name`}
+                            className="field !py-1.5 max-w-56"
+                            required
+                            maxLength={40}
+                            placeholder="Colour name"
+                            value={c.name}
+                            onChange={(e) => updateColor(c.uid, { name: e.target.value.replace(/\|/g, "") })}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => removeColor(c.uid)}
+                            className="ml-1 text-xs text-ink-soft underline-offset-2 hover:text-wine hover:underline"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-1.5">
+                    {site.colorFamilies
+                      .filter((c) => !colors.some((x) => x.name.toLowerCase() === c.name.toLowerCase()))
+                      .map((c) => (
+                        <button
+                          key={c.name}
+                          type="button"
+                          onClick={() => addColor(c)}
+                          className="flex items-center gap-1.5 rounded-full border border-parchment bg-surface px-2.5 py-1 text-[11px] transition hover:border-ink/40"
+                        >
+                          <span className="h-3 w-3 rounded-full border border-black/10" style={{ backgroundColor: c.hex }} />+ {c.name}
+                        </button>
+                      ))}
+                    <button
+                      type="button"
+                      onClick={() => addColor()}
+                      className="rounded-full border border-dashed border-parchment px-2.5 py-1 text-[11px] text-ink-soft hover:border-ink/40 hover:text-ink"
+                    >
+                      + Other colour
+                    </button>
+                  </div>
+                  {colors.length === 0 && <p className={hintClass}>No colours: shoppers only pick a size.</p>}
+                </div>
+
+                {/* Stock table */}
+                <div className="border-t border-parchment pt-4">
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <p className="text-[13px] text-ink">Stock</p>
+                      <p className="text-xs text-ink-soft">Orders take stock off by themselves. 0 = sold out (crossed out for shoppers).</p>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-ink-soft">
+                      <label htmlFor="pf-fill">Fill empty with</label>
+                      <input
+                        id="pf-fill"
+                        inputMode="numeric"
+                        className="h-8 w-14 rounded border border-parchment bg-surface px-2 text-center text-sm tabular-nums outline-none focus:border-gold"
+                        value={fillValue}
+                        onChange={(e) => setFillValue(e.target.value.replace(/\D/g, "").slice(0, 5))}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            fillEmpty();
+                          }
+                        }}
+                      />
+                      <button type="button" onClick={fillEmpty} className="btn-outline !px-3 !py-1.5 !text-[10px]">
+                        Fill
+                      </button>
+                    </div>
+                  </div>
+                  {legacy && (
+                    <p className="mt-3 rounded-md border border-gold/40 bg-gold/5 px-3 py-2 text-xs text-ink">
+                      This product only has one total so far ({start.stock} in stock). Enter the number for each size below.
+                    </p>
+                  )}
+
+                  {mode !== "one" && sizes.length === 0 ? (
+                    <p className="mt-4 text-xs text-ink-soft">
+                      {mode === "bra" ? "Pick at least one band and one cup above." : "Pick the sizes above."} A row for each size
+                      appears here.
+                    </p>
+                  ) : (
+                    <div className="mt-3 overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b border-parchment text-left text-xs text-ink-soft">
+                            {mode === "bra" ? (
+                              <>
+                                <th className="w-16 py-2 pr-3 font-normal">Band</th>
+                                <th className="w-16 py-2 pr-3 font-normal">Cup</th>
+                              </>
+                            ) : (
+                              <th className="py-2 pr-3 font-normal">Size</th>
+                            )}
+                            {stockRows.map((r) => (
+                              <th key={r.uid || "none"} className="px-1 py-2 text-center font-normal">
+                                {colors.length ? (
+                                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                                    <span className="h-2.5 w-2.5 rounded-full border border-black/10" style={{ backgroundColor: r.hex }} />
+                                    {r.name || "Colour"}
+                                  </span>
+                                ) : (
+                                  "In stock"
+                                )}
+                              </th>
+                            ))}
+                            {mode === "bra" && <th className="w-8" aria-label="Remove" />}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {sizeList.map((s, i) => {
+                            const bra = mode === "bra" ? splitBraSize(s) : null;
+                            const newBand = bra && i > 0 && splitBraSize(sizeList[i - 1])?.band !== bra.band;
+                            return (
+                              <tr key={s} className={newBand ? "border-t border-parchment" : ""}>
+                                {bra ? (
+                                  <>
+                                    <td className="py-1 pr-3 tabular-nums">{bra.band}</td>
+                                    <td className="py-1 pr-3">{bra.cup}</td>
+                                  </>
+                                ) : (
+                                  <td className="py-1 pr-3">{s === ONE_SIZE ? "One size" : s}</td>
+                                )}
+                                {stockRows.map((r) => (
+                                  <td key={r.uid || "none"} className="px-1 py-1 text-center">
+                                    <StockInput
+                                      label={`${sizeLabel(s)}${r.name ? ` in ${r.name}` : ""}`}
+                                      value={cellValue(s, r.uid)}
+                                      onChange={(v) => setCell(s, r.uid, v)}
+                                    />
+                                  </td>
+                                ))}
+                                {mode === "bra" && (
+                                  <td className="py-1 text-right">
+                                    <button
+                                      type="button"
+                                      onClick={() => setBraOff((list) => [...list, s])}
+                                      aria-label={`Don't sell ${sizeLabel(s)}`}
+                                      title="Don't sell this size"
+                                      className="px-1.5 text-ink-soft/60 hover:text-wine"
+                                    >
+                                      ✕
+                                    </button>
+                                  </td>
+                                )}
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                        {sizeList.length > 1 && (
+                          <tfoot>
+                            <tr className="border-t border-parchment text-xs text-ink-soft">
+                              <td colSpan={mode === "bra" ? 2 : 1} className="py-2 pr-3">Total</td>
+                              {stockRows.map((r) => (
+                                <td key={r.uid || "none"} className="px-1 py-2 text-center tabular-nums">{subtotal(r.uid)}</td>
+                              ))}
+                              {mode === "bra" && <td />}
+                            </tr>
+                          </tfoot>
+                        )}
+                      </table>
+                    </div>
+                  )}
+
+                  {notSold.length > 0 && (
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-ink-soft">
+                      <span>Not sold:</span>
+                      {notSold.map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => setBraOff((list) => list.filter((x) => x !== s))}
+                          title="Sell this size again"
+                          className="rounded-full border border-dashed border-parchment px-2.5 py-0.5 hover:border-ink/40 hover:text-ink"
+                        >
+                          {sizeLabel(s)} <span aria-hidden="true">+</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </Panel>
           </div>
 
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={form.published} onChange={(e) => set("published", e.target.checked)} />
-              Visible in the shop
-            </label>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={form.featured} onChange={(e) => set("featured", e.target.checked)} />
-              Featured on the homepage
-            </label>
-          </div>
+          {/* ---- More details ---- */}
+          <Panel title="More details">
+            <div className="space-y-4">
+              <div>
+                <label className={labelClass} htmlFor="pf-tagline">
+                  Short line under the title <span className="text-ink-soft">(optional)</span>
+                </label>
+                <input
+                  id="pf-tagline"
+                  className="field"
+                  maxLength={140}
+                  placeholder="Left empty, the first sentence of the description is used"
+                  value={form.tagline}
+                  onChange={(e) => set("tagline", e.target.value)}
+                />
+              </div>
+              <div>
+                <label className={labelClass} htmlFor="pf-fabric">Fabric</label>
+                <input id="pf-fabric" className="field" maxLength={200} placeholder="e.g. 95% cotton, 5% spandex" value={form.fabric} onChange={(e) => set("fabric", e.target.value)} />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={labelClass} htmlFor="pf-features">Features (one per line)</label>
+                  <textarea id="pf-features" className="field" maxLength={1500} rows={4} value={form.features} onChange={(e) => set("features", e.target.value)} />
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor="pf-care">Care instructions</label>
+                  <textarea id="pf-care" className="field" maxLength={400} rows={4} value={form.care} onChange={(e) => set("care", e.target.value)} />
+                </div>
+              </div>
+            </div>
+          </Panel>
 
-          <div className="rounded-md bg-cream px-4 py-3">
-            <p className="text-xs font-medium text-ink">This product will show on:</p>
-            {showsOn.length === 0 ? (
-              <p className="mt-1 text-xs text-ink-soft">Nowhere: it&rsquo;s hidden from the shop.</p>
+          {/* ---- Page link ---- */}
+          <Panel title="Page link">
+            {editSlug ? (
+              <div>
+                <div className="flex items-center gap-1 text-sm">
+                  <span className="shrink-0 text-ink-soft">rubychoice.com/product/</span>
+                  <input
+                    id="pf-slug"
+                    aria-label="Page link"
+                    className="field !py-1.5"
+                    required
+                    pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                    title="Lowercase letters, numbers and hyphens"
+                    maxLength={80}
+                    value={form.slug}
+                    onChange={(e) => {
+                      setSlugTouched(true);
+                      set("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"));
+                    }}
+                  />
+                </div>
+                {!isNew && <p className={hintClass}>Changing it breaks links people already shared and the Google listing.</p>}
+              </div>
             ) : (
-              <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <p className="min-w-0 break-all text-ink-soft">
+                  rubychoice.com/product/<span className="text-ink">{form.slug || "…"}</span>
+                </p>
+                <button type="button" onClick={() => setEditSlug(true)} className="text-xs text-ink-soft underline underline-offset-2 hover:text-ink">
+                  Edit
+                </button>
+              </div>
+            )}
+            {isNew && !editSlug && <p className={hintClass}>Made from the title automatically.</p>}
+          </Panel>
+        </div>
+
+        {/* ================= side column ================= */}
+        <div className="min-w-0 space-y-5 lg:sticky lg:top-20">
+          <Panel title="Status">
+            <label className="sr-only" htmlFor="pf-status">Status</label>
+            <select
+              id="pf-status"
+              className="field"
+              value={form.published ? "active" : "draft"}
+              onChange={(e) => set("published", e.target.value === "active")}
+            >
+              <option value="active">Active</option>
+              <option value="draft">Draft</option>
+            </select>
+            <p className={hintClass}>{form.published ? "Visible in the shop." : "Hidden from the shop until you make it Active."}</p>
+            <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm">
+              <input type="checkbox" checked={form.featured} onChange={(e) => set("featured", e.target.checked)} />
+              Show on the homepage
+            </label>
+          </Panel>
+
+          <Panel title="Product organization">
+            <div className="space-y-4">
+              <div>
+                <label className={labelClass} htmlFor="pf-category">Category</label>
+                <select id="pf-category" className="field" value={form.category} onChange={(e) => setCategory(e.target.value)}>
+                  {site.categories.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={labelClass} htmlFor="pf-style">Type</label>
+                <input
+                  id="pf-style"
+                  className="field"
+                  maxLength={60}
+                  list="pf-style-ideas"
+                  placeholder={styleIdeas[0] ? `e.g. ${styleIdeas[0]}` : "e.g. T-Shirt Bra"}
+                  value={form.style}
+                  onChange={(e) => set("style", e.target.value)}
+                />
+                <datalist id="pf-style-ideas">
+                  {styleIdeas.map((s) => (
+                    <option key={s} value={s} />
+                  ))}
+                </datalist>
+                {styleIdeas.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {styleIdeas.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => set("style", form.style === s ? "" : s)}
+                        className={`rounded-full border px-2 py-0.5 text-[11px] transition ${
+                          form.style === s ? "border-ink bg-ink text-cream" : "border-parchment text-ink-soft hover:border-ink/40 hover:text-ink"
+                        }`}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div>
+                <p className={labelClass}>Tags</p>
+                <div className="flex flex-wrap gap-1">
+                  {site.tags.map((t) => {
+                    const on = form.tags.includes(t.slug);
+                    return (
+                      <button
+                        key={t.slug}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => toggleTag(t.slug)}
+                        className={`rounded-full border px-2 py-0.5 text-[11px] transition ${
+                          on ? "border-ink bg-ink text-cream" : "border-parchment text-ink-soft hover:border-ink/40 hover:text-ink"
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className={hintClass}>Shoppers filter by these.</p>
+              </div>
+            </div>
+          </Panel>
+
+          <Panel title="Shows on">
+            {showsOn.length === 0 ? (
+              <p className="text-xs text-ink-soft">Nowhere yet: it&rsquo;s a draft.</p>
+            ) : (
+              <ul className="space-y-1 text-sm">
                 {showsOn.map((p) => (
                   <li key={p.href}>
-                    <a href={p.href} target="_blank" rel="noopener noreferrer" className="text-ink-soft underline-offset-2 hover:text-ink hover:underline">
+                    <a href={p.href} target="_blank" rel="noopener noreferrer" className="text-ink underline-offset-2 hover:underline">
                       {p.label}
                     </a>
                   </li>
                 ))}
               </ul>
             )}
-            <p className="mt-2 text-[11px] text-ink-soft">
-              Tick &ldquo;On sale&rdquo; under Price to add it to the Sale page. Bridal, Plus size and Maternity each have their own page.
-            </p>
-          </div>
+            <p className={hintClass}>Updates as you change the category, type, tags and sale.</p>
+          </Panel>
         </div>
-      </Panel>
-
-      {/* ---- Sizes ---- */}
-      <Panel title="Sizes">
-        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Size type">
-          {(
-            [
-              ["bra", "Bra sizes (band + cup)"],
-              ["clothing", "Clothing sizes (S, M, L…)"],
-              ["one", "One size"],
-            ] as const
-          ).map(([m, label]) => (
-            <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={chipClass(mode === m)}>
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {mode === "bra" && (
-          <div className="mt-5 space-y-4">
-            <ChipRow
-              label="Band (number)"
-              options={sortBands(dedupe([...site.sizeChoices.bands, ...bands]))}
-              selected={bands}
-              onToggle={(b) => setBands((list) => toggle(list, b))}
-            />
-            <ChipRow
-              label="Cup (letter)"
-              options={sortCups(dedupe([...site.sizeChoices.cups, ...cups]))}
-              selected={cups}
-              onToggle={(c) => setCups((list) => toggle(list, c))}
-            />
-            {bands.length > 0 && cups.length > 0 && (
-              <div>
-                <p className="mb-2 text-xs text-ink-soft">
-                  Sizes you sell. Tap a size you don&rsquo;t make to take it off; tap again to bring it back.
-                </p>
-                <div className="overflow-x-auto">
-                  <table className="border-separate border-spacing-1 text-xs">
-                    <tbody>
-                      {sortBands(bands).map((b) => (
-                        <tr key={b}>
-                          {sortCups(cups).map((c) => {
-                            const s = b + c;
-                            const on = !braOff.includes(s);
-                            return (
-                              <td key={c}>
-                                <button
-                                  type="button"
-                                  aria-pressed={on}
-                                  onClick={() => setBraOff((list) => toggle(list, s))}
-                                  className={`h-8 w-12 rounded-[3px] border tabular-nums transition ${
-                                    on ? "border-ink/30 bg-surface text-ink" : "border-dashed border-parchment text-ink-soft/50 line-through"
-                                  }`}
-                                >
-                                  {s}
-                                </button>
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {mode === "clothing" && (
-          <div className="mt-5 space-y-3">
-            <ChipRow
-              label="Sizes"
-              options={orderClothing(dedupe([...site.sizeChoices.clothing, ...clothing]))}
-              selected={clothing}
-              onToggle={(s) => setClothing((list) => toggle(list, s))}
-            />
-            <div className="flex max-w-xs gap-2">
-              <input
-                aria-label="Other size"
-                className="field !py-1.5"
-                maxLength={20}
-                placeholder="Other size, e.g. 28 or S/M"
-                value={customSize}
-                onChange={(e) => setCustomSize(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    addCustomSize();
-                  }
-                }}
-              />
-              <button type="button" onClick={addCustomSize} className="btn-outline !px-4 !py-1.5 !text-[10px]">
-                Add
-              </button>
-            </div>
-          </div>
-        )}
-
-        {mode === "one" && <p className="mt-4 text-xs text-ink-soft">One size: shoppers don&rsquo;t pick a size.</p>}
-
-        {sizes.length > 0 && (
-          <p className="mt-4 text-xs text-ink-soft">
-            {sizes.length} size{sizes.length === 1 ? "" : "s"}: {sizes.join(" · ")}
-          </p>
-        )}
-      </Panel>
-
-      {/* ---- Stock ---- */}
-      <div id="stock" className="scroll-mt-24">
-      <Panel title="Stock" action={<span className="text-xs tabular-nums text-ink-soft">{total} in stock</span>}>
-        <p className="text-xs text-ink-soft">
-          How many pieces you have of each size. Every order takes them off automatically and a cancelled order puts
-          them back. A size at 0 is sold out: shoppers see it crossed out and can&rsquo;t order it.
-        </p>
-        {legacy && (
-          <p className="mt-3 rounded-md border border-gold/40 bg-gold/5 px-3 py-2 text-xs text-ink">
-            This product only has one total so far ({start.stock} in stock). Enter the number for each size below.
-          </p>
-        )}
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
-          <label htmlFor="pf-fill">Fill empty boxes with</label>
-          <input
-            id="pf-fill"
-            inputMode="numeric"
-            className="h-8 w-16 rounded border border-parchment bg-surface px-2 text-center text-sm tabular-nums outline-none focus:border-gold"
-            value={fillValue}
-            onChange={(e) => setFillValue(e.target.value.replace(/\D/g, "").slice(0, 5))}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                fillEmpty();
-              }
-            }}
-          />
-          <button type="button" onClick={fillEmpty} className="btn-outline !px-3 !py-1.5 !text-[10px]">
-            Fill
-          </button>
-        </div>
-
-        {mode !== "one" && sizes.length === 0 ? (
-          <p className="mt-4 text-xs text-ink-soft">Pick the sizes above first; a box for each one appears here.</p>
-        ) : (
-        <div className="mt-4 space-y-5">
-          {stockRows.map((r) => {
-            const sub = sizeList.reduce((s, size) => s + (Number(cellValue(size, r.uid)) || 0), 0);
-            return (
-              <div key={r.uid || "none"}>
-                {colors.length > 0 && (
-                  <p className="mb-2 flex items-center gap-1.5 text-xs font-medium">
-                    <span className="h-3 w-3 rounded-full border border-black/10" style={{ backgroundColor: r.hex }} />
-                    {r.name || "Unnamed colour"}
-                    <span className="font-normal text-ink-soft">· {sub}</span>
-                  </p>
-                )}
-                {mode === "bra" && bands.length > 0 && cups.length > 0 ? (
-                  <div className="overflow-x-auto">
-                    <table className="border-separate border-spacing-1 text-xs">
-                      <thead>
-                        <tr>
-                          <th />
-                          {sortCups(cups).map((c) => (
-                            <th key={c} className="font-normal text-ink-soft">{c}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {sortBands(bands).map((b) => (
-                          <tr key={b}>
-                            <th className="pr-1 text-right font-normal tabular-nums text-ink-soft">{b}</th>
-                            {sortCups(cups).map((c) => {
-                              const s = b + c;
-                              return (
-                                <td key={c}>
-                                  {braOff.includes(s) ? (
-                                    <span className="block h-9 w-14 rounded border border-dashed border-parchment/70" aria-hidden="true" />
-                                  ) : (
-                                    <StockInput label={`${s}${r.name ? ` ${r.name}` : ""}`} value={cellValue(s, r.uid)} onChange={(v) => setCell(s, r.uid, v)} />
-                                  )}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {sizeList.map((s) => (
-                      <div key={s} className="text-center">
-                        <p className="mb-1 text-[11px] text-ink-soft">{s}</p>
-                        <StockInput label={`${s}${r.name ? ` ${r.name}` : ""}`} value={cellValue(s, r.uid)} onChange={(v) => setCell(s, r.uid, v)} />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        )}
-      </Panel>
       </div>
 
-      {/* ---- Price ---- */}
-      <Panel title="Price">
-        <div className={`grid gap-4 ${canSeeCost ? "sm:grid-cols-2" : "sm:max-w-xs"}`}>
-          <div>
-            <label className={labelClass} htmlFor="pf-price">Price</label>
-            <RupeeInput id="pf-price" required value={sale.regular} onChange={(v) => setSale((s) => ({ ...s, regular: v }))} />
-          </div>
-          {canSeeCost && (
-            <div>
-              <label className={labelClass} htmlFor="pf-cost">Cost price</label>
-              <RupeeInput id="pf-cost" min={0} value={form.costCents} onChange={(v) => set("costCents", v)} />
-            </div>
-          )}
-        </div>
-
-        <div className="mt-5 border-t border-parchment pt-4">
-          <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
-            <input type="checkbox" checked={sale.on} onChange={(e) => setSale((s) => ({ ...s, on: e.target.checked }))} />
-            On sale
-          </label>
-          {sale.on && (
-            <div className="mt-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex gap-1.5" role="radiogroup" aria-label="Discount type">
-                  {(
-                    [
-                      ["percent", "% off"],
-                      ["amount", "Rs off"],
-                    ] as const
-                  ).map(([k, label]) => (
-                    <button key={k} type="button" role="radio" aria-checked={sale.kind === k} onClick={() => setSaleKind(k)} className={chipClass(sale.kind === k)}>
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <div className="relative w-32">
-                  {sale.kind === "amount" && (
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-soft">Rs</span>
-                  )}
-                  <input
-                    aria-label={sale.kind === "percent" ? "Percent off" : "Rupees off"}
-                    inputMode="numeric"
-                    className={`field !py-2 tabular-nums ${sale.kind === "amount" ? "pl-9" : "pr-8"}`}
-                    placeholder={sale.kind === "percent" ? "e.g. 20" : "e.g. 300"}
-                    value={sale.value}
-                    onChange={(e) =>
-                      setSale((s) => ({ ...s, value: e.target.value.replace(/\D/g, "").slice(0, s.kind === "percent" ? 2 : 6) }))
-                    }
-                  />
-                  {sale.kind === "percent" && (
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-soft">%</span>
-                  )}
-                </div>
-              </div>
-              {saleError ? (
-                <p className="mt-2.5 text-xs text-wine">{saleError}</p>
-              ) : (
-                <p className="mt-2.5 text-sm">
-                  Sale price <strong className="tabular-nums">{formatPrice(salePrice)}</strong>{" "}
-                  <s className="tabular-nums text-ink-soft">{formatPrice(regularCents)}</s>{" "}
-                  <span className="text-ink-soft">· {discountPercent(salePrice, regularCents)}% off</span>
-                </p>
-              )}
-              <p className="mt-1 text-xs text-ink-soft">
-                Shoppers see the normal price crossed out, and the product shows on the Sale page. Untick to end the sale.
-              </p>
-            </div>
-          )}
-        </div>
-
-        {canSeeCost && (
-          <p className="mt-4 text-xs text-ink-soft">
-            {profit === null || saleError ? (
-              "Cost price = what you pay for one piece. Only you and finance staff see it; it's used for profit in Finance."
-            ) : (
-              <>
-                Profit per piece{sale.on ? " at the sale price" : ""}:{" "}
-                <strong className={profit < 0 ? "text-wine" : "text-ink"}>
-                  {profit < 0 ? "−" : ""}
-                  {formatPrice(Math.abs(profit))}
-                </strong>{" "}
-                ({Math.round((profit / salePrice) * 100)}% of the price)
-              </>
-            )}
-          </p>
-        )}
-      </Panel>
-
-      {/* ---- Details ---- */}
-      <Panel title="Details">
-        <div className="space-y-4">
-          <div>
-            <label className={labelClass} htmlFor="pf-fabric">Fabric</label>
-            <input id="pf-fabric" className="field" maxLength={200} placeholder="e.g. 95% cotton, 5% spandex" value={form.fabric} onChange={(e) => set("fabric", e.target.value)} />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className={labelClass} htmlFor="pf-features">Features (one per line)</label>
-              <textarea id="pf-features" className="field" maxLength={1500} rows={5} value={form.features} onChange={(e) => set("features", e.target.value)} />
-            </div>
-            <div>
-              <label className={labelClass} htmlFor="pf-care">Care instructions</label>
-              <textarea id="pf-care" className="field" maxLength={400} rows={5} value={form.care} onChange={(e) => set("care", e.target.value)} />
-            </div>
-          </div>
-        </div>
-      </Panel>
-
-      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-4 border-t border-parchment bg-cream/95 px-1 py-3 backdrop-blur">
+      <div className="sticky bottom-0 z-10 mt-5 flex flex-wrap items-center gap-4 border-t border-parchment bg-cream/95 py-3 backdrop-blur">
         <button type="submit" disabled={busy} className="btn-primary">
-          {busy ? "Saving…" : productId ? "Save changes" : "Create product"}
+          {busy ? "Saving…" : productId ? "Save" : "Save product"}
         </button>
         {error ? (
           <p className="text-sm text-wine" role="alert">{error}</p>
@@ -997,7 +1096,7 @@ function ChipRow({
 }) {
   return (
     <div>
-      <p className={labelClass}>{label}</p>
+      <p className="mb-1.5 text-xs text-ink-soft">{label}</p>
       <div className="flex flex-wrap gap-1.5">
         {options.map((o) => (
           <button key={o} type="button" aria-pressed={selected.includes(o)} onClick={() => onToggle(o)} className={`${chipClass(selected.includes(o))} min-w-11 tabular-nums`}>
@@ -1018,7 +1117,7 @@ function StockInput({ label, value, onChange }: { label: string; value: string; 
       placeholder="0"
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className={`h-9 w-14 rounded border px-1 text-center text-sm tabular-nums outline-none transition focus:border-gold ${
+      className={`h-9 w-16 rounded border px-1 text-center text-sm tabular-nums outline-none transition focus:border-gold ${
         out ? "border-parchment bg-cream/60 text-ink-soft placeholder:text-ink-soft/50" : "border-ink/25 bg-surface text-ink"
       }`}
     />
@@ -1062,6 +1161,7 @@ function PhotoStrip({
 
   const move = (i: number) => onChange((p) => (i <= 0 ? p : [...p.slice(0, i - 1), p[i], p[i - 1], ...p.slice(i + 1)]));
   const remove = (i: number) => onChange((p) => p.filter((_, idx) => idx !== i));
+  const empty = photos.length === 0 && uploading === 0;
 
   return (
     <div
@@ -1079,48 +1179,60 @@ function PhotoStrip({
       }}
       className={`rounded-md transition ${over ? "bg-gold/10 outline outline-1 outline-gold" : ""}`}
     >
-      <div className="flex flex-wrap gap-2">
-        {photos.map((src, i) => (
-          <div key={src} className="group relative h-28 w-[5.6rem] overflow-hidden rounded border border-parchment bg-cream-dark">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src} alt={`${label} ${i + 1}`} className="h-full w-full object-cover" />
-            {i === 0 && (
-              <span className="absolute left-1 top-1 rounded-sm bg-surface/90 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-ink">
-                Main
-              </span>
-            )}
-            <div className="absolute inset-x-0 bottom-0 flex justify-between bg-ink/55 px-1 py-0.5">
-              <button
-                type="button"
-                onClick={() => move(i)}
-                disabled={i === 0}
-                aria-label={`Move photo ${i + 1} earlier`}
-                className="px-1 text-xs text-cream disabled:opacity-30"
-              >
-                ←
-              </button>
-              <button type="button" onClick={() => remove(i)} aria-label={`Remove photo ${i + 1}`} className="px-1 text-xs text-cream hover:text-white">
-                ✕
-              </button>
+      {empty ? (
+        // Nothing yet: one big drop area, like Shopify.
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          className="flex w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed border-ink/25 px-4 py-8 text-sm text-ink-soft transition hover:border-ink/50 hover:text-ink"
+        >
+          <span className="rounded-[3px] border border-ink/30 bg-surface px-3 py-1.5 text-xs text-ink">Add photos</span>
+          <span className="text-xs">or drop them here (JPG, PNG or WebP)</span>
+        </button>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {photos.map((src, i) => (
+            <div key={src} className="group relative h-28 w-[5.6rem] overflow-hidden rounded border border-parchment bg-cream-dark">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={src} alt={`${label} ${i + 1}`} className="h-full w-full object-cover" />
+              {i === 0 && (
+                <span className="absolute left-1 top-1 rounded-sm bg-surface/90 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-ink">
+                  Main
+                </span>
+              )}
+              <div className="absolute inset-x-0 bottom-0 flex justify-between bg-ink/55 px-1 py-0.5">
+                <button
+                  type="button"
+                  onClick={() => move(i)}
+                  disabled={i === 0}
+                  aria-label={`Move photo ${i + 1} earlier`}
+                  className="px-1 text-xs text-cream disabled:opacity-30"
+                >
+                  ←
+                </button>
+                <button type="button" onClick={() => remove(i)} aria-label={`Remove photo ${i + 1}`} className="px-1 text-xs text-cream hover:text-white">
+                  ✕
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
-        {Array.from({ length: uploading }, (_, i) => (
-          <div key={`up-${i}`} className="flex h-28 w-[5.6rem] items-center justify-center rounded border border-parchment bg-cream text-[10px] text-ink-soft">
-            Uploading…
-          </div>
-        ))}
-        {photos.length + uploading < MAX_PHOTOS && (
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            className="flex h-28 w-[5.6rem] flex-col items-center justify-center gap-1 rounded border border-dashed border-ink/25 text-[11px] text-ink-soft transition hover:border-ink/50 hover:text-ink"
-          >
-            <span className="text-lg leading-none" aria-hidden="true">+</span>
-            {photos.length ? "Add more" : "Add photos"}
-          </button>
-        )}
-      </div>
+          ))}
+          {Array.from({ length: uploading }, (_, i) => (
+            <div key={`up-${i}`} className="flex h-28 w-[5.6rem] items-center justify-center rounded border border-parchment bg-cream text-[10px] text-ink-soft">
+              Uploading…
+            </div>
+          ))}
+          {photos.length + uploading < MAX_PHOTOS && (
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className="flex h-28 w-[5.6rem] flex-col items-center justify-center gap-1 rounded border border-dashed border-ink/25 text-[11px] text-ink-soft transition hover:border-ink/50 hover:text-ink"
+            >
+              <span className="text-lg leading-none" aria-hidden="true">+</span>
+              Add more
+            </button>
+          )}
+        </div>
+      )}
       <input
         ref={inputRef}
         type="file"

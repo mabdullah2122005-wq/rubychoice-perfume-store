@@ -106,9 +106,21 @@ export function discountPercent(priceCents: number, compareAtCents: number | nul
     : 0;
 }
 
-/** Human description of a cart line's variant, e.g. "Blush · 34B". */
+/** A bra size ("34B") as its band and cup; null for every other size. */
+export function splitBraSize(size: string): { band: string; cup: string } | null {
+  const m = /^(\d{2,3})([A-Z]{1,3})$/.exec(size);
+  return m ? { band: m[1], cup: m[2] } : null;
+}
+
+/** How a size is shown to people: "Band 34 · Cup B" for bra sizes, others as they are. */
+export function sizeLabel(size: string): string {
+  const bra = splitBraSize(size);
+  return bra ? `Band ${bra.band} · Cup ${bra.cup}` : size;
+}
+
+/** Human description of a cart line's variant, e.g. "Blush · Band 34 · Cup B". */
 export function variantLabel(color: string, size: string): string {
-  return [color, size === ONE_SIZE ? "" : size].filter(Boolean).join(" · ");
+  return [color, size === ONE_SIZE ? "" : sizeLabel(size)].filter(Boolean).join(" · ");
 }
 
 /** Validates a requested size/colour against a product's real options. */
@@ -193,11 +205,11 @@ export function braGrid(sizes: string[]): BraGrid | null {
   const bands = new Set<string>();
   const cups = new Set<string>();
   for (const s of sizes) {
-    const m = /^(\d{2,3})([A-Z]{1,3})$/.exec(s);
-    if (!m) return null;
-    bands.add(m[1]);
-    cups.add(m[2]);
-    map.set(`${m[1]}|${m[2]}`, s);
+    const bra = splitBraSize(s);
+    if (!bra) return null;
+    bands.add(bra.band);
+    cups.add(bra.cup);
+    map.set(`${bra.band}|${bra.cup}`, s);
   }
   return {
     bands: [...bands].sort((a, b) => Number(a) - Number(b)),

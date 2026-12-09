@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { calculateBraSize, setPantyByBand, type BraResult } from "@/lib/size-charts";
+import { sizeLabel } from "@/lib/catalog";
 
 /** Shows a number like 33 or 33.5 (never 33.0000001). */
 const fmt = (n: number) => String(Math.round(n * 10) / 10);
@@ -89,7 +90,7 @@ export default function BraSizeCalculator({ compact = false }: { compact?: boole
           {result.ok ? (
             <>
               <p className="text-[10.5px] uppercase tracking-[0.2em] text-ink-soft">Your size</p>
-              <p className="mt-1 text-4xl font-medium text-gold">{result.size}</p>
+              <p className="mt-1 text-3xl font-medium text-gold sm:text-4xl">{sizeLabel(result.size)}</p>
 
               <p className="mt-3 text-sm leading-relaxed text-ink-soft">
                 Underbust {show(result.underIn)} → band <strong className="text-ink">{result.calcBand}</strong>.
@@ -102,12 +103,12 @@ export default function BraSizeCalculator({ compact = false }: { compact?: boole
                 <ul className="mt-3 space-y-1 text-sm text-ink-soft">
                   {result.sisterUp && (
                     <li>
-                      Band feels <strong className="text-ink">tight</strong>? Try <strong className="text-ink">{result.sisterUp}</strong>.
+                      Band feels <strong className="text-ink">tight</strong>? Try <strong className="text-ink">{sizeLabel(result.sisterUp)}</strong>.
                     </li>
                   )}
                   {result.sisterDown && (
                     <li>
-                      Band feels <strong className="text-ink">loose</strong>? Try <strong className="text-ink">{result.sisterDown}</strong>.
+                      Band feels <strong className="text-ink">loose</strong>? Try <strong className="text-ink">{sizeLabel(result.sisterDown)}</strong>.
                     </li>
                   )}
                   <li className="text-xs">These have the same cup size on a different band.</li>
@@ -122,7 +123,7 @@ export default function BraSizeCalculator({ compact = false }: { compact?: boole
                 href={`/shop/bras?size=${encodeURIComponent(result.size)}`}
                 className="btn-outline mt-4 !px-5 !py-2.5"
               >
-                Shop bras in {result.size}
+                Shop bras in this size
               </Link>
             </>
           ) : (

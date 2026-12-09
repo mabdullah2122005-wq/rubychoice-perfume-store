@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { braGrid, colorSoldOut, firstAvailableColor, ONE_SIZE, variantKey, type ColorOption } from "@/lib/catalog";
+import { braGrid, colorSoldOut, firstAvailableColor, ONE_SIZE, sizeLabel, variantKey, type ColorOption } from "@/lib/catalog";
 
 // Colour + size choice shared by the product page (ProductPurchase) and the
 // product-card quick view (QuickView). Bras sized like "34C" get two rows,
@@ -168,7 +168,7 @@ export function SizePicker({ v, guide }: { v: VariantState; guide?: React.ReactN
         <p className="text-sm">
           <span className="text-ink-soft">Size:</span>{" "}
           <span className="font-medium">
-            {v.size || (grid ? (band ? `${band}, now pick a cup` : "Pick band and cup") : "Select your size")}
+            {v.size ? sizeLabel(v.size) : grid ? (band ? `Band ${band}, now pick a cup` : "Pick band and cup") : "Select your size"}
           </span>
         </p>
         {guide}
@@ -188,7 +188,7 @@ export function SizePicker({ v, guide }: { v: VariantState; guide?: React.ReactN
                     role="radio"
                     aria-checked={band === b}
                     aria-label={off ? `Band ${b}, sold out` : `Band ${b}`}
-                    title={off ? `${b} is sold out` : undefined}
+                    title={off ? `Band ${b} is sold out` : undefined}
                     disabled={off}
                     onClick={() => v.pickBand(b)}
                     className={sizeButtonClass(band === b, off, v.sizeError && !band)}
@@ -205,7 +205,11 @@ export function SizePicker({ v, guide }: { v: VariantState; guide?: React.ReactN
               {grid.cups.map((x) => {
                 const off = !v.cupOk(x);
                 const why =
-                  band && grid.sizeFor(band, x) ? `${band}${x} is sold out` : band ? `No ${x} cup in ${band}` : `${x} cup is sold out`;
+                  band && grid.sizeFor(band, x)
+                    ? `Band ${band} · Cup ${x} is sold out`
+                    : band
+                      ? `No cup ${x} in band ${band}`
+                      : `Cup ${x} is sold out`;
                 return (
                   <button
                     key={x}

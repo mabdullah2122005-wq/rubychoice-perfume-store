@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { site } from "@/lib/site";
 import { PRICE_RANGES, SORTS } from "@/lib/product-query";
+import { sizeLabel } from "@/lib/catalog";
 
 /**
  * Filter bar for /shop and /shop/<collection>. Filters live in the URL
@@ -69,7 +70,7 @@ export default function ShopFilters({ sizes }: { sizes: string[] }) {
         >
           <option value="">All sizes</option>
           {sizes.map((s) => (
-            <option key={s} value={s}>{s}</option>
+            <option key={s} value={s}>{sizeLabel(s)}</option>
           ))}
         </select>
 
