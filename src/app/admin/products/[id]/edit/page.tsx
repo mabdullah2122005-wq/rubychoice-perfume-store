@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { parseColors, parseStringList } from "@/lib/catalog";
+import { parseColors, parseStringList, variantKey } from "@/lib/catalog";
 import { site, type TagSlug } from "@/lib/site";
 import ProductForm from "@/components/admin/ProductForm";
 import { PageHeader } from "@/components/admin/ui";
-import { requireArea } from "@/lib/staff";
+import { can, requireArea } from "@/lib/staff";
 
 export const metadata = { title: "Edit product" };
 
@@ -15,10 +15,14 @@ export default async function EditProductPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireArea("products");
+  const user = await requireArea("products");
   const { id } = await params;
-  const product = await db.product.findUnique({ where: { id } });
+  const [product, variants] = await Promise.all([
+    db.product.findUnique({ where: { id } }),
+    db.productVariant.findMany({ where: { productId: id }, select: { size: true, color: true, stock: true } }),
+  ]);
   if (!product) notFound();
+  const canSeeCost = can(user, "finance");
 
   return (
     <div>
@@ -34,6 +38,7 @@ export default async function EditProductPage({
       />
       <ProductForm
         productId={product.id}
+        canSeeCost={canSeeCost}
         initial={{
           slug: product.slug,
           name: product.name,
@@ -49,13 +54,16 @@ export default async function EditProductPage({
           tags: parseStringList(product.tags).filter((t): t is TagSlug => tagSlugs.has(t)),
           sizeOptions: parseStringList(product.sizeOptions),
           colors: parseColors(product.colors),
-          soldOut: parseStringList(product.soldOut),
+          images: parseStringList(product.images).filter((s) => s.startsWith("/")),
+          image: product.image,
           priceCents: product.priceCents,
           compareAtCents: product.compareAtCents,
-          stock: product.stock,
-          image: product.image,
+          costCents: canSeeCost ? product.costCents : null,
           featured: product.featured,
           published: product.published,
+          // Older products have no per-size rows yet: the form asks for them.
+          variantStock: variants.length ? Object.fromEntries(variants.map((v) => [variantKey(v.size, v.color), v.stock])) : null,
+          stock: product.stock,
         }}
       />
     </div>

@@ -5,6 +5,7 @@ import { formatPrice } from "@/lib/format";
 import { param, unitsSoldSince, waitingByProduct, type SearchParams } from "@/lib/admin-data";
 import { PageHeader, Panel, Table, SearchForm, Empty, Pill, Stat } from "@/components/admin/ui";
 import StockEditor from "@/components/admin/StockEditor";
+import { parseStringList } from "@/lib/catalog";
 import { requireArea } from "@/lib/staff";
 
 export const metadata = { title: "Inventory" };
@@ -39,7 +40,18 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
     db.product.findMany({
       where,
       orderBy: [{ stock: "asc" }, { name: "asc" }],
-      select: { id: true, name: true, slug: true, image: true, category: true, stock: true, priceCents: true, published: true },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        image: true,
+        category: true,
+        stock: true,
+        priceCents: true,
+        published: true,
+        soldOut: true,
+        _count: { select: { variants: true } },
+      },
     }),
     unitsSoldSince(since),
     waitingByProduct(),
@@ -128,7 +140,22 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
                   </td>
                   <td className="tabular-nums">{wait > 0 ? <strong className="text-wine">{wait}</strong> : <span className="text-ink-soft">0</span>}</td>
                   <td>
-                    <StockEditor key={`${p.id}-${p.stock}`} productId={p.id} stock={p.stock} />
+                    {p._count.variants > 0 ? (
+                      // Stock per size: changed on the product page.
+                      <div className="text-right">
+                        <Link href={`/admin/products/${p.id}/edit#stock`} className="tabular-nums font-medium hover:underline">
+                          {p.stock} <span className="text-xs font-normal text-ink-soft">· by size →</span>
+                        </Link>
+                        {(() => {
+                          const out = parseStringList(p.soldOut).length;
+                          return out > 0 && p.stock > 0 ? (
+                            <p className="text-[11px] text-wine">{out} size{out === 1 ? "" : "s"} sold out</p>
+                          ) : null;
+                        })()}
+                      </div>
+                    ) : (
+                      <StockEditor key={`${p.id}-${p.stock}`} productId={p.id} stock={p.stock} />
+                    )}
                   </td>
                 </tr>
               );
@@ -137,7 +164,9 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
         )}
       </Panel>
       <p className="mt-3 text-xs text-ink-soft">
-        Days left = stock ÷ average daily sales over the last 30 days. Stock is per product (all sizes and colours together).
+        Days left = stock ÷ average daily sales over the last 30 days. In stock = all sizes and colours together. Orders
+        take stock off automatically and cancelled orders put it back; change the number per size on each product&rsquo;s
+        page. Older products without per-size stock can still be set here as one total.
       </p>
     </div>
   );

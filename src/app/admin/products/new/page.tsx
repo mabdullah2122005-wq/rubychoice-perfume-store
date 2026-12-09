@@ -1,15 +1,15 @@
 import ProductForm from "@/components/admin/ProductForm";
 import { PageHeader } from "@/components/admin/ui";
-import { requireArea } from "@/lib/staff";
+import { can, requireArea } from "@/lib/staff";
 
 export const metadata = { title: "New product" };
 
 export default async function NewProductPage() {
-  await requireArea("products");
+  const user = await requireArea("products");
   return (
     <div>
       <PageHeader back={{ href: "/admin/products", label: "Products" }} title="New product" />
-      <ProductForm />
+      <ProductForm canSeeCost={can(user, "finance")} />
     </div>
   );
 }

@@ -320,6 +320,20 @@ export function getCollection(slug: string): Collection | undefined {
   return collections.find((c) => c.slug === slug);
 }
 
+/**
+ * Collection pages a product appears on (same rules as the shop filters in
+ * src/lib/product-query.ts) — shown in the admin product form.
+ */
+export function collectionsFor(p: { category: string; style: string; tags: readonly string[]; onSale: boolean }): Collection[] {
+  return collections.filter(({ filter: f }) => {
+    if (f.category && f.category !== p.category) return false;
+    if (f.style && f.style !== p.style.trim()) return false;
+    if (f.tag && !p.tags.includes(f.tag)) return false;
+    if (f.sale && !p.onSale) return false;
+    return true;
+  });
+}
+
 /** The collection page that is just this category (for breadcrumbs/links). */
 export function collectionForCategory(category: string): Collection | undefined {
   return collections.find(

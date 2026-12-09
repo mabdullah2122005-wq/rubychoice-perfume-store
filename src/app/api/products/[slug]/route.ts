@@ -23,6 +23,7 @@ export async function GET(
         care: true,
         tags: true,
         colors: true,
+        images: true,
         sizeOptions: true,
         soldOut: true,
         priceCents: true,

@@ -33,8 +33,10 @@ export type ProductCardData = {
   colors?: unknown;
   sizeOptions?: unknown;
   tags?: unknown;
-  /** "size|colour" keys marked sold out (lib/catalog.ts). */
+  /** "size|colour" keys with no stock left (lib/catalog.ts). */
   soldOut?: unknown;
+  /** Extra photos of a product without colours. */
+  images?: unknown;
   /** Pass `reviews: { select: { rating: true } }` from the query to show stars. */
   reviews?: { rating: number }[];
 };

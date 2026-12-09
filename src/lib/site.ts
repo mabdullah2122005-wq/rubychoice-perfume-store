@@ -89,6 +89,22 @@ export const site = {
     { slug: "teen", label: "First bra / teen" },
     { slug: "value-pack", label: "Value pack" },
   ] as const,
+  // Size buttons in the admin product form. Bra sizes are band × cup ("34B").
+  sizeChoices: {
+    bands: ["28", "30", "32", "34", "36", "38", "40", "42", "44", "46"],
+    cups: ["AA", "A", "B", "C", "D", "DD", "E", "F", "G"],
+    clothing: ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL", "Free Size"],
+  },
+  // Style names already used in the catalog, suggested per category in the
+  // admin form. The Push-Up Bra and Sports Bra styles have their own pages.
+  styleSuggestions: {
+    Bras: ["T-Shirt Bra", "Push-Up Bra", "Full-Coverage Bra", "Bralette", "Sports Bra", "Minimiser Bra", "Nursing Bra", "Beginner Bra", "Front-Open Bra", "Strapless Bra"],
+    Panties: ["Brief", "Bikini", "High-Waist Brief", "Hipster", "Boyshort", "Thong"],
+    "Bra & Panty Sets": ["Lace Set", "Satin Set", "Cotton Set"],
+    Nightwear: ["Nighty", "Pyjama Set", "Gown Set", "Robe"],
+    Shapewear: ["High-Waist Shaper", "Body Shaper", "Waist Cincher"],
+    "Camisoles & Slips": ["Camisole", "Slip"],
+  } as Record<string, string[]>,
   // Size sets offered in the admin as one-click presets.
   sizePresets: {
     bra: ["30A", "32A", "32B", "34B", "34C", "36B", "36C", "36D", "38B", "38C", "38D", "40C", "40D", "42C", "42D", "44D", "44DD"],

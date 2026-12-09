@@ -12,6 +12,8 @@ export type VariantSource = {
   sizeOptions?: unknown;
   tags?: unknown;
   soldOut?: unknown;
+  /** Extra photos of a product without colours. */
+  images?: unknown;
 };
 
 export const ONE_SIZE = "One Size";
@@ -71,7 +73,9 @@ export function sizesFor(p: VariantSource): string[] {
 /** Colour options; products without colours get one implicit option. */
 export function colorsFor(p: VariantSource): ColorOption[] {
   const colors = parseColors(p.colors);
-  return colors.length ? colors : [{ name: "", hex: "#cccccc", image: p.image, images: [] }];
+  return colors.length
+    ? colors
+    : [{ name: "", hex: "#cccccc", image: p.image, images: parseStringList(p.images).filter((s) => s.startsWith("/")) }];
 }
 
 /** Image to show for a colour (falls back to the product's main image). */
@@ -116,9 +120,10 @@ export function isValidVariant(p: VariantSource, size: string, color: string): b
 }
 
 // ---- Sold-out sizes -------------------------------------------------------
-// Staff mark single size/colour pairs as sold out (Product.soldOut, a JSON
-// list of "size|colour" keys). Sizes never contain "|" (validation.ts), so the
-// first "|" splits the key. Colour is "" for products without colours.
+// Product.soldOut is a JSON list of "size|colour" keys with no stock left,
+// worked out from the per-size stock (src/lib/inventory.ts). Sizes never
+// contain "|" (validation.ts), so the first "|" splits the key. Colour is ""
+// for products without colours.
 
 export function variantKey(size: string, color: string): string {
   return `${size}|${color}`;
@@ -137,7 +142,7 @@ export function cleanSoldOut(keys: string[], sizes: string[], colors: { name: st
   return [...new Set(keys)].filter((k) => valid.has(k));
 }
 
-/** True when staff marked this exact size + colour as sold out. */
+/** True when this exact size + colour is sold out. */
 export function isVariantSoldOut(p: VariantSource, size: string, color: string): boolean {
   return soldOutSet(p.soldOut).has(variantKey(size, color));
 }
@@ -164,7 +169,8 @@ export function firstAvailableColor(colors: { name: string }[], sizes: string[],
 
 const CUP_ORDER = ["AA", "A", "B", "C", "D", "DD", "DDD", "E", "F", "FF", "G", "GG", "H"];
 
-function cupRank(cup: string): number {
+/** Sort key for cup letters: AA, A, B … H, then anything else. */
+export function cupRank(cup: string): number {
   const i = CUP_ORDER.indexOf(cup);
   return i < 0 ? 100 + cup.charCodeAt(0) : i;
 }

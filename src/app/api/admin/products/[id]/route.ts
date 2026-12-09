@@ -2,7 +2,8 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { revalidateTag } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { staffFor } from "@/lib/staff";
+import { can, staffFor } from "@/lib/staff";
+import { saveVariantStock, tracksVariants } from "@/lib/inventory";
 import { productSchema } from "@/lib/validation";
 import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 import { dispatchBackInStock } from "@/lib/email";
@@ -33,6 +34,7 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
         name: true,
         priceCents: true,
         compareAtCents: true,
+        costCents: true,
         published: true,
         sizeOptions: true,
         colors: true,
@@ -51,33 +53,51 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
       }
     }
 
-    const { tags, sizeOptions, colors, soldOut, ...rest } = parsed.data;
-    // Sold-out marks follow the product's sizes/colours: a removed size or a
-    // renamed colour drops its marks.
-    const oldSoldOut = parseStringList(target.soldOut);
-    const touchesVariants = soldOut !== undefined || sizeOptions !== undefined || colors !== undefined;
+    const { tags, sizeOptions, colors, images, variants, costCents, stock, ...rest } = parsed.data;
+    const tracked = await tracksVariants(db, id);
+    if (stock !== undefined && tracked && variants === undefined) {
+      return jsonError("This product keeps stock per size. Change it on the product's edit page.", 400);
+    }
     const nextSizes = sizeOptions ?? parseStringList(target.sizeOptions);
     const nextColors = colors ?? parseColors(target.colors);
-    const nextSoldOut = touchesVariants ? cleanSoldOut(soldOut ?? oldSoldOut, nextSizes, nextColors) : oldSoldOut;
-    // For the activity feed: marks added, and marks removed from sizes that still exist.
+    // Per-size stock is (re)saved when the form sends its grid, or when the
+    // sizes/colours of a product that already has one change.
+    const saveGrid = variants !== undefined || (tracked && (sizeOptions !== undefined || colors !== undefined));
+    // Older products without a grid: hand-marked sold-out sizes follow the
+    // sizes/colours (a removed size or renamed colour drops its marks).
+    const oldSoldOut = parseStringList(target.soldOut);
+    const legacySoldOut =
+      !saveGrid && (sizeOptions !== undefined || colors !== undefined) ? cleanSoldOut(oldSoldOut, nextSizes, nextColors) : null;
+    const setCost = costCents !== undefined && can(admin, "finance");
+
+    const product = await db.$transaction(async (tx) => {
+      await tx.product.update({
+        where: { id },
+        data: {
+          ...rest,
+          ...(tags !== undefined ? { tags: tags as Prisma.InputJsonValue } : {}),
+          ...(sizeOptions !== undefined ? { sizeOptions: sizeOptions as Prisma.InputJsonValue } : {}),
+          ...(colors !== undefined ? { colors: colors as Prisma.InputJsonValue } : {}),
+          ...(images !== undefined ? { images: images as Prisma.InputJsonValue } : {}),
+          ...(setCost ? { costCents: costCents ?? null } : {}),
+          ...(stock !== undefined && !saveGrid ? { stock } : {}),
+          ...(legacySoldOut ? { soldOut: legacySoldOut as Prisma.InputJsonValue } : {}),
+        },
+      });
+      if (saveGrid) await saveVariantStock(tx, id, nextSizes, nextColors.map((c) => c.name), variants ?? []);
+      return tx.product.findUniqueOrThrow({ where: { id } });
+    });
+
+    // For the activity feed: sizes that ran out or came back.
+    const newSoldOut = parseStringList(product.soldOut);
     const keyLabel = (k: string) => {
       const [size, color] = [k.slice(0, k.indexOf("|")), k.slice(k.indexOf("|") + 1)];
       return variantLabel(color, size) || "One Size";
     };
-    const nowSoldOut = nextSoldOut.filter((k) => !oldSoldOut.includes(k)).map(keyLabel);
+    const nowSoldOut = newSoldOut.filter((k) => !oldSoldOut.includes(k)).map(keyLabel);
     const backInStock = cleanSoldOut(oldSoldOut, nextSizes, nextColors)
-      .filter((k) => !nextSoldOut.includes(k))
+      .filter((k) => !newSoldOut.includes(k))
       .map(keyLabel);
-    const product = await db.product.update({
-      where: { id },
-      data: {
-        ...rest,
-        ...(tags !== undefined ? { tags: tags as Prisma.InputJsonValue } : {}),
-        ...(sizeOptions !== undefined ? { sizeOptions: sizeOptions as Prisma.InputJsonValue } : {}),
-        ...(colors !== undefined ? { colors: colors as Prisma.InputJsonValue } : {}),
-        ...(touchesVariants ? { soldOut: nextSoldOut as Prisma.InputJsonValue } : {}),
-      },
-    });
 
     // Restocked from zero → email everyone who asked to be notified.
     if (target.stock <= 0 && product.stock > 0) {
@@ -91,8 +111,9 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
         (product.compareAtCents ? `Sale "was" price set to ${formatPrice(product.compareAtCents)}` : "Sale \"was\" price removed"),
       target.published !== product.published && (product.published ? "Now visible in the shop" : "Hidden from the shop"),
       target.stock !== product.stock && `Stock ${target.stock} → ${product.stock}`,
-      nowSoldOut.length > 0 && `Sold out: ${nowSoldOut.join(", ")}`,
-      backInStock.length > 0 && `Back in stock: ${backInStock.join(", ")}`,
+      nowSoldOut.length > 0 && `Sold out: ${nowSoldOut.slice(0, 12).join(", ")}${nowSoldOut.length > 12 ? "…" : ""}`,
+      backInStock.length > 0 && `Back in stock: ${backInStock.slice(0, 12).join(", ")}${backInStock.length > 12 ? "…" : ""}`,
+      target.costCents !== product.costCents && "Cost price updated",
       target.name !== product.name && `Renamed from ${target.name}`,
     ].filter((c): c is string => Boolean(c));
     const important = target.priceCents !== product.priceCents || target.compareAtCents !== product.compareAtCents || target.published !== product.published;
@@ -110,7 +131,7 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
     );
 
     revalidateTag("catalog", "max");
-    return NextResponse.json({ product });
+    return NextResponse.json({ product: { id: product.id, slug: product.slug, stock: product.stock } });
   } catch (error) {
     console.error("product update failed:", error);
     return jsonError("Could not update product.", 500);

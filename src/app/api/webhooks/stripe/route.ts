@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { db } from "@/lib/db";
 import { jsonError } from "@/lib/http";
 import { dispatchOrderEmails } from "@/lib/email";
+import { orderStockLines, takeStock } from "@/lib/inventory";
 
 // Stripe webhook endpoint. Authentication is the signature check — no
 // cookies/CSRF involved. Configure the endpoint secret in STRIPE_WEBHOOK_SECRET.
@@ -46,13 +47,8 @@ export async function POST(request: NextRequest) {
         });
         if (order && order.status === "PENDING") {
           await db.$transaction(async (tx) => {
-            for (const item of order.items) {
-              if (!item.productId) continue;
-              await tx.product.updateMany({
-                where: { id: item.productId, stock: { gte: item.quantity } },
-                data: { stock: { decrement: item.quantity } },
-              });
-            }
+            // Paid: take the pieces out of stock (whatever is left — the money is in).
+            if (order.stockHeld !== true) await takeStock(tx, orderStockLines(order.items), { strict: false });
             if (order.couponCode) {
               // Payment is already collected — count the redemption even if
               // the code was deactivated in the meantime.
@@ -63,7 +59,11 @@ export async function POST(request: NextRequest) {
             }
             await tx.order.update({
               where: { id: order.id },
-              data: { status: "PAID", events: { create: { kind: "PAYMENT", message: "Card payment received via Stripe", actor: "Stripe" } } },
+              data: {
+                status: "PAID",
+                stockHeld: true,
+                events: { create: { kind: "PAYMENT", message: "Card payment received via Stripe", actor: "Stripe" } },
+              },
             });
           });
           after(() => dispatchOrderEmails(order.id, "paid", { alertAdmin: true }));

@@ -223,14 +223,11 @@ export const productSchema = z.object({
   tags: z.array(z.enum(site.tags.map((t) => t.slug) as [TagSlug, ...TagSlug[]])).max(13),
   // Sizes the shopper picks from, e.g. ["32B","34B"] or ["S","M","L"].
   // Empty = One Size.
-  sizeOptions: z.array(z.string().trim().min(1).max(20).regex(/^[^|]+$/, "Sizes can't contain “|”.")).max(40),
-  // Size/colour pairs marked sold out: "size|colour" keys (see lib/catalog.ts).
-  // Keys for sizes/colours the product doesn't have are dropped on save.
-  soldOut: z.array(z.string().max(70)).max(600).optional(),
+  sizeOptions: z.array(z.string().trim().min(1).max(20).regex(/^[^|]+$/, "Sizes can't contain “|”.")).max(100),
   colors: z
     .array(
       z.object({
-        name: z.string().trim().min(1).max(40),
+        name: z.string().trim().min(1).max(40).regex(/^[^|]+$/, "Colour names can't contain “|”."),
         hex: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Colour must be a hex code like #f4c9cf."),
         image: localImage.or(z.literal("")),
         // Extra photos of this colour (back, detail…); the card fades to the first on hover.
@@ -238,9 +235,27 @@ export const productSchema = z.object({
       })
     )
     .max(12),
+  // Extra photos for a product without colours.
+  images: z.array(localImage).max(8).optional(),
+  // Pieces in stock per size × colour (lib/inventory.ts). The total and the
+  // sold-out sizes are worked out from these. `was` = what the form loaded.
+  variants: z
+    .array(
+      z.object({
+        size: z.string().trim().min(1).max(20),
+        color: z.string().trim().max(40),
+        stock: z.number().int().min(0, "Stock can't be below 0.").max(100_000),
+        was: z.number().int().min(0).max(1_000_000).nullable().optional(),
+      })
+    )
+    .max(1200)
+    .optional(),
   priceCents: z.number().int().min(100).max(10_000_000),
   compareAtCents: z.number().int().min(100).max(10_000_000).nullable().optional(),
-  stock: z.number().int().min(0).max(1_000_000),
+  // What the business pays per piece (owner/finance only; ignored otherwise).
+  costCents: z.number().int().min(0).max(10_000_000).nullable().optional(),
+  // One total — only for products without per-size stock (inventory page).
+  stock: z.number().int().min(0).max(1_000_000).optional(),
   image: localImage,
   featured: z.boolean(),
   published: z.boolean(),

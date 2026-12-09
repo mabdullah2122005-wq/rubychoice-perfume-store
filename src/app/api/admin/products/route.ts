@@ -2,12 +2,12 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { revalidateTag } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { staffFor } from "@/lib/staff";
+import { can, staffFor } from "@/lib/staff";
 import { actorOf, recordActivity } from "@/lib/activity";
 import { formatPrice } from "@/lib/format";
 import { productSchema } from "@/lib/validation";
 import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
-import { cleanSoldOut } from "@/lib/catalog";
+import { saveVariantStock } from "@/lib/inventory";
 
 export async function GET() {
   const admin = await staffFor("products");
@@ -34,16 +34,31 @@ export async function POST(request: NextRequest) {
     });
     if (existing) return jsonError("A product with this slug already exists.", 409);
 
-    const { tags, sizeOptions, colors, soldOut, ...rest } = parsed.data;
-    const product = await db.product.create({
-      data: {
-        ...rest,
-        compareAtCents: parsed.data.compareAtCents ?? null,
-        tags: tags as Prisma.InputJsonValue,
-        sizeOptions: sizeOptions as Prisma.InputJsonValue,
-        colors: colors as Prisma.InputJsonValue,
-        soldOut: cleanSoldOut(soldOut ?? [], sizeOptions, colors) as Prisma.InputJsonValue,
-      },
+    const { tags, sizeOptions, colors, images, variants, costCents, stock, ...rest } = parsed.data;
+    // Cost prices are finance data: only the owner and finance staff set them.
+    const cost = can(admin, "finance") ? (costCents ?? null) : null;
+    const product = await db.$transaction(async (tx) => {
+      const created = await tx.product.create({
+        data: {
+          ...rest,
+          compareAtCents: parsed.data.compareAtCents ?? null,
+          costCents: cost,
+          stock: 0,
+          tags: tags as Prisma.InputJsonValue,
+          sizeOptions: sizeOptions as Prisma.InputJsonValue,
+          colors: colors as Prisma.InputJsonValue,
+          images: (colors.length ? [] : (images ?? [])) as Prisma.InputJsonValue,
+          soldOut: [] as Prisma.InputJsonValue,
+        },
+        select: { id: true },
+      });
+      // Every product keeps stock per size × colour. Without a grid (an old
+      // client), the one total goes on the first size.
+      const grid =
+        variants ??
+        (stock ? [{ size: sizeOptions[0] ?? "One Size", color: colors[0]?.name ?? "", stock }] : []);
+      await saveVariantStock(tx, created.id, sizeOptions, colors.map((c) => c.name), grid);
+      return tx.product.findUniqueOrThrow({ where: { id: created.id } });
     });
     after(() =>
       recordActivity({
@@ -57,7 +72,7 @@ export async function POST(request: NextRequest) {
       })
     );
     revalidateTag("catalog", "max");
-    return NextResponse.json({ product }, { status: 201 });
+    return NextResponse.json({ product: { id: product.id, slug: product.slug } }, { status: 201 });
   } catch (error) {
     console.error("product create failed:", error);
     return jsonError("Could not create product.", 500);

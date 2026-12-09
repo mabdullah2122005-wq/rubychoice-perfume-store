@@ -42,11 +42,13 @@ model Product {
   features       String              @default("") // one highlight per line
   care           String              @default("") // washing instructions
   tags           Json? // ["padded", "cotton", "bridal", …] — see site.tags
-  colors         Json? // [{ name, hex, image }] — first colour is the default
+  colors         Json? // [{ name, hex, image, images }] — first colour is the default
+  images         Json? // extra photos of a product WITHOUT colours (colours keep theirs in `colors`)
   sizeOptions    Json? // ["32B", "34B", …] or ["S", "M", "L"]; empty = One Size
-  // Size/colour pairs staff marked sold out, as "size|colour" keys
-  // (["34B|Black", "M|"]; colour "" for products without colours). Shown
-  // crossed out on the store and refused at checkout. See src/lib/catalog.ts.
+  // Size/colour pairs that are sold out, as "size|colour" keys (["34B|Black",
+  // "M|"]; colour "" for products without colours). Shown crossed out on the
+  // store and refused at checkout. Worked out from `variants` (stock 0) by
+  // src/lib/inventory.ts; products without variant rows keep older hand marks.
   soldOut        Json?
   // ---- Legacy perfume fields (unused since the lingerie relaunch; kept so
   // the old catalog and its order history stay readable) ----
@@ -64,6 +66,8 @@ model Product {
   // What the business pays per piece (paisa) — for cost of goods sold and
   // profit in /admin/finance. Null = not entered yet.
   costCents      Int?
+  // Pieces in stock, all sizes and colours together. When the product has
+  // variant rows this is their sum (kept in step by src/lib/inventory.ts).
   stock          Int                 @default(0)
   image          String
   featured       Boolean             @default(false)
@@ -74,8 +78,24 @@ model Product {
   orderItems     OrderItem[]
   wishlistedBy   WishlistItem[]
   stockAlerts    StockNotification[]
+  variants       ProductVariant[]
 
   @@index([published, category])
+}
+
+// Pieces in stock for one size + colour. Orders take from it and a cancelled
+// order puts it back (src/lib/inventory.ts). Every size × colour of a product
+// has a row; products saved before per-size stock existed have none and use
+// Product.stock alone until they're edited.
+model ProductVariant {
+  id        String  @id @default(cuid())
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId String
+  size      String // "One Size" when the product has no sizes
+  color     String  @default("") // "" when the product has no colours
+  stock     Int     @default(0)
+
+  @@unique([productId, size, color])
 }
 
 model Review {
@@ -132,6 +152,10 @@ model Order {
   postalCode        String
   country           String       @default("Pakistan")
   customerNote      String       @default("") // delivery instructions typed at checkout
+  // true = its items are taken out of stock (COD/bank at checkout, card and
+  // PayFast once paid); false = not (unpaid, or cancelled and put back).
+  // null = placed before stock tracking: never touched.
+  stockHeld         Boolean?
   tags              Json? // back-office labels, e.g. ["vip","exchange"]
   // Where the order came from (last non-direct visit, from UTM tags or the referrer).
   utmSource         String?
@@ -218,6 +242,10 @@ model OrderItem {
   priceCents Int // snapshot at purchase time
   quantity   Int
   image      String
+  // Variant bought ("One Size" / "" when the product has none). Used to put
+  // stock back on cancel; "" on orders placed before stock tracking.
+  size       String   @default("")
+  color      String   @default("")
   // Unit cost (paisa), frozen from Product.costCents when the month's report
   // is closed, so later cost changes don't rewrite past profit.
   costCents  Int?
@@ -381,6 +409,17 @@ model StoredFile {
   id        String   @id @default(cuid())
   name      String
   mime      String // application/pdf | image/jpeg | image/png | image/webp
+  size      Int
+  data      Bytes
+  createdBy String   @default("")
+  createdAt DateTime @default(now())
+}
+
+// Product photos uploaded in the back office (resized in the browser first).
+// Public: served to everyone at /api/media/<id>.<ext>.
+model MediaFile {
+  id        String   @id @default(cuid())
+  mime      String // image/jpeg | image/png | image/webp
   size      Int
   data      Bytes
   createdBy String   @default("")

@@ -22,8 +22,10 @@ export type PurchaseProduct = {
   priceCents: number;
   compareAtCents: number | null;
   colors: ColorOption[];
+  /** Extra photos when the product has no colours. */
+  images: string[];
   sizes: string[];
-  /** "size|colour" keys staff marked sold out. */
+  /** "size|colour" keys with no stock left. */
   soldOut: string[];
   chart: "bra" | "letter" | "none";
 };
@@ -106,6 +108,7 @@ export default function ProductPurchase({
         <ProductGallery
           name={product.name}
           image={product.image}
+          images={product.images}
           colors={product.colors}
           colorIdx={v.colorIdx}
           onPickColor={v.pickColor}

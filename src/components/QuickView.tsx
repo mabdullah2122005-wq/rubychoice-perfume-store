@@ -35,6 +35,7 @@ export default function QuickView({
   const { addItem } = useCart();
   const [data] = useState(() => ({
     colors: colorsFor(product).filter((c) => c.name),
+    images: colorsFor(product)[0].images,
     sizes: sizesFor(product),
     soldOut: [...soldOutSet(product.soldOut)],
     stock: product.stock,
@@ -119,6 +120,7 @@ export default function QuickView({
             compact
             name={product.name}
             image={product.image}
+            images={data.colors.length ? [] : data.images}
             colors={data.colors}
             colorIdx={v.colorIdx}
             onPickColor={v.pickColor}

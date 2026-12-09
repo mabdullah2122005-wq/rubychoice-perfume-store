@@ -12,6 +12,7 @@ import { colorPhotos, type ColorOption } from "@/lib/catalog";
 export default function ProductGallery({
   name,
   image,
+  images = [],
   colors,
   colorIdx,
   onPickColor,
@@ -22,6 +23,8 @@ export default function ProductGallery({
   name: string;
   /** Product main image (fallback for colours without their own photo). */
   image: string;
+  /** Extra photos of a product without colours. */
+  images?: string[];
   colors: ColorOption[];
   colorIdx: number;
   onPickColor: (i: number) => void;
@@ -33,7 +36,7 @@ export default function ProductGallery({
 }) {
   const slides = colors.length
     ? colors.flatMap((c, i) => colorPhotos(c, image).map((src) => ({ src, colorIdx: i, color: c.name })))
-    : [{ src: image, colorIdx: 0, color: "" }];
+    : [...new Set([image, ...images])].map((src) => ({ src, colorIdx: 0, color: "" }));
   const [picked, setPicked] = useState(0);
   // Show the picked photo while it belongs to the chosen colour; after a
   // colour change elsewhere (swatch), jump to that colour's first photo.

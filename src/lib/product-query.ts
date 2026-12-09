@@ -114,6 +114,7 @@ export const cardSelect = {
   stock: true,
   image: true,
   colors: true,
+  images: true,
   sizeOptions: true,
   soldOut: true,
   tags: true,

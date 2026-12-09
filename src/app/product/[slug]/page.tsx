@@ -257,6 +257,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
           priceCents: product.priceCents,
           compareAtCents: product.compareAtCents,
           colors,
+          images: colors.length ? [] : colorsFor(product)[0].images,
           sizes,
           soldOut,
           chart: chartKind(sizes),

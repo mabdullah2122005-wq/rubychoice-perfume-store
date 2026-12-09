@@ -12,8 +12,8 @@ import { redeemCoupon, CouponExhaustedError } from "@/lib/coupons";
 import { priceDiscounts } from "@/lib/pricing";
 import { getStoreSettings, storefrontClosed } from "@/lib/settings";
 import { isValidVariant, isVariantSoldOut, imageFor, variantLabel } from "@/lib/catalog";
+import { availableFor, takeStock, OutOfStockError, type StockLine } from "@/lib/inventory";
 
-class OutOfStockError extends Error {}
 class UnavailableLineError extends Error {}
 
 export async function POST(request: NextRequest) {
@@ -75,6 +75,8 @@ export async function POST(request: NextRequest) {
       }
       return {
         product,
+        size: line.size,
+        color: line.color,
         label: variant ? `${product.name} (${variant})` : product.name,
         image: imageFor(product, line.color),
         quantity: line.quantity,
@@ -82,6 +84,22 @@ export async function POST(request: NextRequest) {
       };
     });
 
+    // Stock per size/colour (or one total for products without it).
+    const available = await availableFor(
+      db,
+      priced.map((l) => ({ productId: l.product.id, size: l.size, color: l.color }))
+    );
+    for (const [i, l] of priced.entries()) {
+      const left = available[i];
+      if (left !== null && left < l.quantity) {
+        return jsonError(
+          left <= 0
+            ? `${l.label} is sold out. Please remove it from your bag or choose another size.`
+            : `Only ${left} of ${l.label} left. Please adjust your bag.`,
+          409
+        );
+      }
+    }
     for (const [productId, qty] of perProductQty) {
       const product = productById.get(productId)!;
       if (product.stock < qty) {
@@ -91,6 +109,13 @@ export async function POST(request: NextRequest) {
         );
       }
     }
+    const stockLines: StockLine[] = priced.map((l) => ({
+      productId: l.product.id,
+      size: l.size,
+      color: l.color,
+      quantity: l.quantity,
+      label: l.label,
+    }));
 
     const subtotalCents = priced.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
     // Prepaid methods ship free; COD is judged on the pre-discount subtotal
@@ -123,6 +148,8 @@ export async function POST(request: NextRequest) {
       autoDiscountName: discounts.auto?.rule.name ?? null,
       autoDiscountCents: discounts.auto?.cents ?? 0,
       customerNote: note,
+      // Card/PayFast orders take their stock once paid (webhook / return route).
+      stockHeld: false,
       utmSource: attribution.source || null,
       utmMedium: attribution.medium || null,
       utmCampaign: attribution.campaign || null,
@@ -144,6 +171,8 @@ export async function POST(request: NextRequest) {
           priceCents: l.unitPrice,
           quantity: l.quantity,
           image: l.image,
+          size: l.size,
+          color: l.color,
           productId: l.product.id,
         })),
       },
@@ -176,19 +205,15 @@ export async function POST(request: NextRequest) {
     if (paymentMethod === "COD" || paymentMethod === "BANK") {
       try {
         const order = await db.$transaction(async (tx) => {
+          // Stock first: it locks the product rows before anything else touches them.
+          await takeStock(tx, stockLines, { strict: true });
           const created = await tx.order.create({
             data: {
               ...orderData,
               status: paymentMethod === "COD" ? "CONFIRMED" : "PENDING",
+              stockHeld: true,
             },
           });
-          for (const [productId, qty] of perProductQty) {
-            const result = await tx.product.updateMany({
-              where: { id: productId, stock: { gte: qty } },
-              data: { stock: { decrement: qty } },
-            });
-            if (result.count === 0) throw new OutOfStockError();
-          }
           if (coupon) await redeemCoupon(tx, coupon);
           return created;
         });
@@ -198,7 +223,12 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ orderId: order.id, method: paymentMethod });
       } catch (error) {
         if (error instanceof OutOfStockError) {
-          return jsonError("An item sold out while you were checking out. Please refresh your cart.", 409);
+          return jsonError(
+            error.available > 0
+              ? `Only ${error.available} of ${error.label} left. Please adjust your bag.`
+              : `${error.label} sold out while you were checking out. Please remove it from your bag.`,
+            409
+          );
         }
         if (error instanceof CouponExhaustedError) {
           return jsonError("That discount code just ran out — remove it and try again.", 409);
@@ -212,16 +242,11 @@ export async function POST(request: NextRequest) {
     async function completeDemoPayment(orderId: string): Promise<NextResponse | null> {
       try {
         await db.$transaction(async (tx) => {
-          for (const [productId, qty] of perProductQty) {
-            await tx.product.updateMany({
-              where: { id: productId, stock: { gte: qty } },
-              data: { stock: { decrement: qty } },
-            });
-          }
+          await takeStock(tx, stockLines, { strict: false });
           if (coupon) await redeemCoupon(tx, coupon);
           await tx.order.update({
             where: { id: orderId },
-            data: { status: "PAID" },
+            data: { status: "PAID", stockHeld: true },
           });
         });
         // DEMO paid order (dev only) — send the "payment received" email.

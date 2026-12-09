@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { site } from "@/lib/site";
 import { verifyPayfastReturn } from "@/lib/payfast";
 import { dispatchOrderEmails } from "@/lib/email";
+import { orderStockLines, takeStock } from "@/lib/inventory";
 
 // PayFast sends the customer back here after the hosted payment page
 // (SUCCESS_URL / FAILURE_URL), by GET or form-POST depending on setup.
@@ -27,13 +28,8 @@ async function handle(params: URLSearchParams) {
 
     if (verdict === "paid") {
       await db.$transaction(async (tx) => {
-        for (const item of order.items) {
-          if (!item.productId) continue;
-          await tx.product.updateMany({
-            where: { id: item.productId, stock: { gte: item.quantity } },
-            data: { stock: { decrement: item.quantity } },
-          });
-        }
+        // Paid: take the pieces out of stock (whatever is left — the money is in).
+        if (order.stockHeld !== true) await takeStock(tx, orderStockLines(order.items), { strict: false });
         if (order.couponCode) {
           await tx.coupon.updateMany({
             where: { code: order.couponCode },
@@ -42,7 +38,11 @@ async function handle(params: URLSearchParams) {
         }
         await tx.order.update({
           where: { id: order.id },
-          data: { status: "PAID", events: { create: { kind: "PAYMENT", message: "Payment received via PayFast", actor: "PayFast" } } },
+          data: {
+            status: "PAID",
+            stockHeld: true,
+            events: { create: { kind: "PAYMENT", message: "Payment received via PayFast", actor: "PayFast" } },
+          },
         });
       });
       after(() => dispatchOrderEmails(order.id, "paid", { alertAdmin: true }));
