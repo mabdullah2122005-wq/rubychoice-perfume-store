@@ -121,7 +121,7 @@ the cached cover, then reloads. While closed, shop pages are noindex and `sitema
 (Meta / GA4 / TikTok base code via `next/script`; mounted after load by `PixelLoader.tsx` inside `NotForStaff`, so not for signed-in
 owner/staff; CSP hosts in [src/lib/csp.ts](src/lib/csp.ts) `PIXEL_HOSTS`, used by both CSPs) + `PixelRouteEvents.tsx` (SPA page views).
 Google Merchant / Meta catalogue feed: [src/app/feed/products.xml/route.ts](src/app/feed/products.xml/route.ts) (one item per colour × size,
-`item_group_id` = product; empty while closed) → https://rubychoice.com/feed/products.xml. Shop events: [src/lib/track.ts](src/lib/track.ts) — ViewContent
+`item_group_id` = product; empty while closed; `FEED_EXCLUDE` keeps the two briefs whose photos show another brand's logo out) → https://rubychoice.com/feed/products.xml. Shop events: [src/lib/track.ts](src/lib/track.ts) — ViewContent
 (ProductPurchase), AddToCart (CartProvider), InitiateCheckout (CheckoutForm), Purchase (success page, once per order).
 The privacy page lists whichever pixels are on.
 

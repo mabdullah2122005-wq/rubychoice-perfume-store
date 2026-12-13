@@ -24,6 +24,11 @@ function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 }
 
+// Kept out of the feed: these briefs show another brand's logo in their
+// photos. Google/Meta reject logo look-alikes as counterfeit and can suspend
+// the whole account, so they sell on the site only. Remove a slug to include it.
+const FEED_EXCLUDE = new Set(["high-waist-seamless-brief", "seamless-mid-rise-brief"]);
+
 const money = (cents: number) => `${(cents / 100).toFixed(2)} PKR`;
 const abs = (path: string) => (path.startsWith("http") ? path : `${site.url}${path}`);
 
@@ -32,7 +37,7 @@ export async function GET() {
   const products = closed
     ? []
     : await db.product.findMany({
-        where: { published: true },
+        where: { published: true, slug: { notIn: [...FEED_EXCLUDE] } },
         orderBy: { createdAt: "desc" },
         include: { variants: { select: { size: true, color: true, stock: true } } },
       });

@@ -137,11 +137,11 @@ export const site = {
   // (e.g. a "Rose" bra shows up under Pink).
   colorAliases: {
     Skin: ["Champagne", "Beige", "Nude"],
-    Mocha: ["Taupe", "Brown"],
+    Mocha: ["Taupe", "Brown", "Caramel"],
     Pink: ["Rose", "Mauve", "Hot Pink"],
     Purple: ["Plum"],
     Lavender: ["Lilac"],
-    Green: ["Olive", "Mint"],
+    Green: ["Olive", "Mint", "Sage"],
     Blue: ["Slate", "Turquoise"],
     Peach: ["Coral"],
     Ruby: ["Wine"],
