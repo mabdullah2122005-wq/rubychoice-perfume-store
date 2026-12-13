@@ -58,3 +58,16 @@ export async function PATCH(request: NextRequest) {
     return jsonError("Could not save settings.", 500);
   }
 }
+
+// Sent by the settings form a few seconds after a save. A page that was
+// already being rebuilt when the mode changed can finish just after the save
+// and put the old version (cover / open store) back in the cache for up to
+// an hour; expiring the settings tag once more clears it. Changes no data.
+export async function POST(request: NextRequest) {
+  const csrf = csrfGuard(request);
+  if (csrf) return csrf;
+  const admin = await getAdminUser();
+  if (!admin) return jsonError("Admin access required.", 403);
+  invalidateSettingsCache();
+  return NextResponse.json({ ok: true });
+}

@@ -111,7 +111,10 @@ cached, tag `settings`); [src/components/Storefront.tsx](src/components/Storefro
 (not on the `(auth)` pages). Owner/staff preview the closed store through Next **Draft Mode**: [src/lib/preview.ts](src/lib/preview.ts)
 `syncStaffPreview(role)` turns the `__prerender_bypass` cookie on only for ADMIN/STAFF while closed — called by `api/auth/login`,
 `api/auth/logout`, `api/admin/settings` and `api/preview?to=/` (admin "View store" link); Storefront then checks the user and shows
-the wine "Storefront hidden" banner. At launch time `LaunchCountdown` POSTs `api/store/launch-check` (once per launch time) to expire
+the wine "Storefront hidden" banner. The cookie value changes with every deploy, so `OwnerPreviewHandoff.tsx` (inside CoverPage)
+sends a signed-in owner/staff member who lands on the cover through `api/preview` and back (15s loop guard → "Try again").
+After a save, `SettingsForm` POSTs `api/admin/settings` 6s later to expire the settings tag again (a page rebuilt during the
+switch could otherwise keep the old mode cached for up to an hour). At launch time `LaunchCountdown` POSTs `api/store/launch-check` (once per launch time) to expire
 the cached cover, then reloads. While closed, shop pages are noindex and `sitemap.ts`/`feed/products.xml` are empty except `/`.
 
 **Ad pixels & tracking** → IDs saved on admin → Marketing (`api/admin/marketing/pixels`) → [src/components/TrackingPixels.tsx](src/components/TrackingPixels.tsx)
@@ -198,7 +201,7 @@ the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 `auth/*` · `admin/*` (incl. `admin/media` = product photo upload) · `media/[file]` (public product photos, immutable cache) · `cron/daily` · `webhooks/stripe` · `payments/payfast/return` ·
 `preview` (owner preview on/off, then redirect) · `store/launch-check` (opens the cached store when the countdown ends)
 
-**`src/components/`** — storefront tracking/discounts: `TrackingPixels.tsx`, `PixelRouteEvents.tsx`, `AttributionCapture.tsx`, `PurchaseTracker.tsx`, `CartSavings.tsx`, `CartUpsell.tsx` (drawer rows + cart-page grid), `RestoreCart.tsx` · `PixelLoader.tsx` · `Storefront.tsx` (store chrome / cover / preview banner, server) · `SessionProvider.tsx` (`useSession`, `NotForStaff`) · `DeliveryEstimate.tsx` · `ShopResults.tsx` ·
+**`src/components/`** — storefront tracking/discounts: `TrackingPixels.tsx`, `PixelRouteEvents.tsx`, `AttributionCapture.tsx`, `PurchaseTracker.tsx`, `CartSavings.tsx`, `CartUpsell.tsx` (drawer rows + cart-page grid), `RestoreCart.tsx` · `PixelLoader.tsx` · `Storefront.tsx` (store chrome / cover / preview banner, server) · `OwnerPreviewHandoff.tsx` · `SessionProvider.tsx` (`useSession`, `NotForStaff`) · `DeliveryEstimate.tsx` · `ShopResults.tsx` ·
 `WelcomeOffer.tsx` (first-visit 10%-off email card after 20s; not on checkout/cart/account; "no thanks" = 14 days; mounted in Storefront inside `NotForStaff`) · `Header.tsx` (sticky; account/Admin links from `useSession()`; `emptyLinks` hides empty collections from the menu; turns to see-through frosted glass while a `[data-hero]` element is under/below it, i.e. the homepage slider) · `Footer.tsx` (starts with `PromiseStrip.tsx`, the light 4-point trust strip — discreet packaging, COD, exchange, sizes — on every page) · `SearchBar.tsx` (249) ·
 `ProductCard.tsx` (photo that fades to a 2nd photo on hover via `hoverPhoto()`, colour swatches, "Quick view" button → `QuickView.tsx`) · `QuickView.tsx` · `VariantPicker.tsx` · `ProductGallery.tsx` · `ProductPurchase.tsx` · `ShopView.tsx` · `InfiniteProductGrid.tsx` · `ShopFilters.tsx` ·
 `BraSizeCalculator.tsx` · `SizeCharts.tsx` · `SizeGuideDialog.tsx` ·

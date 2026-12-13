@@ -3,9 +3,12 @@ import { site } from "@/lib/site";
 import type { StoreSettingsData } from "@/lib/settings";
 import NewsletterForm from "./NewsletterForm";
 import LaunchCountdown from "./LaunchCountdown";
+import OwnerPreviewHandoff from "./OwnerPreviewHandoff";
 
 // Full-screen cover shown to visitors while the store is in
-// COMING_SOON or MAINTENANCE mode (admins bypass it).
+// COMING_SOON or MAINTENANCE mode. Owner/staff see the real store through
+// the preview (lib/preview.ts); if they land here without it,
+// OwnerPreviewHandoff switches it on and brings them back.
 export default function CoverPage({ settings }: { settings: StoreSettingsData }) {
   const comingSoon = settings.mode === "COMING_SOON";
   const title =
@@ -21,6 +24,7 @@ export default function CoverPage({ settings }: { settings: StoreSettingsData })
 
   return (
     <main className="grid min-h-screen lg:grid-cols-2">
+      <OwnerPreviewHandoff />
       <div className="relative h-[42svh] min-h-[280px] lg:h-auto">
         <Image
           src="/editorial/hero-robe.jpg"

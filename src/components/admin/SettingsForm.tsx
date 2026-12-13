@@ -82,6 +82,11 @@ export default function SettingsForm({
       }
       setSaved(true);
       router.refresh();
+      // Clear the store pages once more in a few seconds, in case one was
+      // being rebuilt with the old settings at the moment of saving.
+      window.setTimeout(() => {
+        fetch("/api/admin/settings", { method: "POST" }).catch(() => {});
+      }, 6000);
     } catch {
       setError("Network error — please try again.");
     } finally {
