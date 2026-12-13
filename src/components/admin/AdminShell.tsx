@@ -191,10 +191,12 @@ export default function AdminShell({
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           <span className="hidden text-xs text-ink-soft md:inline">{email}</span>
           <NotificationBell />
-          <Link href="/" className="btn-outline whitespace-nowrap !px-2.5 !py-1.5 !text-[10px] sm:!px-3" target="_blank" rel="noopener noreferrer" aria-label="View store (opens in a new tab)">
+          {/* Plain link (not prefetched): /api/preview turns on the owner/staff
+              view of a closed store, then opens the homepage. */}
+          <a href="/api/preview?to=/" className="btn-outline whitespace-nowrap !px-2.5 !py-1.5 !text-[10px] sm:!px-3" target="_blank" rel="noopener noreferrer" aria-label="View store (opens in a new tab)">
             <span className="hidden sm:inline">View store</span>
             <span className="sm:hidden">Store</span> ↗
-          </Link>
+          </a>
         </div>
       </header>
 

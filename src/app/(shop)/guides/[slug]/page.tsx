@@ -30,6 +30,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
+// Every guide is pre-built. No dynamicParams = false (see shop/[collection]);
+// unknown slugs go through notFound().
+export function generateStaticParams() {
+  return guides.map((g) => ({ slug: g.slug }));
+}
+
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }

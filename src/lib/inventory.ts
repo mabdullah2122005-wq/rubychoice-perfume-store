@@ -10,6 +10,7 @@
 // Every function here runs inside a transaction and locks the product rows
 // first, so two orders for the same product can't both take the last piece.
 import { Prisma } from "@prisma/client";
+import { revalidateTag } from "next/cache";
 import { ONE_SIZE, variantKey } from "./catalog";
 
 type Tx = Prisma.TransactionClient;
@@ -124,6 +125,21 @@ export async function takeStock(tx: Tx, lines: StockLine[], { strict }: { strict
   }
 
   await syncProducts(tx, [...tracked]);
+  refreshCachedPages();
+}
+
+/**
+ * The shop pages are pre-built and cached (src/lib/catalog-cache.ts): mark
+ * them stale so the new stock / sold-out sizes show. Next applies this when
+ * the request finishes, i.e. after the transaction has committed, and the
+ * pages are rebuilt in the background on their next visit.
+ */
+function refreshCachedPages(): void {
+  try {
+    revalidateTag("catalog", "max");
+  } catch {
+    // Outside a request (scripts, tests): there is no page cache to refresh.
+  }
 }
 
 /**
@@ -152,6 +168,7 @@ export async function returnStock(tx: Tx, lines: StockLine[]): Promise<string[]>
     }
   }
   await syncProducts(tx, [...tracked]);
+  refreshCachedPages();
 
   const after = await tx.product.findMany({ where: { id: { in: ids } }, select: { id: true, stock: true } });
   return after.filter((p) => p.stock > 0 && (before.find((b) => b.id === p.id)?.stock ?? 0) <= 0).map((p) => p.id);

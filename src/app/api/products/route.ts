@@ -26,13 +26,19 @@ export async function GET(request: NextRequest) {
       db.product.count({ where }),
     ]);
 
-    return NextResponse.json({
-      products,
-      page,
-      pageSize,
-      total,
-      totalPages: Math.max(1, Math.ceil(total / pageSize)),
-    });
+    return NextResponse.json(
+      {
+        products,
+        page,
+        pageSize,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      },
+      // Same answer for everyone: let the CDN serve repeat filter / search /
+      // scroll requests instantly. Stock is at most a minute behind here;
+      // checkout always re-checks it.
+      { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=600" } }
+    );
   } catch (error) {
     console.error("products list failed:", error);
     return jsonError("Could not load products.", 500);

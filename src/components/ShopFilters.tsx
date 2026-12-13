@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { site } from "@/lib/site";
 import { PRICE_RANGES, SORTS } from "@/lib/product-query";
@@ -8,13 +8,18 @@ import { sizeLabel } from "@/lib/catalog";
 
 /**
  * Filter bar for /shop and /shop/<collection>. Filters live in the URL
- * (shareable, back-button friendly); the page re-renders on the server.
+ * (shareable, back-button friendly). The page itself is pre-built, so a
+ * change only rewrites the address (no page reload or server round trip);
+ * ShopResults sees the new URL and loads the matching products.
  */
 export default function ShopFilters({ sizes }: { sizes: string[] }) {
-  const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const [q, setQ] = useState(params.get("q") ?? "");
+
+  function go(qs: string) {
+    // Native history calls stay in sync with useSearchParams (Next.js).
+    window.history.replaceState(null, "", qs ? `${pathname}?${qs}` : pathname);
+  }
 
   function apply(updates: Record<string, string>) {
     const next = new URLSearchParams(params.toString());
@@ -23,10 +28,32 @@ export default function ShopFilters({ sizes }: { sizes: string[] }) {
       else next.delete(key);
     }
     next.delete("page");
-    const qs = next.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    go(next.toString());
   }
 
+  return <FilterBar sizes={sizes} params={params} apply={apply} clear={() => go("")} />;
+}
+
+/**
+ * Same bar, shown in the pre-built HTML until the page is interactive (the
+ * URL can only be read in the browser), so nothing jumps when it swaps in.
+ */
+export function ShopFiltersPlaceholder({ sizes }: { sizes: string[] }) {
+  return <FilterBar sizes={sizes} params={new URLSearchParams()} apply={() => {}} clear={() => {}} />;
+}
+
+function FilterBar({
+  sizes,
+  params,
+  apply,
+  clear,
+}: {
+  sizes: string[];
+  params: Pick<URLSearchParams, "get" | "toString">;
+  apply: (updates: Record<string, string>) => void;
+  clear: () => void;
+}) {
+  const [q, setQ] = useState(params.get("q") ?? "");
   const color = params.get("color") ?? "";
   const active = ["q", "size", "color", "sale", "price", "stock"].some((k) => params.get(k));
   const selectClass =
@@ -130,7 +157,7 @@ export default function ShopFilters({ sizes }: { sizes: string[] }) {
             type="button"
             onClick={() => {
               setQ("");
-              router.replace(pathname, { scroll: false });
+              clear();
             }}
             className="rounded-[2px] px-3 py-2 text-xs font-medium uppercase tracking-wider text-wine hover:bg-wine/10"
           >

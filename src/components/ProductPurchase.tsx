@@ -11,6 +11,7 @@ import FavouriteButton from "./FavouriteButton";
 import BackInStockForm from "./BackInStockForm";
 import SizeGuideDialog from "./SizeGuideDialog";
 import ProductGallery from "./ProductGallery";
+import DeliveryEstimate from "./DeliveryEstimate";
 import { ColorPicker, SizePicker, useVariantPicker } from "./VariantPicker";
 
 export type PurchaseProduct = {
@@ -57,6 +58,18 @@ export default function ProductPurchase({
   const { color, colorName, size, soldOut, thisColorOut } = v;
   const image = color?.image || product.image;
   const discount = discountPercent(product.priceCents, product.compareAtCents);
+
+  // The page is pre-built (same HTML for every visitor), so a colour chosen
+  // on a product card (?color=Black) is applied here, right after load.
+  const { pickColor } = v;
+  useEffect(() => {
+    if (initialColor) return;
+    const wanted = new URLSearchParams(window.location.search).get("color");
+    const i = wanted ? product.colors.findIndex((c) => c.name === wanted) : -1;
+    if (i >= 0) pickColor(i);
+    // Only once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Product view for the ad pixels (no-op when none are set up).
   useEffect(() => {
@@ -142,6 +155,7 @@ export default function ProductPurchase({
         <p className="mt-1 text-xs text-ink-soft">
           Cash on Delivery available · Free delivery over {formatPrice(site.freeShippingThresholdCents)}
         </p>
+        {!soldOut && <DeliveryEstimate />}
 
         {/* Colour */}
         <div className="mt-6 empty:hidden">

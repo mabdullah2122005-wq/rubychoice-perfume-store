@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
 import { site } from "@/lib/site";
-import { getStoreSettings, storefrontClosed } from "@/lib/settings";
+import { getStorefrontSettings, storefrontClosed } from "@/lib/settings";
 
-export const dynamic = "force-dynamic";
+// Cached; a store-mode change expires it with the rest (tag "settings").
+export const revalidate = 3600;
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
-  const settings = await getStoreSettings();
+  const settings = await getStorefrontSettings();
   // While the cover page is showing to visitors, the shop + product pages
   // must also be hidden from crawlers — otherwise Google indexes URLs users
   // can never reach (looks like cloaking, hurts rankings over time).

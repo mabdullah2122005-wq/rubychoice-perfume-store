@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { site } from "@/lib/site";
 import PolicyLayout from "@/components/PolicyLayout";
-import { getStoreSettings } from "@/lib/settings";
+import { getStorefrontSettings } from "@/lib/settings";
 
 export const metadata = {
   title: "Privacy Policy",
@@ -15,7 +15,7 @@ const H = ({ children }: { children: React.ReactNode }) => (
 
 export default async function PrivacyPolicyPage() {
   // The cookies section is accurate to what's actually switched on.
-  const settings = await getStoreSettings();
+  const settings = await getStorefrontSettings();
   const pixels = [
     settings.metaPixelId && "Meta (Facebook & Instagram)",
     settings.ga4Id && "Google Analytics",

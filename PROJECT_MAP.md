@@ -47,34 +47,52 @@ Stripe + PayFast · Resend email.
 
 ## Main flows — follow these file chains
 
-**Request pipeline** → [src/proxy.ts](src/proxy.ts) runs on every non-asset request:
-nonce-based CSP, auth gate for `/account` + `/admin`, sets `x-nonce` and
-`x-pathname` headers, redirects `/account/wishlist` → `/favourites`.
-*(In Next 16 `proxy.ts` is what `middleware.ts` used to be.)*
+**Request pipeline / speed** → shop pages are pre-built and served from Vercel's CDN; only private pages render per request.
+- Route groups (URLs unchanged): `src/app/(shop)/` = home, shop, product, cart, favourites, track, guides, content pages — static/ISR
+  (`revalidate = 3600`), closed-store cover applied · `(secure)/` = `account`, `checkout` (`connection()` → per request, noindex, cover applied) ·
+  `(auth)/` = `login`, `register`, `forgot`, `reset` (per request, noindex, never covered so the owner can sign in) · `admin/` unchanged.
+  Each group layout renders [src/components/Storefront.tsx](src/components/Storefront.tsx) (header, footer, cart drawer, WhatsApp,
+  welcome offer, pixels, preview banner, or `CoverPage` when closed). The root [src/app/layout.tsx](src/app/layout.tsx) only has
+  fonts, JSON-LD and the client providers (SessionProvider → Cart → Favourites → Toast) and reads no cookies/headers.
+- [src/proxy.ts](src/proxy.ts) runs ONLY on `/admin /account /checkout /login /register /forgot /reset` (list in
+  [src/lib/csp.ts](src/lib/csp.ts) `PRIVATE_PAGE_PREFIXES`): strict nonce CSP, auth gate for `/account` + `/admin`, `x-nonce`,
+  `/account/wishlist` → `/favourites`. Public pages get a fixed CSP from `next.config.ts` (`publicPageCsp()`: inline scripts allowed
+  + the pixel hosts) because a pre-built page can't carry a per-request nonce. *(In Next 16 `proxy.ts` is what `middleware.ts` used to be.)*
+- Who is signed in is fetched in the browser: [src/components/SessionProvider.tsx](src/components/SessionProvider.tsx) (`useSession()`,
+  one `api/auth/me` call per page load; `NotForStaff` hides the welcome offer + pixels from owner/staff) → Header account/Admin links, ReviewForm.
+- Data caches ([src/lib/catalog-cache.ts](src/lib/catalog-cache.ts), `unstable_cache`, tag `catalog`): collection counts (empty
+  collections are hidden from the menu/homepage and noindexed), shop first page, product page data, category tile photos, published
+  slugs. `revalidateTag("catalog","max")` (stale-while-revalidate) is called by admin product/order/review routes, the public review
+  POST and `inventory.ts` (`refreshCachedPages`) whenever stock changes. Settings use tag `settings` (`getStorefrontSettings()` in
+  settings.ts); `invalidateSettingsCache()` expires it at once. Don't add `dynamicParams = false` to a pre-built dynamic route —
+  Next then answers 404 when it rebuilds the page after a revalidate.
+- Shop filters/search run in the browser: `ShopFilters.tsx` writes the URL with `history.replaceState` →
+  [src/components/ShopResults.tsx](src/components/ShopResults.tsx) fetches `api/products?…` (CDN-cached 60s, `s-maxage`). Product pages
+  read `?color=` in the browser (ProductPurchase), so every product URL is one pre-built page.
 
 **Auth** → [src/lib/auth.ts](src/lib/auth.ts) (JWT sign/verify, `SESSION_COOKIE`) ·
 `src/app/api/auth/{login,register,logout,me,forgot,reset}/route.ts` ·
 UI: [src/components/AuthForm.tsx](src/components/AuthForm.tsx), `ForgotPasswordForm.tsx`, `ResetPasswordForm.tsx`
 
 **Cart** → [src/components/CartProvider.tsx](src/components/CartProvider.tsx) (client context + localStorage) →
-`CartDrawer.tsx`, [src/app/cart/page.tsx](src/app/cart/page.tsx) (both show automatic-discount savings + "add 1 more" hint via `CartSavings.tsx` ← public `api/discounts`, and "Complete your order" picks via `CartUpsell.tsx` ← public `api/recommendations` — complementary categories to what's in the bag, in stock, max 2 per category). `replaceItems()` restores a saved cart. Cart lines are `{id, size, color, quantity}` keyed by `cartLineId()`; variant helpers (`isValidVariant`, `variantLabel`, `imageFor`…) live in [src/lib/catalog.ts](src/lib/catalog.ts) and are shared by client and server.
+`CartDrawer.tsx`, [src/app/(shop)/cart/page.tsx](src/app/(shop)/cart/page.tsx) (both show automatic-discount savings + "add 1 more" hint via `CartSavings.tsx` ← public `api/discounts`, and "Complete your order" picks via `CartUpsell.tsx` ← public `api/recommendations` — complementary categories to what's in the bag, in stock, max 2 per category). `replaceItems()` restores a saved cart. Cart lines are `{id, size, color, quantity}` keyed by `cartLineId()`; variant helpers (`isValidVariant`, `variantLabel`, `imageFor`…) live in [src/lib/catalog.ts](src/lib/catalog.ts) and are shared by client and server.
 
 **Catalog / shop** → collections (SEO landing pages `/shop/<slug>`) in [src/lib/collections.ts](src/lib/collections.ts) →
-[src/app/shop/[collection]/page.tsx](src/app/shop/[collection]/page.tsx) + `shop/page.tsx` → [src/components/ShopView.tsx](src/components/ShopView.tsx)
-(metadata, filtered views = noindex, JSON-LD) → `ShopFilters.tsx` + `InfiniteProductGrid.tsx` → `api/products`.
-Query parsing/filters/sorts (category, tag, size, colour, sale, `price` band = `PRICE_RANGES`, `stock=in`): [src/lib/product-query.ts](src/lib/product-query.ts) (the colour filter also matches the shade names in `site.colorAliases`, e.g. Skin → Champagne/Beige/Nude). Product page: `app/product/[slug]/page.tsx` →
-[src/components/ProductPurchase.tsx](src/components/ProductPurchase.tsx) (gallery + colour/size pickers + buy box + sticky mobile bar). The colour/size choice (`useVariantPicker`, `ColorPicker`, `SizePicker`) lives in [src/components/VariantPicker.tsx](src/components/VariantPicker.tsx) and the photo gallery in `ProductGallery.tsx`; both are shared with the product-card quick view ([src/components/QuickView.tsx](src/components/QuickView.tsx), a native `<dialog>` portalled to body, bottom sheet on phones, built from the card's own data). Bra sizes are stored as "34C" but shoppers never see that: they pick band then cup (`braGrid()` in catalog.ts), and every label (picker, filters, cart, checkout, order names, size calculator) goes through `sizeLabel()` / `variantLabel()` → "Band 34 · Cup C". Sold-out sizes/colours (`Product.soldOut`, worked out from the per-size stock by src/lib/inventory.ts) are crossed out with the `.slash` / `.slash-swatch` classes (globals.css) here, on `ProductCard.tsx` and in `CartUpsell.tsx`; `api/checkout` refuses them (`isVariantSoldOut`).
-Reviews: `ReviewForm.tsx` → `api/products/[slug]/reviews`; trust signals in [src/lib/reviews.ts](src/lib/reviews.ts) (`verifiedReviewIds` = reviewer has a CONFIRMED/PAID/SHIPPED/DELIVERED order with that product → `VerifiedBadge.tsx`; `storeRating` = store-wide average) → product page + `StoreReviews.tsx` ("Loved by our customers" row on product pages) + homepage "In their words".
-Sizing: [src/lib/size-charts.ts](src/lib/size-charts.ts) → `BraSizeCalculator.tsx`, `SizeCharts.tsx`, `SizeGuideDialog.tsx`, `app/size-guide/page.tsx`.
-Guides (articles): [src/lib/guides.ts](src/lib/guides.ts) → `app/guides/page.tsx`, `app/guides/[slug]/page.tsx`.
-Product photos: real products (added in /admin/products, stored in the DB) use `public/products/rc/<slug>/<colour>-N.jpg` (1200×1500, 4:5) or uploads via the media library; the local-only sample catalog uses the `PHOTOS` map in [prisma/lingerie-catalog.js](prisma/lingerie-catalog.js) (photo per colour; first colour = main image) with placeholder Unsplash photos in `public/products/lingerie-photos/`. Gallery wrappers in ProductPurchase/QuickView carry `min-w-0` so a long thumbnail strip can't widen the page on phones. Homepage editorial photos in `public/editorial/` (`hero-*.jpg` = the 2400px hero slides); collection tiles in `categoryPhotos` (src/lib/collections.ts).
+[src/app/(shop)/shop/[collection]/page.tsx](src/app/(shop)/shop/[collection]/page.tsx) + `shop/page.tsx` → [src/components/ShopView.tsx](src/components/ShopView.tsx)
+(metadata, empty collection = noindex, JSON-LD, first 12 products from `getShopPage`) → `ShopFilters.tsx` + `ShopResults.tsx` (filtered/search results) → `InfiniteProductGrid.tsx` → `api/products`.
+Query parsing/filters/sorts (category, tag, size, colour, sale, `price` band = `PRICE_RANGES`, `stock=in`): [src/lib/product-query.ts](src/lib/product-query.ts) (the colour filter also matches the shade names in `site.colorAliases`, e.g. Skin → Champagne/Beige/Nude). Product page: `app/(shop)/product/[slug]/page.tsx` (pre-built for every published slug, data from `getProductPage`) →
+[src/components/ProductPurchase.tsx](src/components/ProductPurchase.tsx) (gallery + colour/size pickers + buy box + `DeliveryEstimate.tsx` "delivered between …" line + sticky mobile bar). The colour/size choice (`useVariantPicker`, `ColorPicker`, `SizePicker`) lives in [src/components/VariantPicker.tsx](src/components/VariantPicker.tsx) and the photo gallery in `ProductGallery.tsx`; both are shared with the product-card quick view ([src/components/QuickView.tsx](src/components/QuickView.tsx), a native `<dialog>` portalled to body, bottom sheet on phones, built from the card's own data). Bra sizes are stored as "34C" but shoppers never see that: they pick band then cup (`braGrid()` in catalog.ts), and every label (picker, filters, cart, checkout, order names, size calculator) goes through `sizeLabel()` / `variantLabel()` → "Band 34 · Cup C". Sold-out sizes/colours (`Product.soldOut`, worked out from the per-size stock by src/lib/inventory.ts) are crossed out with the `.slash` / `.slash-swatch` classes (globals.css) here, on `ProductCard.tsx` and in `CartUpsell.tsx`; `api/checkout` refuses them (`isVariantSoldOut`).
+Reviews: `ReviewForm.tsx` → `api/products/[slug]/reviews` (`GET ?mine=1` = the signed-in shopper's own review, to prefill); trust signals in [src/lib/reviews.ts](src/lib/reviews.ts) (`verifiedReviewIds` = reviewer has a CONFIRMED/PAID/SHIPPED/DELIVERED order with that product → `VerifiedBadge.tsx`; `storeRating` = store-wide average) → product page + `StoreReviews.tsx` ("Loved by our customers" row on product pages) + homepage "In their words".
+Sizing: [src/lib/size-charts.ts](src/lib/size-charts.ts) → `BraSizeCalculator.tsx`, `SizeCharts.tsx`, `SizeGuideDialog.tsx`, `app/(shop)/size-guide/page.tsx`.
+Guides (articles): [src/lib/guides.ts](src/lib/guides.ts) → `app/(shop)/guides/page.tsx`, `app/(shop)/guides/[slug]/page.tsx`.
+Product photos: real products (added in /admin/products, stored in the DB) use `public/products/rc/<slug>/<colour>-N.jpg` (1200×1500, 4:5) or uploads via the media library; the local-only sample catalog uses the `PHOTOS` map in [prisma/lingerie-catalog.js](prisma/lingerie-catalog.js) (photo per colour; first colour = main image) with placeholder Unsplash photos in `public/products/lingerie-photos/`. Gallery wrappers in ProductPurchase/QuickView carry `min-w-0` so a long thumbnail strip can't widen the page on phones. Homepage editorial photos in `public/editorial/` (`hero-*.jpg` = the 2400px hero slides); collection tiles use a real product photo per collection (`getCategoryPhotos`, featured first), falling back to `categoryPhotos` (src/lib/collections.ts).
 
-**Checkout** → [src/app/checkout/page.tsx](src/app/checkout/page.tsx) →
+**Checkout** → [src/app/(secure)/checkout/page.tsx](src/app/(secure)/checkout/page.tsx) →
 [src/components/CheckoutForm.tsx](src/components/CheckoutForm.tsx) *(513 lines — the biggest file here)* →
 [src/app/api/checkout/route.ts](src/app/api/checkout/route.ts) *(~330 lines, order creation + provider branch)* →
 either `api/webhooks/stripe/route.ts` or `api/payments/payfast/return/route.ts` →
 (stock: [src/lib/inventory.ts](src/lib/inventory.ts) — `takeStock` locks the product rows and takes each size; COD/bank strict at checkout, card/PayFast once paid; `api/admin/orders/[id]` calls `returnStock` on cancel and `takeStock` on reopen) →
-[src/app/checkout/success/page.tsx](src/app/checkout/success/page.tsx) + `ClearCartOnSuccess.tsx` + `PurchaseTracker.tsx`.
+[src/app/(secure)/checkout/success/page.tsx](src/app/(secure)/checkout/success/page.tsx) + `ClearCartOnSuccess.tsx` + `PurchaseTracker.tsx`.
 Payment helpers: [src/lib/payfast.ts](src/lib/payfast.ts), coupons in [src/lib/coupons.ts](src/lib/coupons.ts).
 Discounts: [src/lib/pricing.ts](src/lib/pricing.ts) `priceDiscounts()` (best automatic discount + code; whichever saves more unless the
 automatic one allows codes on top) — used by checkout and the `api/coupons` preview; the pure maths (`bestAuto`, `nextOffer`) is in
@@ -87,13 +105,20 @@ with WhatsApp / email reminders (`api/admin/checkouts/[id]`, `sendCartReminderEm
 `/checkout/recover/[token]` (+ `RestoreCart.tsx`) restores the cart; the order marks the draft recovered.
 **With no Stripe/PayFast keys set, checkout falls back to demo/COD mode.**
 
-**Storefront mode** → [src/lib/settings.ts](src/lib/settings.ts) reads the StoreSettings singleton;
-[src/components/CoverPage.tsx](src/components/CoverPage.tsx) + `LaunchCountdown.tsx` render over the site when
-mode ≠ LIVE; [src/app/layout.tsx](src/app/layout.tsx) decides using the `x-pathname` header (owner and staff see the real store).
+**Storefront mode** → [src/lib/settings.ts](src/lib/settings.ts) reads the StoreSettings singleton (`getStorefrontSettings()` =
+cached, tag `settings`); [src/components/Storefront.tsx](src/components/Storefront.tsx) shows
+[src/components/CoverPage.tsx](src/components/CoverPage.tsx) + `LaunchCountdown.tsx` instead of the store when mode ≠ LIVE
+(not on the `(auth)` pages). Owner/staff preview the closed store through Next **Draft Mode**: [src/lib/preview.ts](src/lib/preview.ts)
+`syncStaffPreview(role)` turns the `__prerender_bypass` cookie on only for ADMIN/STAFF while closed — called by `api/auth/login`,
+`api/auth/logout`, `api/admin/settings` and `api/preview?to=/` (admin "View store" link); Storefront then checks the user and shows
+the wine "Storefront hidden" banner. At launch time `LaunchCountdown` POSTs `api/store/launch-check` (once per launch time) to expire
+the cached cover, then reloads. While closed, shop pages are noindex and `sitemap.ts`/`feed/products.xml` are empty except `/`.
 
 **Ad pixels & tracking** → IDs saved on admin → Marketing (`api/admin/marketing/pixels`) → [src/components/TrackingPixels.tsx](src/components/TrackingPixels.tsx)
-(Meta / GA4 / TikTok base code via `next/script` + CSP nonce; storefront only, not for signed-in owner/staff; CSP hosts in `proxy.ts`
-`PIXEL_HOSTS`) + `PixelRouteEvents.tsx` (SPA page views). Shop events: [src/lib/track.ts](src/lib/track.ts) — ViewContent
+(Meta / GA4 / TikTok base code via `next/script`; mounted after load by `PixelLoader.tsx` inside `NotForStaff`, so not for signed-in
+owner/staff; CSP hosts in [src/lib/csp.ts](src/lib/csp.ts) `PIXEL_HOSTS`, used by both CSPs) + `PixelRouteEvents.tsx` (SPA page views).
+Google Merchant / Meta catalogue feed: [src/app/feed/products.xml/route.ts](src/app/feed/products.xml/route.ts) (one item per colour × size,
+`item_group_id` = product; empty while closed) → https://rubychoice.com/feed/products.xml. Shop events: [src/lib/track.ts](src/lib/track.ts) — ViewContent
 (ProductPurchase), AddToCart (CartProvider), InitiateCheckout (CheckoutForm), Purchase (success page, once per order).
 The privacy page lists whichever pixels are on.
 
@@ -102,7 +127,7 @@ see only their areas (`orders, products, customers, analytics, marketing, discou
 `requireArea(area)` (no access → `/admin?denied=1`), API routes `staffFor(area)` (→ 403); settings + staff are owner-only.
 [src/app/admin/layout.tsx](src/app/admin/layout.tsx) is the back-office guard (`getBackOfficeUser`) and
 wraps every page in [src/components/admin/AdminShell.tsx](src/components/admin/AdminShell.tsx) (sidebar + top bar + phone drawer;
-badge counts come from the layout). The root layout renders `/admin/*` WITHOUT the storefront header/footer/cart (`adminApp`).
+badge counts come from the layout). Admin never gets the storefront header/footer/cart (those live in the `(shop)/(secure)/(auth)` group layouts only).
 Pages under `src/app/admin/`: `page.tsx` (Home: to-do list + 30-day snapshot) · `orders` (tabs, search, payment filter,
 pagination, CSV) + `orders/[id]` (detail, fulfilment, WhatsApp confirm) + `orders/[id]/invoice` (printable) · `customers`
 (segments, search, sort, CSV) + `customers/[email]` · `inventory` (stock, days left, waiting; per-size products link to their stock grid, older ones keep the inline `StockEditor` total) · `analytics`
@@ -152,24 +177,29 @@ Partner emails (instant alerts, daily summary, monthly report) use `internalShel
 
 **`src/lib/`** — `db.ts` (Prisma singleton) · `auth.ts` · `staff.ts` (back-office access) · `admin-dashboard.ts` / `admin-analytics.ts` / `admin-data.ts` / `admin-utils.ts` (back office) · `newsletter.ts` · `email.ts` · `payfast.ts` ·
 `pricing.ts` + `auto-discount-rules.ts` (discounts) · `attribution.ts` · `checkout-drafts.ts` · `track.ts` (pixel events) ·
-`coupons.ts` · `settings.ts` · `site.ts` (site URL/meta, `social` profile URLs → footer icons + JSON-LD sameAs via `socialProfiles()`, shipping, categories, tags, size presets, colour palette `colorFamilies` + `colorAliases` for the shop colour filter) · `reviews.ts` (verified buyers, store rating) · `validation.ts` (all zod schemas) ·
+`coupons.ts` · `settings.ts` · `catalog-cache.ts` (cached shop/product data, tag `catalog`) · `csp.ts` (pixel hosts, private-page list, public CSP) · `preview.ts` (owner preview of the closed store) · `site.ts` (site URL/meta, `social` profile URLs → footer icons + JSON-LD sameAs via `socialProfiles()`, shipping, categories, tags, size presets, colour palette `colorFamilies` + `colorAliases` for the shop colour filter) · `reviews.ts` (verified buyers, store rating) · `validation.ts` (all zod schemas) ·
 `format.ts` (price/date formatting) · `http.ts` (fetch + response helpers) · `catalog.ts` (variant helpers) · `inventory.ts` (per-size stock: take/return/save, server only) · `collections.ts` (+ `collectionsFor()` = pages a product shows on) · `product-query.ts` · `size-charts.ts` · `guides.ts` ·
 `rate-limit.ts` (in-memory limiter) · `finance.ts` / `finance-shared.ts` / `finance-report.ts` / `finance-cron.ts` / `activity.ts` (finance & notifications)
 
-**`src/app/`** — storefront: `page.tsx` (homepage, top to bottom: hero slider (`heroSlides` array at the top) → "Shop by category" one-row slider (`categories`) → best sellers → new in → "The signature edit" (short slider of quiet tiles: products ticked "Featured on homepage", dearest first, topped up with the dearest in-stock pieces) → nightwear band → reviews → recently viewed → about + FAQ (sections with no products hide themselves, so an empty catalog shows hero, collections, nightwear band, about + FAQ); the trust strip comes from `Footer.tsx` right below) · `shop` · `product/[slug]` · `cart` · `checkout` ·
-`favourites` · `account` · `track` (order tracking) · `login`/`register`/`forgot`/`reset` ·
+**`src/app/`** — `layout.tsx` (root: fonts, JSON-LD, client providers — no header/footer) · route groups `(shop)`, `(secure)`, `(auth)` (each has `layout.tsx` → `Storefront.tsx` and an `error.tsx` that re-uses `app/error.tsx`; see Request pipeline) ·
+storefront in `(shop)/`: `page.tsx` (homepage, top to bottom: hero slider (`heroSlides` array at the top) → "Shop by category" one-row slider (`categories`) → best sellers → new in → "The signature edit" (short slider of quiet tiles: products ticked "Featured on homepage", dearest first, topped up with the dearest in-stock pieces) → nightwear band → reviews → recently viewed → about + FAQ (sections with no products hide themselves, so an empty catalog shows hero, collections, nightwear band, about + FAQ); the trust strip comes from `Footer.tsx` right below) · `shop` · `product/[slug]` · `cart` ·
+`favourites` · `track` (order tracking) ·
 content pages: `about`, `contact`, `faq`, `shipping`, `returns`, `privacy`, `terms`, `size-guide`, `guides` ·
-SEO: `sitemap.ts` (lists every collection + guide automatically), `robots.ts`, `manifest.ts`, `opengraph-image.tsx` (default share card)
-(copy + keywords in `site.seo`; while the store is closed only `/` is indexable) · `not-found.tsx` · `error.tsx` (root error boundary, added)
-· `loading.tsx` skeletons for `home`, `shop`, `product`, `checkout`, `favourites`, and
+`(secure)/`: `checkout` (+`recover/[token]`, `success`), `account` (+`wishlist`) · `(auth)/`: `login`/`register`/`forgot`/`reset` ·
+SEO: `sitemap.ts` (every non-empty collection + guide + product with its colour photos), `robots.ts`, `manifest.ts`, `opengraph-image.tsx` (default share card),
+`feed/products.xml/route.ts` (Google Merchant / Meta catalogue feed)
+(copy + keywords in `site.seo`; while the store is closed only `/` is indexable) · `not-found.tsx` (404 with the store header via `Storefront`) · `error.tsx` (root error boundary)
+· `loading.tsx` skeletons for `(shop)` home, `shop`, `product`, `favourites`, `(secure)/checkout`, and
 the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 `globals.css` (all custom CSS/theme: ivory/claret/champagne tokens, fonts — `font-logo` = Bodoni Moda for the RUBY CHOICE wordmark only, `font-serif` = the heading class, now Jost too (serif headings were too sharp; heading `<em>` accents are upright, colour only), `font-sans` = Jost (loaded in `app/layout.tsx`), square-cornered `.btn-*`, `.eyebrow`, `.ornament`, `.link-caps`) · `admin/not-found.tsx` for 404s inside admin
 
 **`src/app/api/`** — `products` (+`[slug]`, `[slug]/reviews`, `[slug]/notify`, `by-ids`) ·
 `orders` (+`track`) · `checkout` (+`draft`) · `coupons` · `discounts` (active automatic discounts) · `recommendations` (cart upsell picks, `?ids=`) · `wishlist` · `newsletter` (+`unsubscribe`) · `contact` ·
-`auth/*` · `admin/*` (incl. `admin/media` = product photo upload) · `media/[file]` (public product photos, immutable cache) · `cron/daily` · `webhooks/stripe` · `payments/payfast/return`
+`auth/*` · `admin/*` (incl. `admin/media` = product photo upload) · `media/[file]` (public product photos, immutable cache) · `cron/daily` · `webhooks/stripe` · `payments/payfast/return` ·
+`preview` (owner preview on/off, then redirect) · `store/launch-check` (opens the cached store when the countdown ends)
 
-**`src/components/`** — storefront tracking/discounts: `TrackingPixels.tsx`, `PixelRouteEvents.tsx`, `AttributionCapture.tsx`, `PurchaseTracker.tsx`, `CartSavings.tsx`, `CartUpsell.tsx` (drawer rows + cart-page grid), `RestoreCart.tsx` · `WelcomeOffer.tsx` (first-visit 10%-off email card after 20s; not on checkout/cart/account; "no thanks" = 14 days; mounted in layout for non-staff) · `Header.tsx` (sticky; turns to see-through frosted glass while a `[data-hero]` element is under/below it, i.e. the homepage slider) · `Footer.tsx` (starts with `PromiseStrip.tsx`, the light 4-point trust strip — discreet packaging, COD, exchange, sizes — on every page) · `SearchBar.tsx` (249) ·
+**`src/components/`** — storefront tracking/discounts: `TrackingPixels.tsx`, `PixelRouteEvents.tsx`, `AttributionCapture.tsx`, `PurchaseTracker.tsx`, `CartSavings.tsx`, `CartUpsell.tsx` (drawer rows + cart-page grid), `RestoreCart.tsx` · `PixelLoader.tsx` · `Storefront.tsx` (store chrome / cover / preview banner, server) · `SessionProvider.tsx` (`useSession`, `NotForStaff`) · `DeliveryEstimate.tsx` · `ShopResults.tsx` ·
+`WelcomeOffer.tsx` (first-visit 10%-off email card after 20s; not on checkout/cart/account; "no thanks" = 14 days; mounted in Storefront inside `NotForStaff`) · `Header.tsx` (sticky; account/Admin links from `useSession()`; `emptyLinks` hides empty collections from the menu; turns to see-through frosted glass while a `[data-hero]` element is under/below it, i.e. the homepage slider) · `Footer.tsx` (starts with `PromiseStrip.tsx`, the light 4-point trust strip — discreet packaging, COD, exchange, sizes — on every page) · `SearchBar.tsx` (249) ·
 `ProductCard.tsx` (photo that fades to a 2nd photo on hover via `hoverPhoto()`, colour swatches, "Quick view" button → `QuickView.tsx`) · `QuickView.tsx` · `VariantPicker.tsx` · `ProductGallery.tsx` · `ProductPurchase.tsx` · `ShopView.tsx` · `InfiniteProductGrid.tsx` · `ShopFilters.tsx` ·
 `BraSizeCalculator.tsx` · `SizeCharts.tsx` · `SizeGuideDialog.tsx` ·
 `HeroSlider.tsx` (homepage full-width hero: autoplay 6.5s synced to the progress bars, pauses on hover/focus, swipe/drag, arrows, pause button; first slide's heading is the page H1) ·

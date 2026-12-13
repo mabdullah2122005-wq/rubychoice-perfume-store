@@ -6,12 +6,13 @@ import { usePathname } from "next/navigation";
 import { useCart } from "./CartProvider";
 import { useFavourites } from "./FavouritesProvider";
 import SearchBar from "./SearchBar";
+import { isStaffRole, useSession } from "./SessionProvider";
 import { site } from "@/lib/site";
 import { formatPrice } from "@/lib/format";
 
 type NavLink = { href: string; label: string; children?: { href: string; label: string }[]; accent?: boolean };
 
-const navLinks: NavLink[] = [
+const allNavLinks: NavLink[] = [
   {
     href: "/shop/bras",
     label: "Bras",
@@ -39,12 +40,20 @@ const navLinks: NavLink[] = [
 const iconBtn = "relative p-1.5 text-ink transition hover:text-gold";
 
 export default function Header({
-  user,
   announcement,
+  emptyLinks = [],
 }: {
-  user: { name: string; role: string } | null;
   announcement?: string;
+  /** Collection pages with nothing in them yet: left out of the menu. */
+  emptyLinks?: string[];
 }) {
+  // Looked up in the browser: the page HTML is the same for every visitor.
+  const { user } = useSession();
+  const staff = isStaffRole(user?.role);
+  const hidden = new Set(emptyLinks);
+  const navLinks = allNavLinks
+    .filter((l) => !hidden.has(l.href))
+    .map((l) => (l.children ? { ...l, children: l.children.filter((c) => !hidden.has(c.href)) } : l));
   const { count, openCart } = useCart();
   const { count: favCount } = useFavourites();
   const pathname = usePathname();
@@ -146,7 +155,7 @@ export default function Header({
           </Link>
 
           <div className="flex items-center justify-end gap-1 sm:gap-3">
-            {(user?.role === "ADMIN" || user?.role === "STAFF") && (
+            {staff && (
               <Link
                 href="/admin"
                 className="hidden border border-ink/30 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] text-ink transition hover:bg-ink hover:text-cream sm:block"
@@ -319,7 +328,7 @@ export default function Header({
               >
                 {user ? "My account" : "Sign in"}
               </Link>
-              {(user?.role === "ADMIN" || user?.role === "STAFF") && (
+              {staff && (
                 <Link href="/admin" onClick={() => setOpen(false)} className="btn-dark flex-1 !py-3">
                   Admin
                 </Link>

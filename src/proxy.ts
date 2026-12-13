@@ -1,12 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionToken, SESSION_COOKIE } from "@/lib/auth";
+import { PIXEL_HOSTS } from "@/lib/csp";
 
-// Runs before every matched request (Node.js runtime in Next 16).
+// Runs only on the private pages (see `config.matcher`): admin, account,
+// checkout and the sign-in pages (Node.js runtime in Next 16).
 // Responsibilities:
-//  1. Nonce-based Content-Security-Policy for HTML pages (strict-dynamic).
+//  1. Strict nonce-based Content-Security-Policy (strict-dynamic). These
+//     pages are rendered per request ((secure)/(auth) layouts call
+//     connection(); admin reads the session), which nonces require.
 //  2. Coarse auth gate for /account and /admin (redirect to /login).
 //     Fine-grained authorization (e.g. the ADMIN role) is enforced again
 //     server-side in layouts and API handlers against the database.
+//
+// The public shop pages are pre-built and served from the CDN, so the proxy
+// does NOT run for them (it would add a function call to every page view):
+// they get a fixed CSP from next.config.ts instead.
 
 // The checkout hands customers to PayFast via a cross-origin form POST, so
 // its origin must be allowed in form-action once the gateway is configured.
@@ -18,11 +26,6 @@ function payfastFormOrigin(): string {
     return "";
   }
 }
-
-const PIXEL_HOSTS =
-  " https://www.facebook.com https://connect.facebook.net" +
-  " https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com" +
-  " https://analytics.tiktok.com https://*.tiktok.com https://*.tiktokw.us";
 
 function buildCsp(nonce: string): string {
   const isDev = process.env.NODE_ENV === "development";
@@ -48,11 +51,6 @@ function buildCsp(nonce: string): string {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // API routes: no CSP needed for JSON; auth/CSRF handled in each handler.
-  if (pathname.startsWith("/api")) {
-    return NextResponse.next();
-  }
-
   // Favourites moved to the guest-friendly /favourites page.
   if (pathname === "/account/wishlist") {
     return NextResponse.redirect(new URL("/favourites", request.url));
@@ -77,10 +75,10 @@ export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const csp = buildCsp(nonce);
 
+  // Next reads the nonce from the request's CSP header and puts it on its
+  // own scripts; the ad pixels pick it up from those (PixelLoader.tsx).
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
-  // Lets the root layout know which page is rendering (cover-page exemptions).
-  requestHeaders.set("x-pathname", pathname);
   requestHeaders.set("Content-Security-Policy", csp);
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
@@ -88,12 +86,13 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+// Exactly PRIVATE_PAGE_PREFIXES in src/lib/csp.ts (matchers must be literal
+// strings): these paths get this strict CSP; next.config.ts gives every
+// other page the fixed public CSP.
 export const config = {
   matcher: [
     {
-      // Everything except static assets and metadata files.
-      source:
-        "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|products/|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)",
+      source: "/(admin|account|checkout|login|register|forgot|reset)/:path*",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

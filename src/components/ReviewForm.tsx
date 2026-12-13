@@ -1,28 +1,45 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import StarRating from "./StarRating";
+import { useSession } from "./SessionProvider";
 
 type Existing = { rating: number; title: string; body: string } | null;
 
-export default function ReviewForm({
-  slug,
-  loggedIn,
-  existing,
-}: {
-  slug: string;
-  loggedIn: boolean;
-  existing: Existing;
-}) {
+// The product page is pre-built for every visitor, so whether the shopper is
+// signed in (and already reviewed this piece) is looked up in the browser.
+export default function ReviewForm({ slug }: { slug: string }) {
   const router = useRouter();
-  const [rating, setRating] = useState(existing?.rating ?? 5);
+  const { user } = useSession();
+  const loggedIn = Boolean(user);
+  const [existing, setExisting] = useState<Existing>(null);
+  const [rating, setRating] = useState(5);
   const [name, setName] = useState("");
-  const [title, setTitle] = useState(existing?.title ?? "");
-  const [body, setBody] = useState(existing?.body ?? "");
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    fetch(`/api/products/${encodeURIComponent(slug)}/reviews?mine=1`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { mine?: Existing } | null) => {
+        const mine = data?.mine;
+        if (cancelled || !mine) return;
+        setExisting(mine);
+        setRating(mine.rating);
+        setTitle(mine.title);
+        setBody(mine.body);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, user]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

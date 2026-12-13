@@ -14,8 +14,16 @@ import Carousel from "@/components/Carousel";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import FavouritesReminder from "@/components/FavouritesReminder";
 import HeroSlider, { type HeroSlide } from "@/components/HeroSlider";
+import { emptyCollectionSlugs, getCategoryPhotos } from "@/lib/catalog-cache";
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
+  // Stays findable even while the store is closed (the (shop) layout keeps
+  // every other page out of the index then).
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+  },
   openGraph: {
     siteName: site.name,
     type: "website",
@@ -116,7 +124,10 @@ const heroSlides: HeroSlide[] = [
 
 // "Shop by category": one compact row of tiles, in the same order as the
 // header menu. All seven fit in one line on desktop; on smaller screens the
-// row slides sideways (swipe, or the arrows on tablets).
+// row slides sideways (swipe, or the arrows on tablets). Each tile shows a
+// real product from that category (its featured / newest piece); the photos
+// below are only used until a category has products, and empty categories
+// are left out.
 const categories = [
   { href: "/shop/bras", title: "Bras", image: "/editorial/bra-blue-lace-hanger.jpg", pos: "object-[50%_40%]" },
   { href: "/shop/panties", title: "Panties", image: photo("briefs-pastel"), pos: "" },
@@ -174,15 +185,14 @@ async function getBestSellers(count: number): Promise<ProductCardData[]> {
   return ranked;
 }
 
-// Homepage data is cached (fast, and resilient to database cold starts).
-// Admin catalog changes call revalidateTag("catalog"), so edits show
-// immediately; otherwise it refreshes at most once a minute.
 /** First `count` items, preferring ones not already shown elsewhere on the page. */
 function preferUnseen<T extends { id: string }>(items: T[], seen: Set<string>, count: number): T[] {
   const fresh = items.filter((p) => !seen.has(p.id));
   return [...fresh, ...items.filter((p) => seen.has(p.id))].slice(0, count);
 }
 
+// Homepage data is cached (tag "catalog"): product saves, orders and reviews
+// refresh it in the background (see src/lib/catalog-cache.ts).
 const getHomeData = unstable_cache(
   async () => {
     const [bestAll, signature, arrivalsAll, testimonials, rating] = await Promise.all([
@@ -222,7 +232,7 @@ const getHomeData = unstable_cache(
     return { bestSellers, signature, arrivals, testimonials, rating, verifiedIds };
   },
   ["home-data-v7"],
-  { revalidate: 60, tags: ["catalog"] }
+  { revalidate: 3600, tags: ["catalog"] }
 );
 
 /** Shared heading sizes: a large display title (Jost) with one word in claret. */
@@ -316,7 +326,19 @@ function CompactHeader({
 }
 
 export default async function HomePage() {
-  const { bestSellers, signature, arrivals, testimonials, rating, verifiedIds } = await getHomeData();
+  const slugOf = (href: string) => href.replace("/shop/", "");
+  const [{ bestSellers, signature, arrivals, testimonials, rating, verifiedIds }, empty, photos] = await Promise.all([
+    getHomeData(),
+    emptyCollectionSlugs(),
+    getCategoryPhotos(categories.map((c) => slugOf(c.href))),
+  ]);
+  const shownCategories = categories
+    .filter((c) => !empty.includes(slugOf(c.href)))
+    .map((c) => {
+      const photo = photos[slugOf(c.href)];
+      // Product photos are framed whole (4:5), so no custom crop.
+      return photo ? { ...c, image: photo, pos: "" } : c;
+    });
 
   return (
     <div>
@@ -335,7 +357,7 @@ export default async function HomePage() {
           link={{ href: "/shop", label: "Shop all" }}
         />
         <Carousel label="Shop by category" itemClassName={categoryItem}>
-          {categories.map((c) => (
+          {shownCategories.map((c) => (
             <Link key={c.href} href={c.href} className="group block">
               <span className="relative block aspect-[4/5] overflow-hidden bg-cream-dark">
                 <Image

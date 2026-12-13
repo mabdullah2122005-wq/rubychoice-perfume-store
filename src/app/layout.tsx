@@ -1,22 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
 import { Bodoni_Moda, Jost } from "next/font/google";
-import { headers } from "next/headers";
 import "./globals.css";
 import { site, socialProfiles } from "@/lib/site";
-import { getCurrentUser } from "@/lib/auth";
-import { getStoreSettings, storefrontClosed } from "@/lib/settings";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
-import WhatsAppButton from "@/components/WhatsAppButton";
-import CoverPage from "@/components/CoverPage";
-import CartDrawer from "@/components/CartDrawer";
-import TrackingPixels from "@/components/TrackingPixels";
-import AttributionCapture from "@/components/AttributionCapture";
-import WelcomeOffer from "@/components/WelcomeOffer";
 import { CartProvider } from "@/components/CartProvider";
 import { FavouritesProvider } from "@/components/FavouritesProvider";
 import { ToastProvider } from "@/components/ToastProvider";
+import { SessionProvider } from "@/components/SessionProvider";
 
 // Bodoni Moda (a classic high-contrast Didone) is the "RUBY CHOICE" logo only
 // (`font-logo`). Everything else, headings included, is Jost: a simple, clean
@@ -41,15 +30,11 @@ export const viewport: Viewport = {
   themeColor: "#1c1517",
 };
 
-export async function generateMetadata(): Promise<Metadata> {
-  const settings = await getStoreSettings();
-  const pathname = (await headers()).get("x-pathname") ?? "/";
-  // While the store is closed every URL shows the cover page. The homepage
-  // stays indexable so a search for the brand still finds it; every other
-  // URL is kept out of the index (it would just be a duplicate cover).
-  const hideFromSearch = storefrontClosed(settings) && pathname !== "/";
-
-  return {
+// Static on purpose: this layout must not read the request (headers,
+// cookies), or every page would be rendered per visit instead of served
+// pre-built from the CDN. The "closed store → noindex" rule lives in the
+// (shop)/(secure) layouts; private pages set their own noindex.
+export const metadata: Metadata = {
     metadataBase: new URL(site.url),
     title: {
       default: site.seo.homeTitle,
@@ -81,21 +66,18 @@ export async function generateMetadata(): Promise<Metadata> {
         ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION }
         : undefined,
     },
-    robots: hideFromSearch
-      ? { index: false, follow: true }
-      : {
-          index: true,
-          follow: true,
-          googleBot: {
-            index: true,
-            follow: true,
-            "max-image-preview": "large",
-            "max-snippet": -1,
-            "max-video-preview": -1,
-          },
-        },
-  };
-}
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
+    },
+};
 
 // Machine-readable identity for search engines: who the brand is, and that
 // the site has an internal search (Google can surface a sitelinks search box).
@@ -146,29 +128,15 @@ const siteJsonLd = {
   ],
 };
 
-export default async function RootLayout({
+/**
+ * Root shell only: fonts, site-wide JSON-LD and the client providers. The
+ * storefront frame + cover-page gate are in src/components/Storefront.tsx,
+ * used by the (shop), (secure) and (auth) route-group layouts; the back
+ * office (/admin) has its own shell.
+ */
+export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  // Reading headers() opts every route into dynamic rendering, which the
-  // nonce-based CSP requires (a fresh nonce must be issued per request;
-  // Next applies it to its own scripts).
-  const requestHeaders = await headers();
-  const pathname = requestHeaders.get("x-pathname") ?? "/";
-  const [user, settings] = await Promise.all([getCurrentUser(), getStoreSettings()]);
-
-  // Cover-page gate: while the store is in COMING_SOON/MAINTENANCE mode,
-  // visitors see the cover. /login stays reachable (the admin has to get in),
-  // /admin has its own auth, and admins browse the real store with a banner.
-  const closed = storefrontClosed(settings);
-  // Owner and staff preview the real store while it's closed.
-  const isAdmin = user?.role === "ADMIN" || user?.role === "STAFF";
-  const exemptPath =
-    pathname.startsWith("/admin") || pathname.startsWith("/login");
-  const showCover = closed && !isAdmin && !exemptPath;
-  // The back office is its own app (sidebar + top bar, see admin/layout.tsx):
-  // no storefront header, footer, WhatsApp bubble or cart drawer around it.
-  const adminApp = pathname.startsWith("/admin");
-
   return (
     <html lang="en" className={`${logo.variable} ${body.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
@@ -178,53 +146,13 @@ export default async function RootLayout({
             __html: JSON.stringify(siteJsonLd).replace(/</g, "\\u003c"),
           }}
         />
-        {showCover ? (
-          <CoverPage settings={settings} />
-        ) : (
+        <SessionProvider>
           <CartProvider>
             <FavouritesProvider>
-              <ToastProvider>
-                {adminApp ? (
-                  <main className="flex-1">{children}</main>
-                ) : (
-                <>
-                {closed && isAdmin && (
-                  <div className="bg-wine px-4 py-2 text-center text-xs font-medium text-cream">
-                    Storefront hidden — visitors see the{" "}
-                    {settings.mode === "MAINTENANCE" ? "maintenance" : "launching-soon"} page.
-                    You&apos;re seeing the store because you&apos;re signed in to the admin.{" "}
-                    {user?.role === "ADMIN" && (
-                      <Link href="/admin/settings" className="underline">
-                        Manage
-                      </Link>
-                    )}
-                  </div>
-                )}
-                <Header
-                  user={user ? { name: user.name, role: user.role } : null}
-                  announcement={settings.announcement}
-                />
-                <main className="flex-1">{children}</main>
-                <Footer />
-                <WhatsAppButton />
-                <CartDrawer />
-                <AttributionCapture />
-                {!isAdmin && <WelcomeOffer />}
-                {/* Not for the owner/staff, so their own browsing doesn't skew ad data. */}
-                {!isAdmin && (
-                  <TrackingPixels
-                    nonce={requestHeaders.get("x-nonce") ?? undefined}
-                    metaPixelId={settings.metaPixelId}
-                    ga4Id={settings.ga4Id}
-                    tiktokPixelId={settings.tiktokPixelId}
-                  />
-                )}
-                </>
-                )}
-              </ToastProvider>
+              <ToastProvider>{children}</ToastProvider>
             </FavouritesProvider>
           </CartProvider>
-        )}
+        </SessionProvider>
       </body>
     </html>
   );

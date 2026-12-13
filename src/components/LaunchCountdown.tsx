@@ -18,7 +18,22 @@ export default function LaunchCountdown({ target }: { target: string }) {
 
   useEffect(() => {
     const targetMs = new Date(target).getTime();
-    const tick = () => setLeft(parts(targetMs - Date.now()));
+    let launched = false;
+    const tick = () => {
+      const msLeft = targetMs - Date.now();
+      setLeft(parts(msLeft));
+      // Launch time: the cover is a pre-built page, so ask the server to
+      // switch the cached pages over, then load the open store.
+      if (msLeft <= 0 && !launched) {
+        launched = true;
+        fetch("/api/store/launch-check", { method: "POST" })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data: { open?: boolean } | null) => {
+            if (data?.open) setTimeout(() => window.location.reload(), 1500);
+          })
+          .catch(() => {});
+      }
+    };
     tick();
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);

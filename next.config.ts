@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
+import { PRIVATE_PAGE_PREFIXES, publicPageCsp } from "./src/lib/csp";
 
 // Non-CSP security headers for every response. The Content-Security-Policy
-// itself is set per-request with a nonce in src/proxy.ts.
+// is split (see src/lib/csp.ts): private pages get a strict per-request
+// nonce CSP from src/proxy.ts; every other page (the pre-built, CDN-served
+// shop) gets the fixed one below.
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -41,6 +44,11 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders,
+      },
+      {
+        // Every path except the private pages (and API / build assets).
+        source: `/((?!${[...PRIVATE_PAGE_PREFIXES, "api", "_next"].join("|")}).*)`,
+        headers: [{ key: "Content-Security-Policy", value: publicPageCsp(process.env.NODE_ENV === "development") }],
       },
     ];
   },

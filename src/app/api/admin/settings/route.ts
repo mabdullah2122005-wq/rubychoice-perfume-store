@@ -5,6 +5,7 @@ import { actorOf, recordActivity } from "@/lib/activity";
 
 const MODE_LABELS: Record<string, string> = { LIVE: "LIVE (open for orders)", COMING_SOON: "on Coming soon", MAINTENANCE: "in maintenance" };
 import { invalidateSettingsCache } from "@/lib/settings";
+import { syncStaffPreview } from "@/lib/preview";
 import { storeSettingsSchema } from "@/lib/validation";
 import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 
@@ -34,6 +35,9 @@ export async function PATCH(request: NextRequest) {
       create: { id: "main", ...data },
     });
     invalidateSettingsCache();
+    // Closing the store keeps the owner's own view of it; opening it ends
+    // the preview so they see the same cached pages as shoppers.
+    await syncStaffPreview(admin.role);
     // Log only; doesn't change what the settings do.
     const modeChanged = (before?.mode ?? "") !== settings.mode;
     after(() =>

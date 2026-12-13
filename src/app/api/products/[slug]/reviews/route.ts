@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse, after } from "next/server";
+import { revalidateTag } from "next/cache";
 import { recordActivity } from "@/lib/activity";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -7,7 +8,7 @@ import { csrfGuard, getClientIp, jsonError, readJson, zodErrorResponse } from "@
 import { rateLimit } from "@/lib/rate-limit";
 
 export async function GET(
-  _request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await params;
@@ -16,6 +17,19 @@ export async function GET(
     select: { id: true, published: true },
   });
   if (!product || !product.published) return jsonError("Product not found.", 404);
+
+  // ?mine=1: the signed-in shopper's own review, so the (pre-built) product
+  // page's review form can offer to update it.
+  if (request.nextUrl.searchParams.get("mine") === "1") {
+    const user = await getCurrentUser();
+    const mine = user
+      ? await db.review.findUnique({
+          where: { userId_productId: { userId: user.id, productId: product.id } },
+          select: { rating: true, title: true, body: true },
+        })
+      : null;
+    return NextResponse.json({ mine }, { headers: { "Cache-Control": "private, no-store" } });
+  }
 
   const reviews = await db.review.findMany({
     where: { productId: product.id },
@@ -84,6 +98,8 @@ export async function POST(
           select: { id: true, rating: true, title: true, body: true, authorName: true, createdAt: true },
         });
 
+    // Show it on the cached product + home pages (rebuilt in the background).
+    revalidateTag("catalog", "max");
     after(() =>
       recordActivity({
         area: "reviews",

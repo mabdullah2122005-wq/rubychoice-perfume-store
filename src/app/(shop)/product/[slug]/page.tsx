@@ -1,55 +1,48 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
 import { site } from "@/lib/site";
 import { formatPrice, formatDate } from "@/lib/format";
-import { colorSoldOut, colorsFor, featureList, parseColors, sizesFor, soldOutSet, tagLabel, tagsFor } from "@/lib/catalog";
+import { colorSoldOut, colorsFor, featureList, sizeLabel, sizesFor, soldOutSet, tagLabel, tagsFor } from "@/lib/catalog";
 import { chartKind } from "@/lib/size-charts";
 import { collectionForCategory } from "@/lib/collections";
-import { cardSelect } from "@/lib/product-query";
+import { getProductPage, getPublishedSlugs } from "@/lib/catalog-cache";
 import ProductPurchase from "@/components/ProductPurchase";
 import ProductCard from "@/components/ProductCard";
 import ReviewForm from "@/components/ReviewForm";
 import StoreReviews from "@/components/StoreReviews";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import { storeRating, verifiedReviewIds } from "@/lib/reviews";
 import StarRating from "@/components/StarRating";
 import RecentlyViewed, { RecentlyViewedTracker } from "@/components/RecentlyViewed";
 
-type Props = {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-};
+type Props = { params: Promise<{ slug: string }> };
+
+// Every published product is pre-built at deploy; products added later are
+// built on their first visit and cached from then on.
+export async function generateStaticParams() {
+  return (await getPublishedSlugs()).map((slug) => ({ slug }));
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const product = await db.product.findUnique({
-    where: { slug },
-    select: {
-      name: true,
-      tagline: true,
-      published: true,
-      category: true,
-      style: true,
-      fabric: true,
-      priceCents: true,
-      image: true,
-      colors: true,
-      sizeOptions: true,
-    },
-  });
-  if (!product || !product.published) return { title: "Not found", robots: { index: false } };
+  const data = await getProductPage(slug);
+  if (!data) return { title: "Not found", robots: { index: false } };
+  const { product } = data;
 
-  // "Ruby Lace Push-Up Bra — Price in Pakistan" matches how shoppers search.
+  // "Plunge Push-Up Bra — Price in Pakistan" matches how shoppers search.
   const title = `${product.name} — Price in Pakistan`;
   const sizes = sizesFor(product);
-  const colors = parseColors(product.colors).map((c) => c.name);
-  const sizeText = sizes.length > 1 ? ` Sizes ${sizes[0]}–${sizes[sizes.length - 1]}.` : "";
+  const colors = colorsFor(product).filter((c) => c.name);
+  const sizeText =
+    sizes.length > 1 ? ` Sizes ${sizeLabel(sizes[0])} to ${sizeLabel(sizes[sizes.length - 1])}.` : "";
   const colorText = colors.length > 1 ? ` ${colors.length} colours.` : "";
   const description = `${product.tagline}. ${formatPrice(product.priceCents)}.${sizeText}${colorText} Discreet packaging & Cash on Delivery across Pakistan.`.slice(0, 300);
   const url = `/product/${slug}`;
+  // Share preview: the product's own photos (4:5, 1200×1500).
+  const images = (colors.length ? colors.map((c) => c.image) : [product.image])
+    .filter(Boolean)
+    .slice(0, 4)
+    .map((src) => ({ url: src, width: 1200, height: 1500, alt: product.name }));
 
   return {
     title,
@@ -69,39 +62,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url,
       title,
       description,
+      images,
     },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: { card: "summary_large_image", title, description, images: images.slice(0, 1).map((i) => i.url) },
   };
 }
 
-export default async function ProductPage({ params, searchParams }: Props) {
+export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
-  const sp = await searchParams;
-  const product = await db.product.findUnique({
-    where: { slug },
-    include: { reviews: { orderBy: { createdAt: "desc" }, take: 20 } },
-  });
-  if (!product || !product.published) notFound();
-
-  const user = await getCurrentUser();
-  // "Complete the look": same category first, then anything sharing a tag.
-  const [related, storeReviewRows, rating] = await Promise.all([
-    db.product.findMany({
-      where: { published: true, id: { not: product.id }, category: product.category },
-      take: 4,
-      orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
-      select: cardSelect,
-    }),
-    // "Loved by our customers": recent 4★+ reviews of other products.
-    db.review.findMany({
-      where: { rating: { gte: 4 }, productId: { not: product.id }, product: { published: true } },
-      orderBy: { createdAt: "desc" },
-      take: 8,
-      include: { product: { select: { slug: true, name: true, image: true } } },
-    }),
-    storeRating(),
-  ]);
-  const verified = await verifiedReviewIds([...product.reviews, ...storeReviewRows]);
+  const data = await getProductPage(slug);
+  if (!data) notFound();
+  const { product, related, storeReviewRows, rating, verified } = data;
 
   const colors = colorsFor(product).filter((c) => c.name);
   const sizes = sizesFor(product);
@@ -114,7 +85,6 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const care = featureList(product.care);
   const categoryPage = collectionForCategory(product.category);
 
-  const ownReview = user ? (product.reviews.find((r) => r.userId === user.id) ?? null) : null;
   const avgRating =
     product.reviews.length > 0
       ? product.reviews.reduce((s, r) => s + r.rating, 0) / product.reviews.length
@@ -223,8 +193,6 @@ export default async function ProductPage({ params, searchParams }: Props) {
     </>
   );
 
-  const color = typeof sp.color === "string" ? sp.color : undefined;
-
   return (
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 md:pb-12 md:pt-8">
       <script
@@ -246,7 +214,6 @@ export default async function ProductPage({ params, searchParams }: Props) {
       </nav>
 
       <ProductPurchase
-        initialColor={color}
         header={header}
         product={{
           id: product.id,
@@ -355,13 +322,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
             </div>
           )}
           <div>
-            <ReviewForm
-              slug={product.slug}
-              loggedIn={Boolean(user)}
-              existing={
-                ownReview ? { rating: ownReview.rating, title: ownReview.title, body: ownReview.body } : null
-              }
-            />
+            <ReviewForm slug={product.slug} />
           </div>
         </div>
       </section>

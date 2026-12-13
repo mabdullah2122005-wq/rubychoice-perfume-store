@@ -27,15 +27,17 @@ export default async function AdminLayout({
   ]);
 
   return (
-    <AdminShell
-      email={user.email}
-      isOwner={user.isOwner}
-      areas={user.areas}
-      storeLive={!storefrontClosed(settings)}
-      storeMode={settings.mode}
-      badges={{ orders: needsAction, messages: newMessages, lowStock }}
-    >
-      {children}
-    </AdminShell>
+    <main className="flex-1">
+      <AdminShell
+        email={user.email}
+        isOwner={user.isOwner}
+        areas={user.areas}
+        storeLive={!storefrontClosed(settings)}
+        storeMode={settings.mode}
+        badges={{ orders: needsAction, messages: newMessages, lowStock }}
+      >
+        {children}
+      </AdminShell>
+    </main>
   );
 }

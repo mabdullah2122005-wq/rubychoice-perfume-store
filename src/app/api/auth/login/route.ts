@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { hash } from "bcryptjs";
 import { db } from "@/lib/db";
 import { verifyPassword, createSession } from "@/lib/auth";
+import { syncStaffPreview } from "@/lib/preview";
 import { loginSchema } from "@/lib/validation";
 import { csrfGuard, getClientIp, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 import { rateLimit } from "@/lib/rate-limit";
@@ -38,6 +39,8 @@ export async function POST(request: NextRequest) {
     }
 
     await createSession(user.id);
+    // Owner/staff: let them see the real store while it's closed.
+    await syncStaffPreview(user.role);
     return NextResponse.json({
       user: { id: user.id, name: user.name, email: user.email },
     });

@@ -1,78 +1,40 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { db } from "@/lib/db";
 import { site } from "@/lib/site";
 import { collections, type Collection } from "@/lib/collections";
-import { buildOrderBy, buildWhere, cardSelect, parseShopQuery, toApiParams } from "@/lib/product-query";
-import { parseStringList } from "@/lib/catalog";
-import ShopFilters from "./ShopFilters";
-import InfiniteProductGrid from "./InfiniteProductGrid";
+import { getShopPage } from "@/lib/catalog-cache";
+import ShopFilters, { ShopFiltersPlaceholder } from "./ShopFilters";
+import ShopResults from "./ShopResults";
 
-const PAGE_SIZE = 12;
-type SearchParams = Record<string, string | string[] | undefined>;
-
-const LETTER_ORDER = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "One Size"];
-function sizeSortKey(s: string): [number, number, string] {
-  const bra = s.match(/^(\d{2})([A-Z]+)$/);
-  if (bra) return [0, Number(bra[1]), bra[2]];
-  const i = LETTER_ORDER.indexOf(s);
-  return [1, i === -1 ? 99 : i, s];
-}
-function sortSizes(sizes: Iterable<string>): string[] {
-  return [...new Set(sizes)].sort((a, b) => {
-    const [ga, na, ca] = sizeSortKey(a);
-    const [gb, nb, cb] = sizeSortKey(b);
-    return ga - gb || na - nb || ca.localeCompare(cb);
-  });
-}
-
-/** True when the URL narrows the page beyond its canonical content. */
-function isFiltered(sp: SearchParams): boolean {
-  return ["q", "size", "color", "sale", "price", "stock", "sort", "category", "tag", "style"].some(
-    (k) => typeof sp[k] === "string" && sp[k] !== ""
-  );
-}
-
-const allTitle = "Shop Lingerie Online in Pakistan — Bras, Panties & Nightwear";
+const allTitle = "Shop Lingerie Online in Pakistan — Bras, Nightwear & Shapewear";
 const allDescription =
-  "Shop all Ruby Choice lingerie: bras, panties, bra & panty sets, nightwear, shapewear and camisoles. Sizes 30A–44DD, discreet packaging and Cash on Delivery.";
+  "Shop all Ruby Choice lingerie: bras, nightwear, bridal sets, shapewear and camisoles. Sizes 28A–44DD, discreet packaging and Cash on Delivery across Pakistan.";
 
-export function shopMetadata(collection: Collection | undefined, sp: SearchParams): Metadata {
+/**
+ * Filtered / sorted / searched views share the page's URL plus a query
+ * string, and the canonical tag always points at the plain page, so search
+ * engines index one copy. A collection with nothing in it yet is kept out of
+ * the index (an empty page would count as thin content).
+ */
+export async function shopMetadata(collection: Collection | undefined): Promise<Metadata> {
   const path = collection ? `/shop/${collection.slug}` : "/shop";
   const title = collection?.title ?? allTitle;
   const description = collection?.description ?? allDescription;
+  const { total } = await getShopPage(collection?.slug ?? null);
   return {
     title,
     description,
     alternates: { canonical: path },
-    // Search results / filtered / sorted views: followable but not indexed.
-    ...(isFiltered(sp) ? { robots: { index: false, follow: true } } : {}),
+    ...(total === 0 ? { robots: { index: false, follow: true } } : {}),
     openGraph: { siteName: site.name, type: "website", locale: "en_PK", url: path, title, description },
   };
 }
 
-export default async function ShopView({
-  collection,
-  searchParams,
-}: {
-  collection?: Collection;
-  searchParams: SearchParams;
-}) {
-  const query = parseShopQuery(searchParams, collection?.filter);
-  const where = buildWhere(query);
-  const baseWhere = buildWhere(parseShopQuery({}, collection?.filter));
-
-  const [products, total, sizeRows] = await Promise.all([
-    db.product.findMany({ where, orderBy: buildOrderBy(query.sort), take: PAGE_SIZE, select: cardSelect }),
-    db.product.count({ where }),
-    db.product.findMany({ where: baseWhere, select: { sizeOptions: true } }),
-  ]);
-  const sizes = sortSizes(sizeRows.flatMap((r) => parseStringList(r.sizeOptions)));
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const filtered = isFiltered(searchParams);
+export default async function ShopView({ collection }: { collection?: Collection }) {
+  const { products, total, sizes } = await getShopPage(collection?.slug ?? null);
   const path = collection ? `/shop/${collection.slug}` : "/shop";
-  const h1 = query.q && !collection ? `Results for “${query.q}”` : (collection?.h1 ?? "Shop all lingerie");
+  const h1 = collection?.h1 ?? "Shop all lingerie";
 
   const categoryLinks = collections.filter((c) => c.filter.category && !c.filter.tag && !c.filter.style);
   const moreLinks = collections.filter((c) => c.filter.tag || c.filter.style || c.filter.sale);
@@ -148,10 +110,7 @@ export default async function ShopView({
 
       <header className="mt-3 mb-5">
         <h1 className="font-serif text-3xl sm:text-4xl">{h1}</h1>
-        {collection && !filtered && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">{collection.intro}</p>}
-        <p className="mt-1.5 text-sm text-ink-soft">
-          {total} product{total === 1 ? "" : "s"}
-        </p>
+        {collection && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">{collection.intro}</p>}
       </header>
 
       {/* Category navigation (crawlable links to every landing page) */}
@@ -179,50 +138,18 @@ export default async function ShopView({
         </nav>
       )}
 
-      <Suspense>
-        <ShopFilters sizes={sizes} />
-      </Suspense>
+      {total > 0 && (
+        <Suspense fallback={<ShopFiltersPlaceholder sizes={sizes} />}>
+          <ShopFilters sizes={sizes} />
+        </Suspense>
+      )}
 
       <div className="mt-6">
-        {products.length === 0 ? (
-          <div className="py-20 text-center">
-            {filtered ? (
-              <>
-                <p className="font-serif text-2xl">Nothing matches those filters.</p>
-                <p className="mt-2 text-sm text-ink-soft">
-                  Try another size or colour, or{" "}
-                  <Link href={path} className="text-gold-dark underline">clear the filters</Link>.
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="font-serif text-2xl">New pieces are on the way.</p>
-                <p className="mt-2 text-sm text-ink-soft">Tell us what you&rsquo;re looking for and we&rsquo;ll help you find it.</p>
-              </>
-            )}
-            <a
-              href={`https://wa.me/${site.whatsapp.number}?text=${encodeURIComponent("Assalam o Alaikum! I'm looking for something specific. Can you help?")}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-outline mt-6"
-            >
-              Ask us on WhatsApp
-            </a>
-          </div>
-        ) : (
-          <InfiniteProductGrid
-            // Remount (and reset paging) whenever the filters change.
-            key={toApiParams(query).toString()}
-            initial={products}
-            total={total}
-            totalPages={totalPages}
-            apiQuery={toApiParams(query).toString()}
-          />
-        )}
+        <ShopResults initial={products} total={total} preset={collection?.filter} path={path} />
       </div>
 
       {/* Long-form copy + FAQ: the text this landing page ranks on */}
-      {collection && !filtered && (
+      {collection && (
         <section className="mt-16 grid gap-10 border-t border-parchment pt-10 md:grid-cols-2">
           <div>
             <h2 className="font-serif text-2xl sm:text-3xl">About our {collection.label.toLowerCase()}</h2>
