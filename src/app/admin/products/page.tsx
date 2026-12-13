@@ -102,7 +102,18 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
         </div>
 
         {products.length === 0 ? (
-          <Empty>No products match.</Empty>
+          <Empty>
+            {total === 0 ? (
+              <>
+                No products yet.{" "}
+                <Link href="/admin/products/new" className="text-gold-dark underline-offset-2 hover:underline">
+                  Add your first product
+                </Link>
+              </>
+            ) : (
+              "No products match."
+            )}
+          </Empty>
         ) : (
           <Table head={["Product", "Category", "Price", "Stock", "Status", ""]}>
             {products.map((p) => (

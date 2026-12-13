@@ -186,11 +186,20 @@ export default async function ShopView({
       <div className="mt-6">
         {products.length === 0 ? (
           <div className="py-20 text-center">
-            <p className="font-serif text-2xl">Nothing matches those filters.</p>
-            <p className="mt-2 text-sm text-ink-soft">
-              Try another size or colour, or{" "}
-              <Link href={path} className="text-gold-dark underline">clear the filters</Link>.
-            </p>
+            {filtered ? (
+              <>
+                <p className="font-serif text-2xl">Nothing matches those filters.</p>
+                <p className="mt-2 text-sm text-ink-soft">
+                  Try another size or colour, or{" "}
+                  <Link href={path} className="text-gold-dark underline">clear the filters</Link>.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="font-serif text-2xl">New pieces are on the way.</p>
+                <p className="mt-2 text-sm text-ink-soft">Tell us what you&rsquo;re looking for and we&rsquo;ll help you find it.</p>
+              </>
+            )}
             <a
               href={`https://wa.me/${site.whatsapp.number}?text=${encodeURIComponent("Assalam o Alaikum! I'm looking for something specific. Can you help?")}`}
               target="_blank"

@@ -22,7 +22,7 @@ Stripe + PayFast · Resend email.
 | `npm run build` | production build (also the typecheck — there is no separate `tsc` script) |
 | `npm run lint` | eslint |
 | `npm run db:push` | push schema to Neon (needs `DIRECT_DATABASE_URL`) |
-| `npm run db:seed` | `node prisma/seed.js` — upserts the lingerie catalog from `prisma/lingerie-catalog.js`, unpublishes anything not in it (never deletes), admin user, WELCOME10 coupon |
+| `npm run db:seed` | `node prisma/seed.js` — admin user + WELCOME10 coupon; the sample lingerie catalog (`prisma/lingerie-catalog.js`) is seeded **only into a local database** (localhost/127.0.0.1), never production, where real products are added in /admin/products |
 | `npm run db:studio` | Prisma Studio |
 
 `postinstall` runs `prisma generate` automatically.
@@ -152,11 +152,11 @@ Partner emails (instant alerts, daily summary, monthly report) use `internalShel
 
 **`src/lib/`** — `db.ts` (Prisma singleton) · `auth.ts` · `staff.ts` (back-office access) · `admin-dashboard.ts` / `admin-analytics.ts` / `admin-data.ts` / `admin-utils.ts` (back office) · `newsletter.ts` · `email.ts` · `payfast.ts` ·
 `pricing.ts` + `auto-discount-rules.ts` (discounts) · `attribution.ts` · `checkout-drafts.ts` · `track.ts` (pixel events) ·
-`coupons.ts` · `settings.ts` · `site.ts` (site URL/meta, `social` profile URLs → footer icons + JSON-LD sameAs via `socialProfiles()`, shipping, categories, tags, size presets, colour palette) · `reviews.ts` (verified buyers, store rating) · `sample-reviews.ts` (preview-only placeholder reviews, owner/staff while closed) · `validation.ts` (all zod schemas) ·
+`coupons.ts` · `settings.ts` · `site.ts` (site URL/meta, `social` profile URLs → footer icons + JSON-LD sameAs via `socialProfiles()`, shipping, categories, tags, size presets, colour palette) · `reviews.ts` (verified buyers, store rating) · `validation.ts` (all zod schemas) ·
 `format.ts` (price/date formatting) · `http.ts` (fetch + response helpers) · `catalog.ts` (variant helpers) · `inventory.ts` (per-size stock: take/return/save, server only) · `collections.ts` (+ `collectionsFor()` = pages a product shows on) · `product-query.ts` · `size-charts.ts` · `guides.ts` ·
 `rate-limit.ts` (in-memory limiter) · `finance.ts` / `finance-shared.ts` / `finance-report.ts` / `finance-cron.ts` / `activity.ts` (finance & notifications)
 
-**`src/app/`** — storefront: `page.tsx` (homepage, top to bottom: hero slider (`heroSlides` array at the top) → "Shop by category" one-row slider (`categories`) → best sellers → new in → "The signature edit" (short slider of quiet tiles: products ticked "Featured on homepage", dearest first, topped up with the dearest in-stock pieces) → nightwear band → reviews → recently viewed → `SampleReviews.tsx` (PREVIEW-ONLY made-up reviews from `src/lib/sample-reviews.ts`; rendered only for signed-in owner/staff while the store is closed, gone once LIVE — never for customers) → about + FAQ; the trust strip comes from `Footer.tsx` right below) · `shop` · `product/[slug]` · `cart` · `checkout` ·
+**`src/app/`** — storefront: `page.tsx` (homepage, top to bottom: hero slider (`heroSlides` array at the top) → "Shop by category" one-row slider (`categories`) → best sellers → new in → "The signature edit" (short slider of quiet tiles: products ticked "Featured on homepage", dearest first, topped up with the dearest in-stock pieces) → nightwear band → reviews → recently viewed → about + FAQ (sections with no products hide themselves, so an empty catalog shows hero, collections, nightwear band, about + FAQ); the trust strip comes from `Footer.tsx` right below) · `shop` · `product/[slug]` · `cart` · `checkout` ·
 `favourites` · `account` · `track` (order tracking) · `login`/`register`/`forgot`/`reset` ·
 content pages: `about`, `contact`, `faq`, `shipping`, `returns`, `privacy`, `terms`, `size-guide`, `guides` ·
 SEO: `sitemap.ts` (lists every collection + guide automatically), `robots.ts`, `manifest.ts`, `opengraph-image.tsx` (default share card)
@@ -180,11 +180,8 @@ the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 `PolicyLayout.tsx` · `Skeleton.tsx` (loading primitives shared by `loading.tsx`) ·
 `ToastProvider.tsx` + `useToast()` (monochrome toast layer wrapped in `app/layout.tsx`)
 
-**`scripts/`** — `download-photos.mjs`, `generate-art.mjs` (perfume-era asset tooling) ·
-`generate-lingerie-art.mjs` (writes the flat-lay SVGs in `public/products/lingerie/` + `public/banners/hero-*.svg`) ·
-`switch-catalog.mjs` (production catalog switch-over: dry run by default, `--apply` upserts lingerie + unpublishes the rest; resets stock, so do not re-run on a live store) ·
+**`scripts/`** — `generate-lingerie-art.mjs` (writes the flat-lay SVGs in `public/products/lingerie/` + `public/banners/hero-*.svg`, used by the local sample catalog) ·
 `download-lingerie-photos.mjs` (fetches the placeholder Unsplash photos into `public/products/lingerie-photos/` + `public/editorial/`) ·
-`apply-photos.mjs` (production: updates only product `image`/`colors` from the catalog and creates missing products; dry run by default, `--apply` writes) ·
 `indexnow.mjs` (submits every sitemap URL to Bing/Yandex via IndexNow; key file in `public/`)
 
 ## Environment variables

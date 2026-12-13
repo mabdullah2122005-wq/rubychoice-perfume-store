@@ -169,7 +169,18 @@ export default function AdminDashboardView({ data, can, denied }: { data: Dashbo
         {can.products && (
         <Panel title="Stock alerts" bodyClassName="" action={<Link href="/admin/inventory" className="text-xs text-gold-dark hover:underline">Inventory →</Link>}>
           {data.lowStockProducts.length === 0 ? (
-            <Empty>All {data.catalog.published} live products are well stocked.</Empty>
+            <Empty>
+              {data.catalog.published === 0 ? (
+                <>
+                  No live products yet.{" "}
+                  <Link href="/admin/products/new" className="text-gold-dark underline-offset-2 hover:underline">
+                    Add a product
+                  </Link>
+                </>
+              ) : (
+                `All ${data.catalog.published} live products are well stocked.`
+              )}
+            </Empty>
           ) : (
             <ul className="divide-y divide-parchment/70">
               {data.lowStockProducts.map((p) => (

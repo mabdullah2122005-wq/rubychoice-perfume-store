@@ -80,7 +80,7 @@ and JWT session auth. Prices in **PKR**; payments via **Cash on Delivery**,
 ```bash
 npm install            # also runs prisma generate
 npx prisma db push     # create/refresh the local SQLite database
-npm run db:seed        # 12 products, admin account, sample reviews
+npm run db:seed        # admin account + WELCOME10 (sample products: local DB only)
 npm run dev            # http://localhost:3000
 ```
 
@@ -212,7 +212,7 @@ photos**. Several show recognizable designer bottles — fine for a demo, but
 **replace them with your own product photography before launching**: selling
 under someone else's trade dress is a trademark problem. Drop your photos into
 that folder with the same file names (or update each product's image path in
-the admin panel) and you're done. `scripts/download-photos.mjs` documents how
+the admin panel) and you're done. `scripts/download-lingerie-photos.mjs` documents how
 the placeholders were fetched.
 
 ## Going live (Vercel + Hostinger domain + PayFast)
@@ -268,7 +268,7 @@ up `prisma/dev.db`.
 
 ```
 prisma/schema.prisma       Data model (User, Product, Review, Order, …)
-prisma/seed.js             Catalog + admin + sample reviews
+prisma/seed.js             Admin + coupon (+ sample catalog on a local DB)
 src/proxy.ts               CSP nonce + auth gate (Next 16 proxy)
 next.config.ts             Security headers
 src/lib/                   db, auth (JWT/bcrypt), validation (Zod),
@@ -277,5 +277,4 @@ src/app/                   Pages: home, shop, product, cart, checkout,
                            login/register, account, admin, about, contact
 src/app/api/               REST endpoints (see API overview)
 src/components/            Header, Footer, CartProvider, ProductCard, forms…
-scripts/generate-art.mjs   Regenerates the SVG bottle artwork
 ```

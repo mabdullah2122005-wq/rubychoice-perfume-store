@@ -1,7 +1,6 @@
-﻿// Seeds the lingerie catalog, the admin account and the welcome coupon.
-// Prices are in paisa (1/100 PKR). Run with: npm run db:seed
-// Products not in the catalog (e.g. the retired perfume line) are hidden
-// (published = false), never deleted, so old orders keep their history.
+﻿// Seeds the admin account and the welcome coupon, plus (local databases only)
+// the sample lingerie catalog. Prices are in paisa (1/100 PKR).
+// Run with: npm run db:seed
 const { readFileSync, existsSync } = require("node:fs");
 const { join } = require("node:path");
 const { PrismaClient } = require("@prisma/client");
@@ -22,21 +21,36 @@ loadEnv();
 
 const db = new PrismaClient();
 
-async function main() {
-  // --- Catalog (idempotent by slug) ---
-  const rows = toPrismaRows();
-  for (const product of rows) {
-    await db.product.upsert({
-      where: { slug: product.slug },
-      update: product,
-      create: product,
-    });
+// The sample catalog is for a LOCAL test database only. On the live database
+// it would add the sample products back and hide the real ones.
+function isLocalDatabase() {
+  try {
+    const host = new URL(process.env.DATABASE_URL).hostname;
+    return host === "localhost" || host === "127.0.0.1";
+  } catch {
+    return false;
   }
-  const hidden = await db.product.updateMany({
-    where: { slug: { notIn: rows.map((r) => r.slug) }, published: true },
-    data: { published: false, featured: false },
-  });
-  console.log(`Seeded ${rows.length} lingerie products; hid ${hidden.count} retired product(s).`);
+}
+
+async function main() {
+  // --- Sample catalog (idempotent by slug; local databases only) ---
+  if (isLocalDatabase()) {
+    const rows = toPrismaRows();
+    for (const product of rows) {
+      await db.product.upsert({
+        where: { slug: product.slug },
+        update: product,
+        create: product,
+      });
+    }
+    const hidden = await db.product.updateMany({
+      where: { slug: { notIn: rows.map((r) => r.slug) }, published: true },
+      data: { published: false, featured: false },
+    });
+    console.log(`Seeded ${rows.length} sample products; hid ${hidden.count} other product(s).`);
+  } else {
+    console.log("Skipped the sample products: they are only seeded into a local database. Real products are added in /admin/products.");
+  }
 
   // --- Admin account ---
   const adminEmail = (process.env.SEED_ADMIN_EMAIL || "").toLowerCase();

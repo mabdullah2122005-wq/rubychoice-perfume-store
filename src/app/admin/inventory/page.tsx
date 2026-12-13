@@ -103,7 +103,7 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
         </div>
 
         {rows.length === 0 ? (
-          <Empty>Nothing here. {view === "all" ? "" : "Every product is fine in this view."}</Empty>
+          <Empty>{view === "all" && !q ? "No live products yet." : "Nothing here. Every product is fine in this view."}</Empty>
         ) : (
           <Table head={["Product", "Price", "Sold 30d", "Days left", "Waiting", "In stock"]}>
             {rows.map((p) => {
