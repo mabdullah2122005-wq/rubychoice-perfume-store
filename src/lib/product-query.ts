@@ -66,7 +66,10 @@ export function buildWhere(f: ShopQuery): Prisma.ProductWhereInput {
   // Json @> containment: exact element match (so "padded" ≠ "non-padded").
   if (f.tag) and.push({ tags: { array_contains: [f.tag] } });
   if (f.size) and.push({ sizeOptions: { array_contains: [f.size] } });
-  if (f.color) and.push({ colors: { array_contains: [{ name: f.color }] } });
+  if (f.color) {
+    const names = [f.color, ...(site.colorAliases[f.color] ?? [])];
+    and.push({ OR: names.map((name) => ({ colors: { array_contains: [{ name }] } })) });
+  }
   if (f.sale) and.push({ compareAtCents: { not: null } });
   if (f.inStock) and.push({ stock: { gt: 0 } });
   const band: { min?: number; max?: number } | undefined = PRICE_RANGES.find((r) => r.value === f.price);

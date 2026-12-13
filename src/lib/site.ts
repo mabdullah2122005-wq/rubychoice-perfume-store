@@ -128,7 +128,24 @@ export const site = {
     { name: "Blue", hex: "#2f4f9e" },
     { name: "Sky", hex: "#a9c1db" },
     { name: "Ivory", hex: "#efe7d6" },
+    { name: "Red", hex: "#c8202f" },
+    { name: "Pink", hex: "#e39ab3" },
+    { name: "Purple", hex: "#5b2470" },
+    { name: "Green", hex: "#6f8f3a" },
   ] as const,
+  // Other colour names that the colour filter counts as that family
+  // (e.g. a "Rose" bra shows up under Pink).
+  colorAliases: {
+    Skin: ["Champagne", "Beige", "Nude"],
+    Mocha: ["Taupe", "Brown"],
+    Pink: ["Rose", "Mauve", "Hot Pink"],
+    Purple: ["Plum"],
+    Lavender: ["Lilac"],
+    Green: ["Olive", "Mint"],
+    Blue: ["Slate", "Turquoise"],
+    Peach: ["Coral"],
+    Ruby: ["Wine"],
+  } as Record<string, string[]>,
   provinces: [
     "Punjab",
     "Sindh",

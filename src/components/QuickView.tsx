@@ -115,7 +115,7 @@ export default function QuickView({
       </button>
 
       <div className="grid md:grid-cols-2">
-        <div className="p-3 md:p-5">
+        <div className="min-w-0 p-3 md:p-5">
           <ProductGallery
             compact
             name={product.name}

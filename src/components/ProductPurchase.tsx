@@ -104,7 +104,8 @@ export default function ProductPurchase({
   return (
     <div className="grid gap-8 md:grid-cols-2 md:gap-10">
       {/* Gallery */}
-      <div className="md:sticky md:top-32 md:self-start">
+      {/* min-w-0: a long thumbnail strip scrolls inside instead of widening the page on phones */}
+      <div className="min-w-0 md:sticky md:top-32 md:self-start">
         <ProductGallery
           name={product.name}
           image={product.image}
