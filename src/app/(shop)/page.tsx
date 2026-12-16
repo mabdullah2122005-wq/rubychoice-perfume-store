@@ -67,16 +67,15 @@ const homeFaqJsonLd = {
 
 const photo = (file: string) => `/products/lingerie-photos/${file}.jpg`;
 
-// Hero: finished campaign banners (public/hero/<name>-desktop.jpg 2400×1100 and
-// <name>-phone.jpg 1080×1800). The words and prices are part of the pictures,
-// so if a price or offer changes, the banner pictures must be remade too.
-// `alt` repeats everything a banner says.
+// Hero: finished banners (public/hero/<name>-desktop.jpg 2400×1100 and
+// <name>-phone.jpg 1080×1800) in the site's own style. The words are part of
+// the pictures (no prices, so nothing goes stale); `alt` repeats them.
 const heroSlides: HeroSlide[] = [
   {
     kind: "banner",
     image: "/hero/nightwear-desktop.jpg",
     mobileImage: "/hero/nightwear-phone.jpg",
-    alt: "Cosy nights, pretty mornings. Nightwear from Rs 2,490: pyjama sets, robes and nighties in soft cotton, satin and velvet. Cash on Delivery all over Pakistan, in plain, discreet packaging. Shop nightwear.",
+    alt: "Nightwear: cosy nights, pretty mornings. Pyjama sets, robes and nighties in soft cotton, satin and velvet. Shop nightwear.",
     href: "/shop/nightwear",
     label: "Nightwear",
   },
@@ -84,7 +83,7 @@ const heroSlides: HeroSlide[] = [
     kind: "banner",
     image: "/hero/bridal-desktop.jpg",
     mobileImage: "/hero/bridal-phone.jpg",
-    alt: "The Bridal Edit: for your new beginning. Three-piece satin robe set with lace, Rs 3,990, gift-ready and delivered in plain, unbranded packaging. Shop bridal.",
+    alt: "The Bridal Edit: for your new beginning. Satin robe sets and delicate lace, made for the trousseau. Shop bridal.",
     href: "/shop/bridal-lingerie",
     label: "Bridal",
   },
@@ -92,7 +91,7 @@ const heroSlides: HeroSlide[] = [
     kind: "banner",
     image: "/hero/bras-desktop.jpg",
     mobileImage: "/hero/bras-phone.jpg",
-    alt: `Find your perfect fit. Padded, push-up, lace, cotton and sports bras from Rs 790, in band and cup sizes, with Cash on Delivery anywhere in Pakistan. Free delivery over ${formatPrice(site.freeShippingThresholdCents)} and ${site.exchangeDays}-day size exchange. Shop bras.`,
+    alt: "Bras: find your perfect fit. Lace, padded, push-up and everyday cotton bras in band and cup sizes. Shop bras.",
     href: "/shop/bras",
     label: "Bras",
   },
