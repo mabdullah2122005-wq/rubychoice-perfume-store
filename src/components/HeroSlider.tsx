@@ -5,8 +5,16 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 /**
- * A finished campaign banner: the words, price and button are part of the
- * picture, and the whole banner is one link. Phones get a tall version.
+ * Where a banner's button sits, in % of that picture: `y` is its middle (so a
+ * button that hits its minimum size grows evenly up and down), `x` its left
+ * edge ("left") or its middle ("center").
+ */
+export type ButtonSpot = { x: number; y: number; align: "left" | "center" };
+
+/**
+ * A finished campaign banner: the words are part of the picture and the whole
+ * banner is one link. The button is a real link drawn over the gap the picture
+ * leaves for it. Phones get a tall version.
  */
 export type BannerSlide = {
   kind: "banner";
@@ -14,11 +22,13 @@ export type BannerSlide = {
   image: string;
   /** Tall phone version, 1080×1800. */
   mobileImage: string;
-  /** Everything the banner says, for screen readers and search engines. */
+  /** What the picture's words say, for screen readers and search engines. */
   alt: string;
   href: string;
   /** Short name for the slide buttons, e.g. "Nightwear". */
   label: string;
+  /** "dark" = ink, claret on hover (.btn-dark); "claret" = claret, darker on hover (.btn-primary). */
+  cta: { label: string; style: "dark" | "claret"; desktop: ButtonSpot; phone: ButtonSpot };
 };
 
 export type TextSlide = {
@@ -69,6 +79,41 @@ function BannerPicture({ slide, first }: { slide: BannerSlide; first: boolean })
         className="absolute inset-0 h-full w-full object-cover"
       />
     </picture>
+  );
+}
+
+/**
+ * The banner's button. Its layer has the picture's own shape and is centred the
+ * way object-cover centres the picture, so the button keeps its spot at any
+ * width (also when a very wide screen trims the picture's top and bottom). It
+ * is sized in container units, so it scales with the words in the picture,
+ * with a floor so it never gets too small to read or tap.
+ */
+function BannerButton({ slide, onClick }: { slide: BannerSlide; onClick: (e: React.MouseEvent) => void }) {
+  const { label, style, desktop, phone } = slide.cta;
+  const spot = {
+    "--px": `${phone.x}%`,
+    "--py": `${phone.y}%`,
+    "--dx": `${desktop.x}%`,
+    "--dy": `${desktop.y}%`,
+  } as React.CSSProperties;
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-1/2 aspect-[1080/1800] -translate-y-1/2 @container sm:aspect-[2400/1100]">
+      <Link
+        href={slide.href}
+        data-slide-link
+        draggable={false}
+        onClick={onClick}
+        style={spot}
+        className={`pointer-events-auto absolute top-(--py) left-(--px) -translate-y-1/2 px-[2.4em] py-[1.27em] text-[length:max(10px,2.78cqw)] leading-[1.45] whitespace-nowrap sm:top-(--dy) sm:left-(--dx) sm:px-[3em] sm:py-[1.5em] sm:text-[length:max(9px,0.833cqw)] ${
+          phone.align === "center" ? "-translate-x-1/2" : ""
+        } ${desktop.align === "center" ? "sm:-translate-x-1/2" : "sm:translate-x-0"} ${
+          style === "claret" ? "btn-primary" : "btn-dark"
+        }`}
+      >
+        {label}
+      </Link>
+    </div>
   );
 }
 
@@ -124,6 +169,11 @@ export default function HeroSlider({ slides, heading }: { slides: HeroSlide[]; h
   });
 
   const go = (to: number) => setIndex(((to % count) + count) % count);
+
+  // A swipe that ends over a banner must not open it.
+  const skipAfterSwipe = (e: React.MouseEvent) => {
+    if (performance.now() < noClickUntil.current) e.preventDefault();
+  };
 
   function onDown(e: React.PointerEvent) {
     const target = e.target as HTMLElement;
@@ -222,17 +272,20 @@ export default function HeroSlider({ slides, heading }: { slides: HeroSlide[]; h
           return (
             <div key={slide.image} {...frameProps}>
               {(i === 0 || ready) && (
-                <Link
-                  href={slide.href}
-                  data-slide-link
-                  draggable={false}
-                  className="absolute inset-0 block"
-                  onClick={(e) => {
-                    if (performance.now() < noClickUntil.current) e.preventDefault(); // it was a swipe
-                  }}
-                >
-                  <BannerPicture slide={slide} first={i === 0} />
-                </Link>
+                <>
+                  {/* The whole picture opens the collection too; keyboard users get the button instead */}
+                  <Link
+                    href={slide.href}
+                    data-slide-link
+                    draggable={false}
+                    tabIndex={-1}
+                    className="absolute inset-0 block"
+                    onClick={skipAfterSwipe}
+                  >
+                    <BannerPicture slide={slide} first={i === 0} />
+                  </Link>
+                  <BannerButton slide={slide} onClick={skipAfterSwipe} />
+                </>
               )}
             </div>
           );

@@ -69,31 +69,51 @@ const photo = (file: string) => `/products/lingerie-photos/${file}.jpg`;
 
 // Hero: finished banners (public/hero/<name>-desktop.jpg 2400×1100 and
 // <name>-phone.jpg 1080×1800) in the site's own style. The words are part of
-// the pictures (no prices, so nothing goes stale); `alt` repeats them.
+// the pictures (no prices, so nothing goes stale); `alt` repeats them. The
+// button is a real link: the pictures leave a gap for it, and `cta` gives its
+// spot in % of each picture (measured by the banner generator, see PROJECT_MAP).
 const heroSlides: HeroSlide[] = [
   {
     kind: "banner",
     image: "/hero/nightwear-desktop.jpg",
     mobileImage: "/hero/nightwear-phone.jpg",
-    alt: "Nightwear: cosy nights, pretty mornings. Pyjama sets, robes and nighties in soft cotton, satin and velvet. Shop nightwear.",
+    alt: "Nightwear: cosy nights, pretty mornings. Pyjama sets, robes and nighties in soft cotton, satin and velvet.",
     href: "/shop/nightwear",
     label: "Nightwear",
+    cta: {
+      label: "Shop nightwear",
+      style: "dark",
+      desktop: { x: 8.33, y: 72.28, align: "left" },
+      phone: { x: 7.78, y: 88.02, align: "left" },
+    },
   },
   {
     kind: "banner",
     image: "/hero/bridal-desktop.jpg",
     mobileImage: "/hero/bridal-phone.jpg",
-    alt: "The Bridal Edit: for your new beginning. Satin robe sets and delicate lace, made for the trousseau. Shop bridal.",
+    alt: "The Bridal Edit: for your new beginning. Satin robe sets and delicate lace, made for the trousseau.",
     href: "/shop/bridal-lingerie",
     label: "Bridal",
+    cta: {
+      label: "Shop bridal",
+      style: "claret",
+      desktop: { x: 72.92, y: 73.46, align: "center" },
+      phone: { x: 50, y: 88.02, align: "center" },
+    },
   },
   {
     kind: "banner",
     image: "/hero/bras-desktop.jpg",
     mobileImage: "/hero/bras-phone.jpg",
-    alt: "Bras: find your perfect fit. Lace, padded, push-up and everyday cotton bras in band and cup sizes. Shop bras.",
+    alt: "Bras: find your perfect fit. Lace, padded, push-up and everyday cotton bras in band and cup sizes.",
     href: "/shop/bras",
     label: "Bras",
+    cta: {
+      label: "Shop bras",
+      style: "dark",
+      desktop: { x: 50, y: 73.46, align: "center" },
+      phone: { x: 50, y: 88.02, align: "center" },
+    },
   },
 ];
 
