@@ -1,10 +1,28 @@
 "use client";
 
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-export type HeroSlide = {
+/**
+ * A finished campaign banner: the words, price and button are part of the
+ * picture, and the whole banner is one link. Phones get a tall version.
+ */
+export type BannerSlide = {
+  kind: "banner";
+  /** Wide version, 2400×1100, shown from 640px up. */
+  image: string;
+  /** Tall phone version, 1080×1800. */
+  mobileImage: string;
+  /** Everything the banner says, for screen readers and search engines. */
+  alt: string;
+  href: string;
+  /** Short name for the slide buttons, e.g. "Nightwear". */
+  label: string;
+};
+
+export type TextSlide = {
+  kind?: "text";
   image: string;
   alt: string;
   /** Tailwind object-position classes, e.g. "object-[45%_20%] lg:object-[50%_18%]". */
@@ -22,6 +40,38 @@ export type HeroSlide = {
   secondary?: { href: string; label: string };
 };
 
+export type HeroSlide = TextSlide | BannerSlide;
+
+const isBanner = (s: HeroSlide): s is BannerSlide => s.kind === "banner";
+const slideName = (s: HeroSlide) => (isBanner(s) ? s.label : s.eyebrow);
+
+const BANNER = { w: 2400, h: 1100, mw: 1080, mh: 1800 };
+
+/** <picture> with the tall banner on phones and the wide one from 640px up. */
+function BannerPicture({ slide, first }: { slide: BannerSlide; first: boolean }) {
+  const common = { alt: slide.alt, sizes: "100vw" };
+  const {
+    props: { srcSet: wide },
+  } = getImageProps({ ...common, src: slide.image, width: BANNER.w, height: BANNER.h });
+  const {
+    props: { srcSet: tall, ...rest },
+  } = getImageProps({ ...common, src: slide.mobileImage, width: BANNER.mw, height: BANNER.mh });
+  return (
+    <picture>
+      <source media="(min-width: 640px)" srcSet={wide} sizes="100vw" />
+      <source srcSet={tall} sizes="100vw" />
+      <img
+        {...rest}
+        alt={slide.alt}
+        draggable={false}
+        loading={first ? "eager" : "lazy"}
+        fetchPriority={first ? "high" : "auto"}
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+    </picture>
+  );
+}
+
 const AUTOPLAY_MS = 6500;
 const EASE = "transform 850ms cubic-bezier(0.33, 1, 0.68, 1)";
 
@@ -35,17 +85,22 @@ function relative(i: number, index: number, count: number) {
  * Full-width hero carousel: slides advance on their own (paused on hover,
  * focus, or with the pause button; off for reduced-motion users), loop
  * seamlessly, and can be swiped or dragged. The first slide's heading is the
- * page's H1.
+ * page's H1; when every slide is a banner (words inside the picture), `heading`
+ * is the page's H1 instead, for screen readers and search engines.
  */
-export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
+export default function HeroSlider({ slides, heading }: { slides: HeroSlide[]; heading?: string }) {
   const count = slides.length;
+  const banners = slides.every(isBanner);
   const [index, setIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [stopped, setStopped] = useState(false);
   const [ready, setReady] = useState(false);
   const [dragX, setDragX] = useState<number | null>(null);
-  const drag = useRef<{ id: number; x: number } | null>(null);
+  // A drag starts only once the pointer has moved a little, so a plain tap on
+  // a banner still opens its link; a real drag never does.
+  const drag = useRef<{ id: number; x: number; moving: boolean } | null>(null);
+  const noClickUntil = useRef(0);
   const frame = useRef<HTMLElement>(null);
   const prevRel = useRef<number[]>([]);
 
@@ -71,27 +126,36 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const go = (to: number) => setIndex(((to % count) + count) % count);
 
   function onDown(e: React.PointerEvent) {
-    if (count < 2 || drag.current || e.button !== 0 || (e.target as HTMLElement).closest("a,button")) return;
-    drag.current = { id: e.pointerId, x: e.clientX };
-    try {
-      frame.current?.setPointerCapture(e.pointerId);
-    } catch {
-      // pointer already released; the drag still works without capture
-    }
-    setDragX(0);
+    const target = e.target as HTMLElement;
+    if (count < 2 || drag.current || e.button !== 0 || target.closest("button, a:not([data-slide-link])")) return;
+    drag.current = { id: e.pointerId, x: e.clientX, moving: false };
   }
   function onMove(e: React.PointerEvent) {
-    if (drag.current?.id !== e.pointerId) return;
-    setDragX(e.clientX - drag.current.x);
+    const d = drag.current;
+    if (d?.id !== e.pointerId) return;
+    const dx = e.clientX - d.x;
+    if (!d.moving) {
+      if (Math.abs(dx) < 8) return;
+      d.moving = true;
+      try {
+        frame.current?.setPointerCapture(e.pointerId);
+      } catch {
+        // pointer already released; the drag still works without capture
+      }
+    }
+    setDragX(dx);
   }
   function onUp(e: React.PointerEvent) {
-    if (drag.current?.id !== e.pointerId) return;
-    const width = frame.current?.clientWidth ?? 1;
-    const d = e.clientX - drag.current.x;
-    const threshold = Math.min(90, width * 0.15);
-    if (d <= -threshold) go(index + 1);
-    else if (d >= threshold) go(index - 1);
+    const d = drag.current;
+    if (d?.id !== e.pointerId) return;
     drag.current = null;
+    if (!d.moving) return; // a tap: let the link open
+    noClickUntil.current = performance.now() + 400;
+    const width = frame.current?.clientWidth ?? 1;
+    const dx = e.clientX - d.x;
+    const threshold = Math.min(90, width * 0.15);
+    if (dx <= -threshold) go(index + 1);
+    else if (dx >= threshold) go(index - 1);
     setDragX(null);
   }
   // The browser took the gesture over (e.g. a vertical page scroll on a phone):
@@ -103,7 +167,12 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   }
 
   const active = slides[index];
-  const darkUi = active.tone === "dark"; // desktop only: ink controls on light photos
+  const darkUi = !isBanner(active) && active.tone === "dark"; // desktop only: ink controls on light photos
+
+  // Banners keep their own shape (nothing is cropped away); text slides fill the screen.
+  const size = banners
+    ? "aspect-[1080/1800] sm:aspect-[2400/1100] sm:max-h-[880px]"
+    : "h-[78svh] max-h-[780px] min-h-[520px] lg:h-[calc(100svh-164px)] lg:max-h-[860px] lg:min-h-[580px]";
 
   return (
     <section
@@ -111,7 +180,7 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
       data-hero
       aria-roledescription="carousel"
       aria-label="Featured collections"
-      className={`relative h-[78svh] max-h-[780px] min-h-[520px] touch-pan-y select-none overflow-hidden bg-cream-dark lg:h-[calc(100svh-164px)] lg:max-h-[860px] lg:min-h-[580px] ${
+      className={`relative w-full ${size} touch-pan-y select-none overflow-hidden bg-cream-dark ${
         dragX !== null ? "cursor-grabbing" : "cursor-grab"
       }`}
       onMouseEnter={() => setHovered(true)}
@@ -129,28 +198,51 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
       onPointerUp={onUp}
       onPointerCancel={onCancel}
     >
+      {banners && heading && <h1 className="sr-only">{heading}</h1>}
+
       {slides.map((slide, i) => {
         const rel = rels[i];
         const jumped = prevRel.current[i] !== undefined && Math.abs(prevRel.current[i] - rel) > 1;
         const isActive = rel === 0;
+        const frameProps = {
+          role: "group",
+          "aria-roledescription": "slide",
+          "aria-label": `${i + 1} of ${count}`,
+          "aria-hidden": !isActive,
+          inert: !isActive,
+          className: `absolute inset-0 ${isActive && jumped ? "animate-fade-in" : ""}`,
+          style: {
+            transform: `translateX(calc(${rel * 100}% + ${dragX ?? 0}px))`,
+            transition: dragX !== null || jumped ? "none" : EASE,
+            visibility: Math.abs(rel) > 1 ? ("hidden" as const) : ("visible" as const),
+          },
+        };
+
+        if (isBanner(slide)) {
+          return (
+            <div key={slide.image} {...frameProps}>
+              {(i === 0 || ready) && (
+                <Link
+                  href={slide.href}
+                  data-slide-link
+                  draggable={false}
+                  className="absolute inset-0 block"
+                  onClick={(e) => {
+                    if (performance.now() < noClickUntil.current) e.preventDefault(); // it was a swipe
+                  }}
+                >
+                  <BannerPicture slide={slide} first={i === 0} />
+                </Link>
+              )}
+            </div>
+          );
+        }
+
         const Heading = i === 0 ? "h1" : "h2";
         const right = slide.side === "right";
         const dark = slide.tone === "dark";
         return (
-          <div
-            key={slide.image}
-            role="group"
-            aria-roledescription="slide"
-            aria-label={`${i + 1} of ${count}`}
-            aria-hidden={!isActive}
-            inert={!isActive}
-            className={`absolute inset-0 ${isActive && jumped ? "animate-fade-in" : ""}`}
-            style={{
-              transform: `translateX(calc(${rel * 100}% + ${dragX ?? 0}px))`,
-              transition: dragX !== null || jumped ? "none" : EASE,
-              visibility: Math.abs(rel) > 1 ? "hidden" : "visible",
-            }}
-          >
+          <div key={slide.image} {...frameProps}>
             {(i === 0 || ready) && (
               <Image
                 src={slide.image}
@@ -237,9 +329,11 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
               onClick={() => go(index + a.dir)}
               aria-label={a.label}
               className={`absolute top-1/2 z-10 hidden h-12 w-12 -translate-y-1/2 items-center justify-center border transition lg:flex ${a.side} ${
-                darkUi
-                  ? "border-ink/20 bg-cream/60 text-ink hover:bg-ink hover:text-cream"
-                  : "border-cream/30 bg-ink/20 text-cream hover:bg-cream hover:text-ink"
+                banners
+                  ? "border-ink/10 bg-cream/80 text-ink hover:bg-ink hover:text-cream"
+                  : darkUi
+                    ? "border-ink/20 bg-cream/60 text-ink hover:bg-ink hover:text-cream"
+                    : "border-cream/30 bg-ink/20 text-cream hover:bg-cream hover:text-ink"
               }`}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
@@ -249,17 +343,20 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
           ))}
 
           {/* Progress bars + pause */}
+          {/* Banners: a small cream pill keeps the controls readable on any picture */}
           <div
-            className={`absolute inset-x-0 bottom-6 z-10 flex items-center justify-center gap-3 text-cream sm:bottom-8 ${
-              darkUi ? "lg:text-ink" : ""
-            }`}
+            className={
+              banners
+                ? "absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-3 rounded-full bg-cream/80 px-4 text-ink backdrop-blur-sm sm:bottom-4 lg:bottom-5"
+                : `absolute inset-x-0 bottom-6 z-10 flex items-center justify-center gap-3 text-cream sm:bottom-8 ${darkUi ? "lg:text-ink" : ""}`
+            }
           >
             {slides.map((slide, i) => (
               <button
                 key={slide.image}
                 type="button"
                 onClick={() => go(i)}
-                aria-label={`Go to slide ${i + 1}: ${slide.eyebrow}`}
+                aria-label={`Go to slide ${i + 1}: ${slideName(slide)}`}
                 aria-current={i === index}
                 className="group py-3"
               >

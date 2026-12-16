@@ -67,58 +67,34 @@ const homeFaqJsonLd = {
 
 const photo = (file: string) => `/products/lingerie-photos/${file}.jpg`;
 
-// Hero slides. Each photo is full width; `side` puts the text beside the
-// model on desktop, `position` keeps the model in frame on phones.
+// Hero: finished campaign banners (public/hero/<name>-desktop.jpg 2400×1100 and
+// <name>-phone.jpg 1080×1800). The words and prices are part of the pictures,
+// so if a price or offer changes, the banner pictures must be remade too.
+// `alt` repeats everything a banner says.
 const heroSlides: HeroSlide[] = [
   {
-    image: "/editorial/hero-robe.jpg",
-    alt: "Woman in a blush satin wrap robe in a light, airy room",
-    position: "object-[44%_20%] lg:object-[50%_16%]",
-    side: "right",
-    tone: "dark",
-    eyebrow: "The Ruby Choice Edit",
-    title: "Bras & lingerie,",
-    titleItalic: "made to fit you.",
-    text: "Lace, cotton and satin in sizes 30A to 44DD, delivered anywhere in Pakistan in plain, unbranded packaging, with Cash on Delivery.",
-    primary: { href: "/shop", label: "Shop the collection" },
-    secondary: { href: "/size-guide", label: "Find your size" },
+    kind: "banner",
+    image: "/hero/nightwear-desktop.jpg",
+    mobileImage: "/hero/nightwear-phone.jpg",
+    alt: "Cosy nights, pretty mornings. Nightwear from Rs 2,490: pyjama sets, robes and nighties in soft cotton, satin and velvet. Cash on Delivery all over Pakistan, in plain, discreet packaging. Shop nightwear.",
+    href: "/shop/nightwear",
+    label: "Nightwear",
   },
   {
-    image: "/editorial/hero-bras.jpg",
-    alt: "Nude lace bra and black T-shirt bras laid flat",
-    position: "object-[40%_50%] lg:object-[50%_40%]",
-    side: "left",
-    tone: "light",
-    eyebrow: "Everyday essentials",
-    title: "The perfect bra,",
-    titleItalic: "in your size.",
-    text: "Padded, non-padded, push-up and cotton bras from 30A to 44DD. Not sure of your size? Our calculator finds it in a minute.",
-    primary: { href: "/shop/bras", label: "Shop bras" },
-    secondary: { href: "/size-guide", label: "Size calculator" },
+    kind: "banner",
+    image: "/hero/bridal-desktop.jpg",
+    mobileImage: "/hero/bridal-phone.jpg",
+    alt: "The Bridal Edit: for your new beginning. Three-piece satin robe set with lace, Rs 3,990, gift-ready and delivered in plain, unbranded packaging. Shop bridal.",
+    href: "/shop/bridal-lingerie",
+    label: "Bridal",
   },
   {
-    image: "/editorial/hero-velvet.jpg",
-    alt: "Woman in a black velvet robe against a warm wooden wall",
-    position: "object-[40%_20%] lg:object-[50%_16%]",
-    side: "right",
-    tone: "light",
-    eyebrow: "Nightwear",
-    title: "Velvet, satin",
-    titleItalic: "& slow evenings.",
-    text: "Robes, pyjama sets and nighties in soft, fluid fabrics, made for staying in.",
-    primary: { href: "/shop/nightwear", label: "Shop nightwear" },
-  },
-  {
-    image: "/editorial/hero-bridal.jpg",
-    alt: "Woman in an ivory satin pyjama set with lace cuffs",
-    position: "object-[36%_20%] lg:object-[50%_14%]",
-    side: "right",
-    tone: "dark",
-    eyebrow: "For the trousseau",
-    title: "The Bridal Edit",
-    titleItalic: "ivory, lace & satin.",
-    text: "Lace sets, satin gown sets and robes for your most important days, gift-wrapped inside a plain parcel.",
-    primary: { href: "/shop/bridal-lingerie", label: "Shop bridal" },
+    kind: "banner",
+    image: "/hero/bras-desktop.jpg",
+    mobileImage: "/hero/bras-phone.jpg",
+    alt: `Find your perfect fit. Padded, push-up, lace, cotton and sports bras from Rs 790, in band and cup sizes, with Cash on Delivery anywhere in Pakistan. Free delivery over ${formatPrice(site.freeShippingThresholdCents)} and ${site.exchangeDays}-day size exchange. Shop bras.`,
+    href: "/shop/bras",
+    label: "Bras",
   },
 ];
 
@@ -343,7 +319,7 @@ export default async function HomePage() {
   return (
     <div>
       {/* ————— Hero: full-width photo slider (autoplay, swipe/drag, arrows) ————— */}
-      <HeroSlider slides={heroSlides} />
+      <HeroSlider slides={heroSlides} heading="Bras, panties & nightwear online in Pakistan" />
 
       {/* Saved-for-later reminder (only for returning shoppers with favourites) */}
       <FavouritesReminder />
