@@ -7,6 +7,7 @@ import { braGrid, cupRank, discountPercent, ONE_SIZE, sizeLabel, splitBraSize, v
 import { collectionsFor } from "@/lib/collections";
 import { formatPrice } from "@/lib/format";
 import { Panel } from "@/components/admin/ui";
+import SortableList from "@/components/admin/SortableList";
 
 export type ProductFormValues = {
   slug: string;
@@ -319,6 +320,34 @@ export default function ProductForm({
   function updateColor(uid: string, patch: Partial<ColorRow>) {
     setColors((list) => list.map((c) => (c.uid === uid ? { ...c, ...patch } : c)));
   }
+  /** Colour order = the order shoppers see (first in-stock colour shows first;
+   *  the first colour's first photo becomes the product's main photo). */
+  function moveColor(from: number, to: number) {
+    setColors((list) => {
+      const next = [...list];
+      next.splice(to, 0, ...next.splice(from, 1));
+      return next;
+    });
+  }
+  const colorLabel = (c: ColorRow, i: number) => c.name.trim() || `colour ${i + 1}`;
+  /** "Shown first" on the first colour, a one-tap "Show first" on the others. */
+  function firstBadge(c: ColorRow, i: number) {
+    if (colors.length < 2) return null;
+    return i === 0 ? (
+      <span className="shrink-0 rounded-sm bg-gold/15 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-ink">
+        Shown first
+      </span>
+    ) : (
+      <button
+        type="button"
+        onClick={() => moveColor(i, 0)}
+        aria-label={`Show ${colorLabel(c, i)} first`}
+        className="shrink-0 text-[11px] text-ink-soft underline-offset-2 hover:text-ink hover:underline"
+      >
+        Show first
+      </button>
+    );
+  }
   function updatePhotos(uid: string, fn: (p: string[]) => string[]) {
     if (uid === "") setPhotos(fn);
     else setColors((list) => list.map((c) => (c.uid === uid ? { ...c, photos: fn(c.photos) } : c)));
@@ -512,21 +541,33 @@ export default function ProductForm({
             {colors.length === 0 ? (
               <PhotoStrip photos={photos} onChange={(fn) => updatePhotos("", fn)} label="Product photos" />
             ) : (
-              <div className="space-y-4">
-                {colors.map((c) => (
-                  <div key={c.uid}>
-                    <p className="mb-2 flex items-center gap-1.5 text-xs text-ink-soft">
-                      <span className="h-3 w-3 rounded-full border border-black/10" style={{ backgroundColor: c.hex }} />
-                      {c.name || "New colour"}
-                    </p>
+              <SortableList
+                items={colors}
+                getKey={(c) => c.uid}
+                itemLabel={colorLabel}
+                onMove={moveColor}
+                className="space-y-2"
+                renderItem={(c, i, handle) => (
+                  <div className="py-1.5 pr-1">
+                    <div className="mb-2 flex items-center gap-1.5 text-xs text-ink-soft">
+                      {colors.length > 1 && handle}
+                      <span className="h-3 w-3 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: c.hex }} />
+                      <span className="mr-1 text-ink">{c.name || "New colour"}</span>
+                      {firstBadge(c, i)}
+                    </div>
                     <PhotoStrip photos={c.photos} onChange={(fn) => updatePhotos(c.uid, fn)} label={`${c.name || "Colour"} photos`} />
                   </div>
-                ))}
-              </div>
+                )}
+              />
             )}
             <p className={hintClass}>
               Click &ldquo;Add photos&rdquo; or drop photos here. The first photo is the main one; the second shows when
-              shoppers point at the product.{colors.length > 0 ? " Each colour has its own photos." : ""}
+              shoppers point at the product.
+              {colors.length > 1
+                ? " Each colour has its own photos. Drag ⠿ to change the colour order: the colour at the top is the one shoppers see first."
+                : colors.length > 0
+                  ? " Each colour has its own photos."
+                  : ""}
             </p>
           </Panel>
 
@@ -696,9 +737,15 @@ export default function ProductForm({
                 <div className="border-t border-parchment pt-4">
                   <p className={labelClass}>Colours</p>
                   {colors.length > 0 && (
-                    <div className="mb-3 space-y-2">
-                      {colors.map((c, i) => (
-                        <div key={c.uid} className="flex items-center gap-2">
+                    <SortableList
+                      items={colors}
+                      getKey={(c) => c.uid}
+                      itemLabel={colorLabel}
+                      onMove={moveColor}
+                      className="mb-3 space-y-1"
+                      renderItem={(c, i, handle) => (
+                        <div className="flex items-center gap-2 py-1 pr-1">
+                          {colors.length > 1 && handle}
                           <input
                             type="color"
                             aria-label={`Swatch colour for ${c.name || `colour ${i + 1}`}`}
@@ -715,6 +762,7 @@ export default function ProductForm({
                             value={c.name}
                             onChange={(e) => updateColor(c.uid, { name: e.target.value.replace(/\|/g, "") })}
                           />
+                          {firstBadge(c, i)}
                           <button
                             type="button"
                             onClick={() => removeColor(c.uid)}
@@ -723,8 +771,14 @@ export default function ProductForm({
                             Remove
                           </button>
                         </div>
-                      ))}
-                    </div>
+                      )}
+                    />
+                  )}
+                  {colors.length > 1 && (
+                    <p className={`${hintClass} !mt-0 mb-3`}>
+                      Drag ⠿ to change the order. The top colour is the one shoppers see first, and its first photo is the
+                      product&apos;s main photo (if it&apos;s sold out, the first colour in stock shows instead).
+                    </p>
                   )}
                   <div className="flex flex-wrap gap-1.5">
                     {site.colorFamilies
