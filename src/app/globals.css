@@ -222,16 +222,29 @@ body {
   animation-fill-mode: forwards;
 }
 
-/* Product-photo marks (PhotoMark.tsx): many small, faint "RUBY CHOICE" marks
-   tiled over a photo so screenshots carry them. Each mark is drawn twice, dark
-   and light, so it shows on white backgrounds and on black garments alike.
-   Raise the fill-opacity values to make them stronger. */
+/* Product-photo marks (PhotoMark.tsx): many small "RUBY CHOICE" marks tiled
+   over a photo. HIDDEN normally; ContentGuard adds `photo-marks-on` to <html>
+   when someone tries to save a photo or presses a screenshot shortcut, and
+   printing always shows them. Each mark is drawn twice, dark and light, so it
+   shows on white backgrounds and on black garments alike (fill-opacity sets
+   the strength). */
 .photo-mark {
   position: absolute;
   inset: 0;
+  display: none;
   pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='112'%3E%3Cg font-family='Georgia,serif' font-size='9' letter-spacing='2.4'%3E%3Cg transform='rotate(-24 10 52)'%3E%3Ctext x='10.8' y='52.8' fill='white' fill-opacity='.38'%3ERUBY CHOICE%3C/text%3E%3Ctext x='10' y='52' fill='rgb(28,21,23)' fill-opacity='.17'%3ERUBY CHOICE%3C/text%3E%3C/g%3E%3Cg transform='rotate(-24 98 106)'%3E%3Ctext x='98.8' y='106.8' fill='white' fill-opacity='.38'%3ERUBY CHOICE%3C/text%3E%3Ctext x='98' y='106' fill='rgb(28,21,23)' fill-opacity='.17'%3ERUBY CHOICE%3C/text%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='112'%3E%3Cg font-family='Georgia,serif' font-size='9' letter-spacing='2.4'%3E%3Cg transform='rotate(-24 10 52)'%3E%3Ctext x='10.8' y='52.8' fill='white' fill-opacity='.5'%3ERUBY CHOICE%3C/text%3E%3Ctext x='10' y='52' fill='rgb(28,21,23)' fill-opacity='.28'%3ERUBY CHOICE%3C/text%3E%3C/g%3E%3Cg transform='rotate(-24 98 106)'%3E%3Ctext x='98.8' y='106.8' fill='white' fill-opacity='.5'%3ERUBY CHOICE%3C/text%3E%3Ctext x='98' y='106' fill='rgb(28,21,23)' fill-opacity='.28'%3ERUBY CHOICE%3C/text%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
   background-size: 190px 112px;
+}
+.photo-marks-on .photo-mark {
+  display: block;
+}
+@media print {
+  .photo-mark {
+    display: block;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
 }
 
 /* Set on <html> by ContentGuard (storefront only): no iPhone long-press

@@ -33,7 +33,7 @@ function clampView(v: View, w: number, h: number, aspect: number): View {
  * photo. Computers: click or scroll-wheel to zoom at the pointer, drag to
  * move, ‹ › or arrow keys to change photo, + / − buttons or keys. Esc or ✕
  * closes, reporting the photo last shown so the gallery can follow.
- * The faint marks (PhotoMark) cover it too. A native modal <dialog> portalled
+ * The hidden marks (PhotoMark) cover it too. A native modal <dialog> portalled
  * to <body>, so it also opens over the quick view (itself a modal dialog).
  */
 export default function PhotoZoom({
@@ -232,6 +232,7 @@ export default function PhotoZoom({
   return createPortal(
     <dialog
       ref={dialogRef}
+      data-photo-zoom
       aria-label={`${label}: zoom`}
       tabIndex={-1}
       style={{ outline: "none" }}

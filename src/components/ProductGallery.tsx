@@ -14,8 +14,8 @@ const PhotoZoom = dynamic(() => import("./PhotoZoom"), { ssr: false });
  * photos show (main photo + its extra photos). The big photo slides: swipe
  * or scroll it, use the ‹ › buttons (they wrap round), the arrow keys, or
  * tap a small photo below. Tapping the big photo (or the magnifier button)
- * opens it full screen to zoom (PhotoZoom). Faint marks (PhotoMark) sit on
- * the photo. Choosing another colour starts again at that colour's first
+ * opens it full screen to zoom (PhotoZoom). Hidden marks (PhotoMark) sit on
+ * the photo, shown only after a save/screenshot attempt. Choosing another colour starts again at that colour's first
  * photo. Used by the product page and the quick view.
  */
 export default function ProductGallery({

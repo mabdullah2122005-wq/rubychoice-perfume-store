@@ -60,7 +60,8 @@ export default async function Storefront({ children, gated }: { children: React.
       <WhatsAppButton />
       <CartDrawer />
       <AttributionCapture />
-      {/* No right-click/long-press "Save image", no dragging photos out, no Ctrl+S. */}
+      {/* No right-click/long-press "Save image", no dragging photos out, no Ctrl+S;
+          shows the photo marks after a save or screenshot attempt. */}
       <ContentGuard />
       {/* Not for the owner/staff, so their own browsing doesn't skew ad data. */}
       <NotForStaff>
