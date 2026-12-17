@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 const promises = [
-  { t: "Fit first", d: "Sizes 30A to 44DD and S to 4XL, a free bra size calculator, and help on WhatsApp if you're unsure." },
+  { t: "Fit first", d: "Real band and cup sizes on every bra, a free bra size calculator, and help on WhatsApp if you're unsure." },
   { t: "Complete privacy", d: "Plain, unbranded packaging with no product details on the outside. Your order is nobody's business but yours." },
   { t: "Comfort for our climate", d: "Breathable cotton for long summers, soft linings, and fabrics chosen to be worn all day." },
   { t: "No-risk ordering", d: `Cash on Delivery nationwide and size exchanges within ${site.exchangeDays} days.` },

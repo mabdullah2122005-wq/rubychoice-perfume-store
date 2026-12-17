@@ -13,18 +13,22 @@ export async function GET(request: NextRequest) {
     const query = parseShopQuery(params);
     const page = Math.max(1, Math.min(100, Number(params.get("page")) || 1));
     const pageSize = Math.max(1, Math.min(PAGE_SIZE, Number(params.get("limit")) || PAGE_SIZE));
-    const where = buildWhere(query);
+    const list = (where: ReturnType<typeof buildWhere>) =>
+      Promise.all([
+        db.product.findMany({
+          where,
+          orderBy: buildOrderBy(query.sort),
+          select: cardSelect,
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+        }),
+        db.product.count({ where }),
+      ]);
 
-    const [products, total] = await Promise.all([
-      db.product.findMany({
-        where,
-        orderBy: buildOrderBy(query.sort),
-        select: cardSelect,
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-      }),
-      db.product.count({ where }),
-    ]);
+    let [products, total] = await list(buildWhere(query));
+    // A search where not every word matches ("panty for girls") falls back
+    // to products matching any of its words, instead of an empty page.
+    if (total === 0 && query.q) [products, total] = await list(buildWhere(query, { looseSearch: true }));
 
     return NextResponse.json(
       {

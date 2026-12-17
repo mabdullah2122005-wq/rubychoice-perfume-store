@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { site } from "@/lib/site";
 import { guides, getGuide } from "@/lib/guides";
 import { getCollection } from "@/lib/collections";
+import { emptyCollectionSlugs } from "@/lib/catalog-cache";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -26,6 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       description: g.description,
       publishedTime: g.published,
       modifiedTime: g.updated,
+      images: [g.image],
     },
   };
 }
@@ -45,8 +47,20 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
   const g = getGuide(slug);
   if (!g) notFound();
 
-  const related = g.related.map((s) => getCollection(s)).filter((c) => c !== undefined);
-  const others = guides.filter((x) => x.slug !== g.slug).slice(0, 3);
+  // Empty collection pages are noindex, so don't send readers (or Google) there.
+  const empty = new Set(await emptyCollectionSlugs());
+  const related = g.related
+    .filter((s) => !empty.has(s))
+    .map((s) => getCollection(s))
+    .filter((c) => c !== undefined);
+  // Guides about the same collections first.
+  const overlap = (x: (typeof guides)[number]) => x.related.filter((s) => g.related.includes(s)).length;
+  const others = guides
+    .filter((x) => x.slug !== g.slug)
+    .map((x, i) => ({ x, i, n: overlap(x) }))
+    .sort((a, b) => b.n - a.n || a.i - b.i)
+    .slice(0, 3)
+    .map(({ x }) => x);
   const url = `${site.url}/guides/${g.slug}`;
 
   const jsonLd = {

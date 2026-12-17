@@ -8,7 +8,7 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default function OpengraphImage() {
-  const chips = ["Discreet packaging", "Cash on Delivery", "Sizes 30A–44DD"];
+  const chips = ["Discreet packaging", "Cash on Delivery", `${site.exchangeDays}-day size exchange`];
   return new ImageResponse(
     (
       <div

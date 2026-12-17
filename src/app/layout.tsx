@@ -138,7 +138,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${logo.variable} ${body.variable} h-full antialiased`}>
+    <html lang="en-PK" className={`${logo.variable} ${body.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <script
           type="application/ld+json"

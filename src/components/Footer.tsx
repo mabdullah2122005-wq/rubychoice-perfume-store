@@ -3,7 +3,7 @@ import { site, socialProfiles, type SocialNetwork } from "@/lib/site";
 import NewsletterForm from "./NewsletterForm";
 import PromiseStrip from "./PromiseStrip";
 
-const columns = [
+const allColumns = [
   {
     title: "Shop",
     links: [
@@ -11,9 +11,12 @@ const columns = [
       { href: "/shop/panties", label: "Panties" },
       { href: "/shop/bra-panty-sets", label: "Bra & panty sets" },
       { href: "/shop/nightwear", label: "Nightwear" },
+      { href: "/shop/nighties", label: "Nighties & gown sets" },
+      { href: "/shop/pyjama-sets", label: "Pyjama sets & night suits" },
       { href: "/shop/shapewear", label: "Shapewear" },
       { href: "/shop/camisoles-slips", label: "Camisoles & slips" },
       { href: "/shop/bridal-lingerie", label: "Bridal lingerie" },
+      { href: "/shop/bridal-nightwear", label: "Bridal nightwear" },
       { href: "/shop/sale", label: "Sale" },
     ],
   },
@@ -95,8 +98,15 @@ function LinkList({ links }: { links: { href: string; label: string }[] }) {
   );
 }
 
-export default function Footer() {
+export default function Footer({
+  emptyLinks = [],
+}: {
+  /** Collection pages with nothing in them yet: left out of the link lists. */
+  emptyLinks?: string[];
+}) {
   const socials = socialProfiles();
+  const hidden = new Set(emptyLinks);
+  const columns = allColumns.map((c) => ({ ...c, links: c.links.filter((l) => !hidden.has(l.href)) }));
   return (
     <footer className="bg-ink text-cream">
       {/* Promise strip: the light band at the bottom of every page */}
@@ -108,8 +118,8 @@ export default function Footer() {
           <p className="font-logo text-[1.7rem] font-medium tracking-[0.24em]">{site.name.toUpperCase()}</p>
           <p className="mt-1 text-[10px] uppercase tracking-[0.5em] text-cream/55">Lingerie &amp; Nightwear</p>
           <p className="mt-5 max-w-sm text-sm leading-relaxed text-cream/70">
-            Bras, panties, nightwear and shapewear for every woman in Pakistan, in sizes
-            30A–44DD, delivered in plain packaging with Cash on Delivery.
+            Bras, panties, nighties, pyjama sets and shapewear for every woman in Pakistan,
+            delivered in plain packaging with Cash on Delivery.
           </p>
           {socials.length > 0 && (
             <ul className="mt-6 flex gap-2.5" aria-label="Follow Ruby Choice">

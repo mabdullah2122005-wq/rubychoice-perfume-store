@@ -3,9 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { site } from "@/lib/site";
 import { formatPrice, formatDate } from "@/lib/format";
-import { colorSoldOut, colorsFor, featureList, sizeLabel, sizesFor, soldOutSet, tagLabel, tagsFor } from "@/lib/catalog";
+import { colorSoldOut, colorsFor, featureList, sizesFor, soldOutSet, tagLabel, tagsFor } from "@/lib/catalog";
 import { chartKind } from "@/lib/size-charts";
-import { collectionForCategory } from "@/lib/collections";
+import { collectionForCategory, collectionsFor, describeSizes } from "@/lib/collections";
 import { getProductPage, getPublishedSlugs } from "@/lib/catalog-cache";
 import ProductPurchase from "@/components/ProductPurchase";
 import ProductCard from "@/components/ProductCard";
@@ -33,10 +33,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `${product.name} — Price in Pakistan`;
   const sizes = sizesFor(product);
   const colors = colorsFor(product).filter((c) => c.name);
-  const sizeText =
-    sizes.length > 1 ? ` Sizes ${sizeLabel(sizes[0])} to ${sizeLabel(sizes[sizes.length - 1])}.` : "";
+  // "In bands 34–38 (cup B)." / "In S–XL."
+  const sizeText = sizes.length > 1 || sizes[0] === "Free Size" ? ` In ${describeSizes(sizes)}.` : "";
   const colorText = colors.length > 1 ? ` ${colors.length} colours.` : "";
-  const description = `${product.tagline}. ${formatPrice(product.priceCents)}.${sizeText}${colorText} Discreet packaging & Cash on Delivery across Pakistan.`.slice(0, 300);
+  const description = `${product.tagline.replace(/[.!\s]+$/, "")}. ${formatPrice(product.priceCents)}.${sizeText}${colorText} Discreet delivery, Cash on Delivery in Pakistan.`.slice(0, 300);
   const url = `/product/${slug}`;
   // Share preview: the product's own photos (4:5, 1200×1500).
   const images = (colors.length ? colors.map((c) => c.image) : [product.image])
@@ -84,6 +84,13 @@ export default async function ProductPage({ params }: Props) {
   const features = featureList(product.features);
   const care = featureList(product.care);
   const categoryPage = collectionForCategory(product.category);
+  // The narrower landing pages this product is on (wire-free bras, bridal…).
+  const moreIn = collectionsFor({
+    category: product.category,
+    style: product.style,
+    tags,
+    onSale: product.compareAtCents != null,
+  }).filter((c) => c.slug !== categoryPage?.slug && !c.filter.sale);
 
   const avgRating =
     product.reviews.length > 0
@@ -285,6 +292,22 @@ export default async function ProductPage({ params }: Props) {
             </ul>
           </details>
         </div>
+        {moreIn.length > 0 && (
+          <nav aria-label="Shop similar" className="mt-6">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ink-soft">Shop similar</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {moreIn.map((c) => (
+                <Link
+                  key={c.slug}
+                  href={`/shop/${c.slug}`}
+                  className="rounded-[2px] bg-cream-dark px-3 py-1 text-xs text-ink-soft transition hover:text-gold-dark"
+                >
+                  {c.label}
+                </Link>
+              ))}
+            </div>
+          </nav>
+        )}
       </ProductPurchase>
 
       {/* Reviews: the list appears once a customer leaves one; the form is

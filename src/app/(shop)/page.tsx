@@ -338,7 +338,7 @@ export default async function HomePage() {
   return (
     <div>
       {/* ————— Hero: full-width photo slider (autoplay, swipe/drag, arrows) ————— */}
-      <HeroSlider slides={heroSlides} heading="Bras, panties & nightwear online in Pakistan" />
+      <HeroSlider slides={heroSlides} heading="Ladies undergarments online in Pakistan: bras, panties & nightwear" />
 
       {/* Saved-for-later reminder (only for returning shoppers with favourites) */}
       <FavouritesReminder />
@@ -547,20 +547,28 @@ export default async function HomePage() {
                 bazaar. Shop{" "}
                 <Link href="/shop/padded-bras" className="text-gold underline underline-offset-2">padded bras</Link>,{" "}
                 <Link href="/shop/non-padded-bras" className="text-gold underline underline-offset-2">non-padded cotton bras</Link>,{" "}
-                <Link href="/shop/push-up-bras" className="text-gold underline underline-offset-2">push-up bras</Link> and{" "}
-                <Link href="/shop/sports-bras" className="text-gold underline underline-offset-2">sports bras</Link> in band
-                sizes 30 to 44 and cups A to DD.
+                <Link href="/shop/wire-free-bras" className="text-gold underline underline-offset-2">wire-free bras</Link>,{" "}
+                <Link href="/shop/push-up-bras" className="text-gold underline underline-offset-2">push-up bras</Link>,{" "}
+                <Link href="/shop/t-shirt-bras" className="text-gold underline underline-offset-2">T-shirt bras</Link>,{" "}
+                <Link href="/shop/lace-bras" className="text-gold underline underline-offset-2">lace bras</Link>,{" "}
+                <Link href="/shop/bralettes" className="text-gold underline underline-offset-2">bralettes</Link>,{" "}
+                <Link href="/shop/sports-bras" className="text-gold underline underline-offset-2">sports bras</Link> and soft{" "}
+                <Link href="/shop/beginner-bras" className="text-gold underline underline-offset-2">first bras for girls</Link>,
+                each listed with its band and cup sizes.
               </p>
               <p>
                 Complete your drawer with{" "}
-                <Link href="/shop/panties" className="text-gold underline underline-offset-2">cotton panties and value packs</Link>,{" "}
-                <Link href="/shop/bra-panty-sets" className="text-gold underline underline-offset-2">matching bra and panty sets</Link>,{" "}
-                <Link href="/shop/nightwear" className="text-gold underline underline-offset-2">nighties and pyjama sets</Link>,{" "}
-                <Link href="/shop/shapewear" className="text-gold underline underline-offset-2">tummy-control shapewear</Link> and{" "}
-                <Link href="/shop/camisoles-slips" className="text-gold underline underline-offset-2">camisoles and slips</Link>{" "}
+                <Link href="/shop/panties" className="text-gold underline underline-offset-2">panties</Link>,{" "}
+                <Link href="/shop/seamless-lingerie" className="text-gold underline underline-offset-2">seamless no-show underwear</Link>,{" "}
+                <Link href="/shop/nighties" className="text-gold underline underline-offset-2">nighties and gown sets</Link>,{" "}
+                <Link href="/shop/pyjama-sets" className="text-gold underline underline-offset-2">pyjama sets and night suits</Link>,{" "}
+                <Link href="/shop/shapewear" className="text-gold underline underline-offset-2">body shapers</Link> and{" "}
+                <Link href="/shop/camisoles-slips" className="text-gold underline underline-offset-2">camisoles</Link>{" "}
                 for sheer lawn and chiffon. Getting married? Our{" "}
                 <Link href="/shop/bridal-lingerie" className="text-gold underline underline-offset-2">bridal lingerie</Link>{" "}
-                edit has lace sets and satin gown sets for the trousseau.
+                and{" "}
+                <Link href="/shop/bridal-nightwear" className="text-gold underline underline-offset-2">bridal nightwear</Link>{" "}
+                bring together lace bras and satin nighty-and-robe sets for the trousseau.
               </p>
               <p>
                 We deliver to Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar,

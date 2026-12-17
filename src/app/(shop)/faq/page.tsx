@@ -48,7 +48,7 @@ const faqs = [
   },
   {
     q: "Do you have plus sizes?",
-    a: "Yes. Bras go up to 44DD and panties, nightwear and shapewear up to 4XL. See the Plus size collection.",
+    a: "Yes, in selected styles. Each product page shows exactly which sizes are in stock, and the Plus size collection brings the larger sizes together. If you can't find your size, message us on WhatsApp.",
   },
   {
     q: "How can I track my order?",

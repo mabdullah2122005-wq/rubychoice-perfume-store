@@ -1,10 +1,11 @@
 import { site } from "@/lib/site";
+import { formatPrice } from "@/lib/format";
 
 const promises = [
   { title: "Discreet packaging", text: "Plain, unbranded parcels" },
   { title: "Cash on Delivery", text: "Pay when it arrives" },
   { title: `${site.exchangeDays}-day exchange`, text: "Wrong size? Swap it" },
-  { title: "Sizes 30A–44DD", text: "Plus S to 4XL" },
+  { title: "Free delivery", text: `On orders over ${formatPrice(site.freeShippingThresholdCents)}` },
 ];
 
 /**

@@ -2,14 +2,25 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { site } from "@/lib/site";
-import { collections, type Collection } from "@/lib/collections";
-import { getShopPage } from "@/lib/catalog-cache";
+import { formatPrice } from "@/lib/format";
+import { collections, describeSizes, fillFacts, type Collection, type CollectionFacts } from "@/lib/collections";
+import { guides } from "@/lib/guides";
+import { emptyCollectionSlugs, getShopPage } from "@/lib/catalog-cache";
 import ShopFilters, { ShopFiltersPlaceholder } from "./ShopFilters";
 import ShopResults from "./ShopResults";
 
-const allTitle = "Shop Lingerie Online in Pakistan — Bras, Nightwear & Shapewear";
+const allTitle = "Ladies Undergarments & Lingerie Online in Pakistan";
 const allDescription =
-  "Shop all Ruby Choice lingerie: bras, nightwear, bridal sets, shapewear and camisoles. Sizes 28A–44DD, discreet packaging and Cash on Delivery across Pakistan.";
+  "Shop ladies' undergarments online in Pakistan: bras, panties, nighties, pyjama sets, shapewear and camisoles. Discreet packaging, Cash on Delivery.";
+const allH1 = "Lingerie & ladies' undergarments";
+
+/** Live facts for a page's copy: lowest price and the sizes it stocks. */
+function factsFor(page: { priceFrom: number | null; sizes: string[] }): CollectionFacts {
+  return {
+    from: page.priceFrom != null ? formatPrice(page.priceFrom) : null,
+    sizes: page.sizes.length ? describeSizes(page.sizes) : null,
+  };
+}
 
 /**
  * Filtered / sorted / searched views share the page's URL plus a query
@@ -20,24 +31,65 @@ const allDescription =
 export async function shopMetadata(collection: Collection | undefined): Promise<Metadata> {
   const path = collection ? `/shop/${collection.slug}` : "/shop";
   const title = collection?.title ?? allTitle;
-  const description = collection?.description ?? allDescription;
-  const { total } = await getShopPage(collection?.slug ?? null);
+  const page = await getShopPage(collection?.slug ?? null);
+  let description = collection?.description ?? allDescription;
+  // "From Rs 790." is what shoppers compare on in the results page.
+  const from = factsFor(page).from;
+  if (from && description.length + from.length + 7 <= 160) description += ` From ${from}.`;
+  const image = page.products[0]?.image;
   return {
     title,
     description,
     alternates: { canonical: path },
-    ...(total === 0 ? { robots: { index: false, follow: true } } : {}),
-    openGraph: { siteName: site.name, type: "website", locale: "en_PK", url: path, title, description },
+    ...(page.total === 0 ? { robots: { index: false, follow: true } } : {}),
+    openGraph: {
+      siteName: site.name,
+      type: "website",
+      locale: "en_PK",
+      url: path,
+      title,
+      description,
+      ...(image ? { images: [image] } : {}),
+    },
   };
 }
 
 export default async function ShopView({ collection }: { collection?: Collection }) {
-  const { products, total, sizes } = await getShopPage(collection?.slug ?? null);
+  const [page, emptySlugs] = await Promise.all([getShopPage(collection?.slug ?? null), emptyCollectionSlugs()]);
+  const { products, total, sizes } = page;
+  const facts = factsFor(page);
+  const empty = new Set(emptySlugs);
   const path = collection ? `/shop/${collection.slug}` : "/shop";
-  const h1 = collection?.h1 ?? "Shop all lingerie";
+  const h1 = collection?.h1 ?? allH1;
 
-  const categoryLinks = collections.filter((c) => c.filter.category && !c.filter.tag && !c.filter.style);
-  const moreLinks = collections.filter((c) => c.filter.tag || c.filter.style || c.filter.sale);
+  const fill = (texts: string[]) => texts.map((t) => fillFacts(t, facts)).filter((t): t is string => t !== null);
+  const body = collection ? fill(collection.body) : [];
+  const faqs = collection
+    ? collection.faqs.flatMap((f) => {
+        const a = fillFacts(f.a, facts);
+        return a ? [{ q: f.q, a }] : [];
+      })
+    : [];
+
+  const categoryLinks = collections.filter(
+    (c) =>
+      c.filter.category &&
+      !c.filter.tag &&
+      !c.filter.style &&
+      !c.filter.sale &&
+      (!empty.has(c.slug) || c.slug === collection?.slug)
+  );
+  // Narrower pages: on a category page the ones inside that category plus
+  // the cross-category ones (bridal, seamless, plus size…); on /shop all of
+  // them. Empty pages are left out (they're noindex).
+  const category = collection?.filter.category;
+  const moreLinks = collections.filter(
+    (c) =>
+      (c.filter.tag || c.filter.style || c.filter.sale) &&
+      !empty.has(c.slug) &&
+      (!category || !c.filter.category || c.filter.category === category)
+  );
+  const relatedGuides = collection ? guides.filter((g) => g.related.includes(collection.slug)).slice(0, 4) : [];
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -54,7 +106,7 @@ export default async function ShopView({ collection }: { collection?: Collection
       },
       {
         "@type": "CollectionPage",
-        name: collection?.h1 ?? "Shop all lingerie",
+        name: h1,
         url: `${site.url}${path}`,
         description: collection?.description ?? allDescription,
         mainEntity: {
@@ -68,11 +120,11 @@ export default async function ShopView({ collection }: { collection?: Collection
           })),
         },
       },
-      ...(collection && collection.faqs.length
+      ...(faqs.length
         ? [
             {
               "@type": "FAQPage",
-              mainEntity: collection.faqs.map((f) => ({
+              mainEntity: faqs.map((f) => ({
                 "@type": "Question",
                 name: f.q,
                 acceptedAnswer: { "@type": "Answer", text: f.a },
@@ -110,7 +162,15 @@ export default async function ShopView({ collection }: { collection?: Collection
 
       <header className="mt-3 mb-5">
         <h1 className="font-serif text-3xl sm:text-4xl">{h1}</h1>
-        {collection && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">{collection.intro}</p>}
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
+          {collection?.intro ?? "Bras, panties, nighties, pyjama sets, shapewear and camisoles, delivered discreetly across Pakistan."}
+        </p>
+        {total > 0 && facts.from && (
+          <p className="mt-2 text-xs uppercase tracking-[0.14em] text-ink-soft">
+            {total} {total === 1 ? "style" : "styles"} <span aria-hidden="true">·</span> from {facts.from}{" "}
+            <span aria-hidden="true">·</span> Cash on Delivery
+          </p>
+        )}
       </header>
 
       {/* Category navigation (crawlable links to every landing page) */}
@@ -122,7 +182,7 @@ export default async function ShopView({ collection }: { collection?: Collection
           </Link>
         ))}
       </nav>
-      {(collection?.filter.category === "Bras" || !collection || moreLinks.some((m) => m.slug === collection.slug)) && (
+      {moreLinks.length > 0 && (
         <nav aria-label="Popular collections" className="no-scrollbar -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
           {moreLinks.map((c) => (
             <Link
@@ -152,9 +212,9 @@ export default async function ShopView({ collection }: { collection?: Collection
       {collection && (
         <section className="mt-16 grid gap-10 border-t border-parchment pt-10 md:grid-cols-2">
           <div>
-            <h2 className="font-serif text-2xl sm:text-3xl">About our {collection.label.toLowerCase()}</h2>
+            <h2 className="font-serif text-2xl sm:text-3xl">{collection.bodyTitle}</h2>
             <div className="mt-4 space-y-3 text-sm leading-relaxed text-ink-soft">
-              {collection.body.map((p) => (
+              {body.map((p) => (
                 <p key={p}>{p}</p>
               ))}
               <p>
@@ -162,12 +222,28 @@ export default async function ShopView({ collection }: { collection?: Collection
                 <Link href="/size-guide" className="text-gold-dark underline">bra size calculator and size charts</Link>.
               </p>
             </div>
+            {relatedGuides.length > 0 && (
+              <div className="mt-6">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Helpful guides</h3>
+                <ul className="mt-2 space-y-1.5 text-sm">
+                  {relatedGuides.map((g) => (
+                    <li key={g.slug}>
+                      <Link href={`/guides/${g.slug}`} className="text-ink underline decoration-parchment underline-offset-4 hover:text-gold-dark">
+                        {g.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
-          {collection.faqs.length > 0 && (
+          {faqs.length > 0 && (
             <div>
-              <h2 className="font-serif text-2xl sm:text-3xl">Questions</h2>
+              <h2 className="font-serif text-2xl sm:text-3xl">
+                Questions about {/^[A-Z][a-z]/.test(h1) ? h1[0].toLowerCase() + h1.slice(1) : h1}
+              </h2>
               <div className="mt-4 divide-y divide-parchment border-y border-parchment">
-                {collection.faqs.map((f) => (
+                {faqs.map((f) => (
                   <details key={f.q} className="group py-3">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium">
                       {f.q} <span className="text-ink-soft transition group-open:rotate-45">+</span>

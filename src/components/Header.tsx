@@ -20,16 +20,34 @@ const allNavLinks: NavLink[] = [
       { href: "/shop/bras", label: "All bras" },
       { href: "/shop/padded-bras", label: "Padded bras" },
       { href: "/shop/non-padded-bras", label: "Non-padded bras" },
+      { href: "/shop/wire-free-bras", label: "Wire-free bras" },
+      { href: "/shop/underwired-bras", label: "Underwired bras" },
       { href: "/shop/push-up-bras", label: "Push-up bras" },
+      { href: "/shop/t-shirt-bras", label: "T-shirt bras" },
+      { href: "/shop/full-coverage-bras", label: "Full-coverage bras" },
       { href: "/shop/cotton-bras", label: "Cotton bras" },
+      { href: "/shop/lace-bras", label: "Lace bras" },
+      { href: "/shop/bralettes", label: "Bralettes" },
       { href: "/shop/sports-bras", label: "Sports bras" },
+      { href: "/shop/beginner-bras", label: "First bras (girls)" },
+      { href: "/shop/minimiser-bras", label: "Minimiser bras" },
+      { href: "/shop/front-open-bras", label: "Front-open bras" },
       { href: "/shop/plus-size-lingerie", label: "Plus size" },
       { href: "/shop/maternity-nursing-bras", label: "Maternity & nursing" },
     ],
   },
   { href: "/shop/panties", label: "Panties" },
   { href: "/shop/bra-panty-sets", label: "Sets" },
-  { href: "/shop/nightwear", label: "Nightwear" },
+  {
+    href: "/shop/nightwear",
+    label: "Nightwear",
+    children: [
+      { href: "/shop/nightwear", label: "All nightwear" },
+      { href: "/shop/nighties", label: "Nighties & gown sets" },
+      { href: "/shop/pyjama-sets", label: "Pyjama sets" },
+      { href: "/shop/bridal-nightwear", label: "Bridal nightwear" },
+    ],
+  },
   { href: "/shop/shapewear", label: "Shapewear" },
   { href: "/shop/camisoles-slips", label: "Camisoles" },
   { href: "/shop/bridal-lingerie", label: "Bridal" },
@@ -237,7 +255,7 @@ export default function Header({
                     <path d="M6 9l6 6 6-6" />
                   </svg>
                 </Link>
-                <div className="invisible absolute left-1/2 top-full z-50 w-60 -translate-x-1/2 translate-y-1 border border-parchment bg-surface py-3 opacity-0 shadow-xl shadow-ink/5 transition group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+                <div className={`invisible absolute top-full z-50 ${l.children.length > 8 ? "-left-5 grid w-[27rem] grid-cols-2" : "left-1/2 w-60 -translate-x-1/2"} translate-y-1 border border-parchment bg-surface py-3 opacity-0 shadow-xl shadow-ink/5 transition group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100`}>
                   {l.children.map((c) => (
                     <Link
                       key={c.href}

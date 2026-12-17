@@ -5,7 +5,7 @@ const localImage = z
   .string()
   .trim()
   .max(300)
-  .regex(/^\/[a-zA-Z0-9/._-]*$/, "Image must be a local path like /products/name.svg.");
+  .regex(/^\/[a-zA-Z0-9/._-]*$/, "Image must be a local path like /products/name.jpg.");
 
 // bcrypt only uses the first 72 bytes of a password, so cap length there.
 const password = z

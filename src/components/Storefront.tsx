@@ -55,7 +55,7 @@ export default async function Storefront({ children, gated }: { children: React.
       )}
       <Header announcement={settings.announcement} emptyLinks={empty.map((slug) => `/shop/${slug}`)} />
       <main className="flex-1">{children}</main>
-      <Footer />
+      <Footer emptyLinks={empty.map((slug) => `/shop/${slug}`)} />
       <WhatsAppButton />
       <CartDrawer />
       <AttributionCapture />

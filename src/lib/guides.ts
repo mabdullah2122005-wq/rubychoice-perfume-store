@@ -107,7 +107,7 @@ export const guides: Guide[] = [
     updated: "2026-12-06",
     readMins: 4,
     image: "/products/lingerie-photos/bras-nude-black.jpg",
-    related: ["padded-bras", "non-padded-bras", "cotton-bras", "push-up-bras"],
+    related: ["padded-bras", "non-padded-bras", "cotton-bras", "push-up-bras", "wire-free-bras"],
     sections: [
       {
         h: "What is a padded bra?",
@@ -160,7 +160,7 @@ export const guides: Guide[] = [
     updated: "2026-12-06",
     readMins: 5,
     image: "/products/lingerie-photos/lace-ivory.jpg",
-    related: ["bridal-lingerie", "bra-panty-sets", "nightwear", "shapewear"],
+    related: ["bridal-lingerie", "bridal-nightwear", "nighties", "bra-panty-sets", "shapewear"],
     sections: [
       {
         h: "When to shop",
@@ -215,7 +215,7 @@ export const guides: Guide[] = [
     updated: "2026-12-06",
     readMins: 6,
     image: "/products/lingerie-photos/bra-black-lace.jpg",
-    related: ["bras", "push-up-bras", "sports-bras", "maternity-nursing-bras"],
+    related: ["t-shirt-bras", "push-up-bras", "full-coverage-bras", "bralettes", "sports-bras", "minimiser-bras", "front-open-bras", "maternity-nursing-bras"],
     sections: [
       {
         h: "1. T-shirt bra",
@@ -317,6 +317,287 @@ export const guides: Guide[] = [
         h: "When to replace",
         p: [
           "Replace a bra when the band rides up even on the tightest hook, the straps no longer hold, or the underwire starts poking through. With care, a good bra lasts six to twelve months of regular wear.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "bra-price-in-pakistan",
+    title: "Bra Price in Pakistan: What Changes the Price and What to Pay",
+    metaTitle: "Bra Price in Pakistan 2026: What to Pay & What to Check",
+    description:
+      "What decides a bra's price in Pakistan (fabric, padding, wire, lace, fit) and what to check so a cheap bra doesn't cost you more. Real Ruby Choice prices.",
+    excerpt:
+      "Why one bra costs Rs 800 and another Rs 3,000, what's worth paying for, and how to check quality before you buy.",
+    published: "2026-12-17",
+    updated: "2026-12-17",
+    readMins: 5,
+    image: "/products/lingerie-photos/bras-rail.jpg",
+    related: ["bras", "cotton-bras", "padded-bras", "wire-free-bras", "beginner-bras"],
+    sections: [
+      {
+        h: "Quick answer",
+        p: [
+          "At Ruby Choice, simple cotton crop bras and first bras start under Rs 1,000. Everyday padded, T-shirt, lace and underwired bras mostly cost Rs 1,100 to Rs 1,900, and sports bras and seamless bralettes cost up to about Rs 3,200. Every price is shown on the product page, and delivery is free on orders over Rs 3,000.",
+        ],
+      },
+      {
+        h: "What makes one bra cost more than another",
+        list: [
+          "Fabric: soft cotton and smooth microfibre cost more than thin polyester, but they breathe and last longer.",
+          "Padding: moulded and push-up cups need shaped foam, so they cost more than unlined cups.",
+          "Underwire: wired bras need channels and a properly curved wire.",
+          "Lace and embroidery: good stretch lace is soft against the skin; cheap lace scratches.",
+          "Sizes: a bra made in real band and cup sizes costs more to produce than a 'free size' one.",
+          "Sports features: firm bands, mesh panels and zips add cost.",
+        ],
+      },
+      {
+        h: "Is a cheap bra worth it?",
+        p: [
+          "A bra that doesn't fit costs more in the end: it digs in, rides up, loses shape after a few washes and gets replaced. Paying a little more for the right size and a good fabric usually means one bra lasts six to twelve months of regular wear.",
+        ],
+      },
+      {
+        h: "What to check before you buy",
+        list: [
+          "Band and cup sizes, not just 'small/medium/large', unless it's a bralette or crop bra.",
+          "Fabric content, especially if you have sensitive skin or live somewhere hot.",
+          "Padding type and whether it has a wire.",
+          "An exchange policy, in case the size is wrong.",
+          "Clear photos from more than one angle.",
+        ],
+      },
+      {
+        h: "How to save",
+        list: [
+          "Buy two or three everyday bras together to reach free delivery.",
+          "Know your size first with our bra size calculator, so you don't pay for an exchange.",
+          "Wash by hand and dry in the shade: the bra lasts twice as long.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "ladies-undergarments-guide",
+    title: "Ladies Undergarments: A Simple Guide to What You Need",
+    metaTitle: "Ladies Undergarments Guide: Types & What Every Woman Needs",
+    description:
+      "Every type of ladies' undergarment explained (bras, panties, camisoles, shapewear and nightwear), plus a simple starter wardrobe for Pakistani weather.",
+    excerpt:
+      "Bras, panties, camisoles, shapewear and nightwear: what each one is for, and the basics every woman's drawer needs.",
+    published: "2026-12-17",
+    updated: "2026-12-17",
+    readMins: 5,
+    image: "/products/lingerie-photos/camisoles-stack.jpg",
+    related: ["bras", "panties", "camisoles-slips", "shapewear", "nightwear"],
+    sections: [
+      {
+        h: "Bras",
+        p: [
+          "The undergarment most worth getting right. Everyday choices are T-shirt bras (smooth moulded cups), non-padded cotton bras (cool and light), full-coverage bras (most support) and bralettes (soft and wire-free). Keep a push-up or lace bra for occasions and a sports bra for exercise.",
+        ],
+      },
+      {
+        h: "Panties",
+        p: [
+          "Briefs give full coverage and stay put. Seamless panties have laser-cut edges that don't show under fitted clothes. High-waist styles smooth the tummy, and period panties have a wider, layered gusset for heavy days. Choose a cotton-lined gusset for everyday wear.",
+        ],
+      },
+      {
+        h: "Camisoles and slips",
+        p: [
+          "A camisole is worn over the bra and under sheer lawn, chiffon or net shirts, so nothing shows through. A skin-tone camisole works under almost every colour.",
+        ],
+      },
+      {
+        h: "Shapewear",
+        p: [
+          "Body shapers and high-waist shapers smooth the tummy, waist and thighs under fitted and formal outfits. Wear your true size: shapewear should feel firm, never painful.",
+        ],
+      },
+      {
+        h: "Nightwear",
+        p: [
+          "Cotton-blend pyjama sets and night suits for everyday nights, and satin nighties or gown sets for special occasions and the bridal trousseau.",
+        ],
+      },
+      {
+        h: "A simple starter drawer",
+        list: [
+          "Two T-shirt bras (skin tone and black)",
+          "Two or three non-padded cotton bras for home and summer",
+          "Seven to ten pairs of everyday panties",
+          "One or two skin-tone camisoles",
+          "One body shaper for formal outfits",
+          "Two pyjama sets or night suits",
+        ],
+      },
+      {
+        h: "Buying undergarments online in Pakistan",
+        p: [
+          "Shopping online saves the awkwardness of a crowded shop. Ruby Choice ships every order in a plain, unbranded parcel, lets you pay in cash on delivery, and exchanges sizes within 7 days (panties only unopened, for hygiene).",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "bridal-nightwear-guide",
+    title: "Bridal Nightwear: How to Choose a Bridal Nighty and Honeymoon Sets",
+    metaTitle: "Bridal Nightwear Guide: Bridal Nighty & Honeymoon Sets",
+    description:
+      "How to choose bridal nightwear for the wedding night and honeymoon: nighty vs gown set, satin vs cotton, colours, sizes, how many to pack and when to order.",
+    excerpt:
+      "Nighty, gown set or pyjamas? Satin or cotton? How many to pack? A calm, practical guide for brides.",
+    published: "2026-12-17",
+    updated: "2026-12-17",
+    readMins: 4,
+    image: "/products/lingerie-photos/bridal-robe.jpg",
+    related: ["bridal-nightwear", "nighties", "pyjama-sets", "bridal-lingerie"],
+    sections: [
+      {
+        h: "Nighty, gown set or pyjamas?",
+        list: [
+          "Nighty: a one-piece night dress, short or long. Light and easy to sleep in.",
+          "Gown set: a nighty with a matching robe on top. The robe keeps you covered around the house and with family.",
+          "Three- and four-piece sets: a robe plus a nighty or cami and shorts, so one set covers several looks.",
+          "Pyjama sets: the most comfortable for travel and everyday nights after the wedding.",
+        ],
+      },
+      {
+        h: "Satin or cotton?",
+        p: [
+          "Satin looks and feels special and is the classic choice for the wedding night. Cotton-blend jersey breathes better on hot nights. Most brides pack both.",
+        ],
+      },
+      {
+        h: "Colours",
+        p: [
+          "Maroon, wine and ruby are the traditional bridal colours in Pakistan. Black, ivory and purple are popular too. Choose what makes you feel like yourself.",
+        ],
+      },
+      {
+        h: "How many sets to pack",
+        list: [
+          "One special set for the wedding night",
+          "One or two satin sets for the honeymoon",
+          "One or two comfortable pyjama sets for travel and family visits",
+        ],
+      },
+      {
+        h: "Size and timing",
+        p: [
+          "Nightwear has a relaxed fit, so choose your usual dress size and check the chest and length on the size chart. Order three to four weeks before the wedding so there's time to exchange a size if you need to.",
+        ],
+      },
+      {
+        h: "Privacy",
+        p: [
+          "Every Ruby Choice parcel is plain and unbranded, with no product names on the outside, and you can pay in cash on delivery.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "first-bra-guide",
+    title: "Your Daughter's First Bra: A Gentle Guide for Mothers",
+    metaTitle: "First Bra for Girls: When to Buy, Sizes & Best Types",
+    description:
+      "When a girl needs her first bra, which type to choose (crop, beginner or training bra), how to find the size, and how to make the first shop easy.",
+    excerpt:
+      "When to buy, which type to choose and how to find the size, so your daughter's first bra is comfortable and easy.",
+    published: "2026-12-17",
+    updated: "2026-12-17",
+    readMins: 4,
+    image: "/products/lingerie-photos/bralette-white-cotton.jpg",
+    related: ["beginner-bras", "cotton-bras", "wire-free-bras"],
+    sections: [
+      {
+        h: "When does a girl need her first bra?",
+        p: [
+          "Usually when she starts to develop, or when she'd simply like more coverage under a school uniform or light kameez. For most girls that's somewhere between 9 and 14, but every girl is different. Let her comfort and confidence lead.",
+        ],
+      },
+      {
+        h: "Which type to choose",
+        list: [
+          "Crop bra: a pull-on cotton crop top with wide straps. No hooks, no sizes to worry about. The easiest first step.",
+          "Beginner (training) bra: soft cotton cups, wire-free, with a band size. A little more shape and support.",
+          "Sports bralette: a soft pull-on style for games, PE and play.",
+          "Avoid underwires and heavy padding at first: they aren't needed and can feel uncomfortable.",
+        ],
+      },
+      {
+        h: "Finding the size",
+        p: [
+          "Free-size crop bras fit most girls at first. For a banded beginner bra, measure snugly around the ribcage just under the bust, and use our bra size calculator. Re-measure every few months while she's growing.",
+        ],
+      },
+      {
+        h: "Making it easy",
+        list: [
+          "Choose soft cotton in light colours that won't show under a white school shirt.",
+          "Buy two or three so one can be washed while another is worn.",
+          "Shopping online avoids an awkward trip to a crowded shop. Our parcels are plain and unbranded.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "undergarments-for-summer",
+    title: "Best Undergarments for Pakistani Summers",
+    metaTitle: "Best Bras & Undergarments for Hot Summers in Pakistan",
+    description:
+      "Stay cool in Pakistan's heat: the best bra and panty fabrics, wire-free and non-padded styles, how to prevent rashes and how to care for lingerie in summer.",
+    excerpt:
+      "Cotton or seamless? Padded or not? How to stay cool, dry and rash-free when it's 45° outside.",
+    published: "2026-12-17",
+    updated: "2026-12-17",
+    readMins: 4,
+    image: "/products/lingerie-photos/bra-green-cotton.jpg",
+    related: ["cotton-bras", "non-padded-bras", "wire-free-bras", "seamless-lingerie", "pyjama-sets"],
+    sections: [
+      {
+        h: "Choose fabrics that breathe",
+        p: [
+          "Cotton absorbs sweat and lets air through, which is why it's the summer favourite in Pakistan. Smooth, cool-touch seamless fabrics also work well because there are no thick seams or elastic to rub. Avoid thick foam and heavy lace on the hottest days.",
+        ],
+      },
+      {
+        h: "The best bras for summer",
+        list: [
+          "Non-padded cotton bras: the lightest and coolest.",
+          "Wire-free bras and bralettes: nothing metal to heat up or dig in.",
+          "Thin moulded T-shirt bras: for fitted outfits where you need a smooth look.",
+          "Keep push-up and heavily padded bras for short events.",
+        ],
+      },
+      {
+        h: "Panties and shapewear",
+        list: [
+          "Choose a cotton-lined gusset for everyday wear.",
+          "Seamless briefs don't leave elastic marks in the heat.",
+          "A thigh-length shaper stops thighs rubbing under shalwar and dresses.",
+        ],
+      },
+      {
+        h: "Preventing rashes",
+        list: [
+          "Change out of sweaty undergarments as soon as you can.",
+          "Make sure the band isn't too tight: a band that digs in traps sweat.",
+          "Dry lingerie fully before wearing it; damp fabric causes irritation.",
+        ],
+      },
+      {
+        h: "Summer care",
+        p: [
+          "Wash bras after one or two wears in summer and dry them in the shade. Strong sun fades colours and breaks down elastic.",
+        ],
+      },
+      {
+        h: "Sleeping cool",
+        p: [
+          "Soft cotton-blend pyjama sets are cooler than satin on hot nights. Keep satin nighties for cooler evenings and special occasions.",
         ],
       },
     ],

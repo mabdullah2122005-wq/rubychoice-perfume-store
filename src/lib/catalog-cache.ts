@@ -8,7 +8,7 @@
 // the helpers below turn the ones the pages use back into Dates.
 import { unstable_cache } from "next/cache";
 import { db } from "./db";
-import { collections, type Collection } from "./collections";
+import { collections, collectionsFor, type Collection } from "./collections";
 import { buildOrderBy, buildWhere, cardSelect, parseShopQuery } from "./product-query";
 import { parseStringList } from "./catalog";
 import { storeRating, verifiedReviewIds } from "./reviews";
@@ -16,15 +16,25 @@ import { storeRating, verifiedReviewIds } from "./reviews";
 const HOUR = 3600;
 const TAGS = { tags: ["catalog"], revalidate: HOUR };
 
-/** Number of published products on each collection page, by slug. */
+/**
+ * Number of published products on each collection page, by slug. One query
+ * (not one per collection), matched with the shop-filter rules in
+ * collectionsFor().
+ */
 export const getCollectionCounts = unstable_cache(
   async (): Promise<Record<string, number>> => {
-    const counts = await Promise.all(
-      collections.map((c) => db.product.count({ where: buildWhere(parseShopQuery({}, c.filter)) }))
-    );
-    return Object.fromEntries(collections.map((c, i) => [c.slug, counts[i]]));
+    const rows = await db.product.findMany({
+      where: { published: true },
+      select: { category: true, style: true, tags: true, compareAtCents: true },
+    });
+    const counts: Record<string, number> = Object.fromEntries(collections.map((c) => [c.slug, 0]));
+    for (const p of rows) {
+      const on = collectionsFor({ category: p.category, style: p.style, tags: parseStringList(p.tags), onSale: p.compareAtCents != null });
+      for (const c of on) counts[c.slug] += 1;
+    }
+    return counts;
   },
-  ["collection-counts-v1"],
+  ["collection-counts-v2"],
   TAGS
 );
 
@@ -73,15 +83,17 @@ export const getShopPage = unstable_cache(
     const [products, total, sizeRows] = await Promise.all([
       db.product.findMany({ where, orderBy: buildOrderBy(query.sort), take: SHOP_PAGE_SIZE, select: cardSelect }),
       db.product.count({ where }),
-      db.product.findMany({ where, select: { sizeOptions: true } }),
+      db.product.findMany({ where, select: { sizeOptions: true, priceCents: true } }),
     ]);
     return {
       products,
       total,
       sizes: sortSizes(sizeRows.flatMap((r) => parseStringList(r.sizeOptions))),
+      /** Lowest price on the page (paisa), for "from Rs …" in the copy; null when empty. */
+      priceFrom: sizeRows.length ? Math.min(...sizeRows.map((r) => r.priceCents)) : null,
     };
   },
-  ["shop-page-v1"],
+  ["shop-page-v2"],
   TAGS
 );
 

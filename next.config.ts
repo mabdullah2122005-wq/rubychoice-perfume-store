@@ -27,14 +27,22 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 2_592_000, // 30 days
   },
-  // One canonical host: www.rubychoice.com permanently redirects to the bare
-  // domain so Google doesn't split ranking signals across two copies.
+  // One canonical host: www.rubychoice.com and the Vercel alias
+  // rubychoice.vercel.app permanently redirect to the bare domain so Google
+  // doesn't split ranking signals across copies. The Vercel alias keeps
+  // /api/* (cron jobs and payment webhooks may call it by that name).
   async redirects() {
     return [
       {
         source: "/:path*",
         has: [{ type: "host", value: "www.rubychoice.com" }],
         destination: "https://rubychoice.com/:path*",
+        permanent: true,
+      },
+      {
+        source: "/:path((?!api/).*)",
+        has: [{ type: "host", value: "rubychoice.vercel.app" }],
+        destination: "https://rubychoice.com/:path",
         permanent: true,
       },
     ];
