@@ -65,7 +65,8 @@ const homeFaqJsonLd = {
   })),
 };
 
-const photo = (file: string) => `/products/lingerie-photos/${file}.jpg`;
+// A product photo from public/products/rc (1200x1500, the tile's 4:5 shape).
+const productPhoto = (path: string) => `/products/rc/${path}.jpg`;
 
 // Hero: finished banners (public/hero/<name>-desktop.jpg 2400×1100 and
 // <name>-phone.jpg 1080×1800) in the site's own style. The words are part of
@@ -118,18 +119,19 @@ const heroSlides: HeroSlide[] = [
 ];
 
 // "Shop by category": one centred row of tiles, in the same order as the
-// header menu. Every tile has its own styled cover photo (a scene, not a
-// product cut-out); `pos` is the crop centre for the 4:5 tile. Empty
-// categories are left out and the rest stay centred. On smaller screens the
-// row slides sideways (swipe, or the arrows on tablets).
+// header menu. Every tile shows one hand-picked photo of a real product from
+// that category (logo-free, in stock where there was a choice), so the 4:5
+// photo fills the 4:5 tile without cropping. Empty categories are left out and
+// the rest stay centred. On smaller screens the row slides sideways (swipe, or
+// the arrows on tablets).
 const categories = [
-  { href: "/shop/bras", title: "Bras", image: "/editorial/bra-blue-lace-hanger.jpg", pos: "object-[50%_40%]" },
-  { href: "/shop/panties", title: "Panties", image: photo("briefs-pastel"), pos: "" },
-  { href: "/shop/bra-panty-sets", title: "Sets", image: photo("cami-set-black-satin"), pos: "object-[50%_30%]" },
-  { href: "/shop/nightwear", title: "Nightwear", image: "/editorial/pyjamas-white.jpg", pos: "object-[50%_35%]" },
-  { href: "/shop/shapewear", title: "Shapewear", image: photo("brief-nude-lace"), pos: "" },
-  { href: "/shop/camisoles-slips", title: "Camisoles", image: photo("slip-black-lace"), pos: "object-[50%_40%]" },
-  { href: "/shop/bridal-lingerie", title: "Bridal", image: "/editorial/bridal-campaign.jpg", pos: "object-[62%_35%]" },
+  { href: "/shop/bras", title: "Bras", image: productPhoto("lace-balconette-bra/red-1") },
+  { href: "/shop/panties", title: "Panties", image: productPhoto("period-panty/plum-1") },
+  { href: "/shop/bra-panty-sets", title: "Sets", image: productPhoto("bridal-satin-robe-set-with-lace-bralette/maroon-3") },
+  { href: "/shop/nightwear", title: "Nightwear", image: productPhoto("feather-trim-satin-pyjama-set/pink-1") },
+  { href: "/shop/shapewear", title: "Shapewear", image: productPhoto("thigh-length-body-shaper/skin-1") },
+  { href: "/shop/camisoles-slips", title: "Camisoles", image: productPhoto("cotton-camisole/black-1") },
+  { href: "/shop/bridal-lingerie", title: "Bridal", image: productPhoto("bridal-satin-robe-set-with-lace-bralette/maroon-1") },
 ];
 
 // Category tile widths: a peek of the next tile on phones invites a swipe;
@@ -354,7 +356,7 @@ export default async function HomePage() {
                   alt={`${c.title} collection`}
                   fill
                   sizes="(max-width: 640px) 27vw, (max-width: 1024px) 19vw, 180px"
-                  className={`object-cover transition duration-700 ease-out group-hover:scale-[1.05] ${c.pos}`}
+                  className="object-cover transition duration-700 ease-out group-hover:scale-[1.05]"
                 />
               </span>
               <span className="mt-2.5 block text-center font-serif text-[15px] transition group-hover:text-gold sm:mt-3 sm:text-lg">
