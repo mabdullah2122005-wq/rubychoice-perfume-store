@@ -123,7 +123,6 @@ export default function QuickView({
             images={data.colors.length ? [] : data.images}
             colors={data.colors}
             colorIdx={v.colorIdx}
-            onPickColor={v.pickColor}
             badge={
               v.soldOut ? (
                 <span className="absolute left-3 top-3 bg-ink px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.18em] text-cream">

@@ -125,7 +125,6 @@ export default function ProductPurchase({
           images={product.images}
           colors={product.colors}
           colorIdx={v.colorIdx}
-          onPickColor={v.pickColor}
           preload
           badge={
             discount > 0 && !soldOut ? (

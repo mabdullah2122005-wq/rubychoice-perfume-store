@@ -39,14 +39,13 @@ export function colorPhotos(c: ColorOption | undefined, productImage: string): s
 }
 
 /**
- * The photo a product card fades to on hover: the colour's 2nd photo, else
- * another colour's different photo, else none (the card just zooms).
+ * The photo a product card fades to on hover: the chosen colour's 2nd photo,
+ * else none (the card just zooms). Never another colour's photo: a shopper
+ * who picked Black only sees black.
  */
 export function hoverPhoto(colors: ColorOption[], colorIdx: number, productImage: string): string | null {
   const own = colorPhotos(colors[colorIdx], productImage);
-  if (own.length > 1) return own[1];
-  const other = colors.map((c) => c.image || productImage).find((src) => src !== own[0]);
-  return other ?? null;
+  return own.length > 1 ? own[1] : null;
 }
 
 export function parseStringList(raw: unknown): string[] {
