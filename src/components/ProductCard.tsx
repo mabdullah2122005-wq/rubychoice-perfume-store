@@ -14,6 +14,7 @@ import {
   soldOutSet,
   tagsFor,
 } from "@/lib/catalog";
+import { useCart } from "./CartProvider";
 import FavouriteButton from "./FavouriteButton";
 import PhotoMark from "./PhotoMark";
 import QuickView from "./QuickView";
@@ -46,8 +47,10 @@ const MAX_SWATCHES = 5;
 
 /**
  * Shop card: photo (fades to a second photo on hover where the product has
- * one), name, price, colour swatches and a "Quick view" button that opens
- * QuickView for size + Add to bag.
+ * one), name, price, colour swatches, then "Add to bag" + a Quick view (eye)
+ * button. Add to bag puts a one-size product straight in the bag (in the
+ * colour picked on the card); anything with sizes opens QuickView so the
+ * shopper picks a size first. Sold-out products get "Notify me" instead.
  */
 export default function ProductCard({
   product,
@@ -63,6 +66,7 @@ export default function ProductCard({
   const [colorIdx, setColorIdx] = useState(() => firstAvailableColor(colors, sizes, outSet));
   const [previewIdx, setPreviewIdx] = useState<number | null>(null);
   const [quickView, setQuickView] = useState(false);
+  const { addItem } = useCart();
 
   const color = colors[colorIdx] ?? colors[0];
   const shown = colors[previewIdx ?? colorIdx] ?? color;
@@ -77,6 +81,25 @@ export default function ProductCard({
   const avgRating =
     reviewCount > 0 ? product.reviews!.reduce((s, r) => s + r.rating, 0) / reviewCount : null;
   const href = `/product/${product.slug}${color.name ? `?color=${encodeURIComponent(color.name)}` : ""}`;
+  // Only a product with a single size can go straight in the bag; with more
+  // sizes the shopper has to choose, so the quick view opens instead.
+  const directAdd = sizes.length === 1 && !colorSoldOut(sizes, outSet, color.name);
+
+  function addToBag() {
+    if (!directAdd) {
+      setQuickView(true);
+      return;
+    }
+    addItem({
+      id: product.id,
+      slug: product.slug,
+      name: product.name,
+      priceCents: product.priceCents,
+      image: color.image || product.image,
+      size: sizes[0],
+      color: color.name,
+    });
+  }
 
   return (
     <article className="group relative flex h-full flex-col">
@@ -195,20 +218,43 @@ export default function ProductCard({
         )}
         {lowStock && <p className="mt-1.5 text-[11px] text-wine">Only {product.stock} left</p>}
 
-        {/* Quick view: pick colour + size and add to bag without leaving the page */}
-        <div className="mt-auto pt-3">
+        {/* Add to bag (one size: straight in; sizes: quick view to choose) + quick view */}
+        <div className="mt-auto flex gap-1.5 pt-3">
+          {soldOut ? (
+            <Link
+              href={href}
+              aria-label={`${product.name} is sold out: get notified when it's back`}
+              className="flex h-10 min-w-0 flex-1 items-center justify-center rounded-[2px] border border-ink/25 text-[10px] font-medium uppercase tracking-[0.14em] text-ink-soft transition hover:border-ink hover:text-ink sm:text-[11px] sm:tracking-[0.2em]"
+            >
+              Notify me
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={addToBag}
+              aria-haspopup={directAdd ? undefined : "dialog"}
+              aria-label={directAdd ? `Add ${product.name} to bag` : `Add to bag: choose a size for ${product.name}`}
+              className="flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-[2px] bg-ink text-[10px] font-medium uppercase tracking-[0.14em] text-cream transition hover:bg-wine active:scale-[0.98] sm:text-[11px] sm:tracking-[0.2em]"
+            >
+              <svg className="hidden shrink-0 sm:block" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                <path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8L5 8z" />
+                <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
+              </svg>
+              <span className="truncate">Add to bag</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setQuickView(true)}
             aria-haspopup="dialog"
             aria-label={`Quick view: ${product.name}`}
-            className="flex h-10 w-full items-center justify-center gap-2 rounded-[2px] border border-ink/25 text-[10px] font-medium uppercase tracking-[0.2em] text-ink transition hover:border-ink hover:bg-ink hover:text-cream active:scale-[0.99] sm:text-[11px]"
+            title="Quick view"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] border border-ink/25 text-ink transition hover:border-ink hover:bg-ink hover:text-cream active:scale-[0.98]"
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
               <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
               <circle cx="12" cy="12" r="3" />
             </svg>
-            Quick view
           </button>
         </div>
       </div>
