@@ -15,6 +15,7 @@ import {
   tagsFor,
 } from "@/lib/catalog";
 import FavouriteButton from "./FavouriteButton";
+import PhotoMark from "./PhotoMark";
 import QuickView from "./QuickView";
 import StarRating from "./StarRating";
 
@@ -79,7 +80,7 @@ export default function ProductCard({
 
   return (
     <article className="group relative flex h-full flex-col">
-      <div className="group/media relative aspect-[4/5] overflow-hidden bg-cream-dark">
+      <div data-photo className="group/media relative aspect-[4/5] overflow-hidden bg-cream-dark">
         <Link href={href} tabIndex={-1} aria-hidden="true" className="absolute inset-0">
           <Image
             src={image}
@@ -102,6 +103,7 @@ export default function ProductCard({
             </span>
           )}
         </Link>
+        <PhotoMark />
         <span className="pointer-events-none absolute left-2 top-2 flex flex-col items-start gap-1 sm:left-3 sm:top-3">
           {soldOut && (
             <span className="bg-ink px-2 py-1 text-[9px] font-medium uppercase tracking-[0.18em] text-cream sm:text-[10px]">

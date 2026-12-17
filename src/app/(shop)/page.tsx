@@ -11,6 +11,7 @@ import VerifiedBadge from "@/components/VerifiedBadge";
 import ProductCard, { type ProductCardData } from "@/components/ProductCard";
 import StarRating from "@/components/StarRating";
 import Carousel from "@/components/Carousel";
+import PhotoMark from "@/components/PhotoMark";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import FavouritesReminder from "@/components/FavouritesReminder";
 import HeroSlider, { type HeroSlide } from "@/components/HeroSlider";
@@ -350,7 +351,7 @@ export default async function HomePage() {
         <Carousel label="Shop by category" itemClassName={categoryItem} centred>
           {shownCategories.map((c) => (
             <Link key={c.href} href={c.href} className="group block">
-              <span className="relative block aspect-[4/5] overflow-hidden bg-cream-dark">
+              <span data-photo className="relative block aspect-[4/5] overflow-hidden bg-cream-dark">
                 <Image
                   src={c.image}
                   alt={`${c.title} collection`}
@@ -358,6 +359,7 @@ export default async function HomePage() {
                   sizes="(max-width: 640px) 27vw, (max-width: 1024px) 19vw, 180px"
                   className="object-cover transition duration-700 ease-out group-hover:scale-[1.05]"
                 />
+                <PhotoMark />
               </span>
               <span className="mt-2.5 block text-center font-serif text-[15px] transition group-hover:text-gold sm:mt-3 sm:text-lg">
                 {c.title}
@@ -431,7 +433,7 @@ export default async function HomePage() {
             <Carousel label="The signature edit" itemClassName={signatureItem}>
               {signature.map((p) => (
                 <Link key={p.id} href={`/product/${p.slug}`} className="group block">
-                  <span className="relative block aspect-[4/5] overflow-hidden bg-surface">
+                  <span data-photo className="relative block aspect-[4/5] overflow-hidden bg-surface">
                     <Image
                       src={p.image}
                       alt={p.name}
@@ -439,6 +441,7 @@ export default async function HomePage() {
                       sizes="(max-width: 640px) 42vw, (max-width: 1024px) 27vw, 240px"
                       className="object-cover transition duration-700 ease-out group-hover:scale-[1.04]"
                     />
+                    <PhotoMark />
                   </span>
                   {p.style && (
                     <span className="mt-3 block text-[9.5px] uppercase tracking-[0.22em] text-ink-soft sm:text-[10px]">

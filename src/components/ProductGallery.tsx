@@ -1,15 +1,22 @@
 "use client";
 
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 import { colorPhotos, type ColorOption } from "@/lib/catalog";
+import PhotoMark from "./PhotoMark";
+
+// Loaded only when a shopper opens a photo.
+const PhotoZoom = dynamic(() => import("./PhotoZoom"), { ssr: false });
 
 /**
  * Product photos for the CHOSEN colour only: pick Black and only the black
  * photos show (main photo + its extra photos). The big photo slides: swipe
  * or scroll it, use the ‹ › buttons (they wrap round), the arrow keys, or
- * tap a small photo below. Choosing another colour starts again at that
- * colour's first photo. Used by the product page and the quick view.
+ * tap a small photo below. Tapping the big photo (or the magnifier button)
+ * opens it full screen to zoom (PhotoZoom). Faint marks (PhotoMark) sit on
+ * the photo. Choosing another colour starts again at that colour's first
+ * photo. Used by the product page and the quick view.
  */
 export default function ProductGallery({
   name,
@@ -67,14 +74,15 @@ function ColourPhotos({
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+  const [zoomAt, setZoomAt] = useState<number | null>(null);
   const many = photos.length > 1;
   const label = `${name}${colorName ? ` in ${colorName}` : ""}`;
 
-  function go(i: number) {
+  function go(i: number, instant = false) {
     const el = trackRef.current;
     if (!el) return;
     const n = (i + photos.length) % photos.length;
-    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const smooth = !instant && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollTo({ left: n * el.clientWidth, behavior: smooth ? "smooth" : "auto" });
     setActive(n);
   }
@@ -105,6 +113,7 @@ function ColourPhotos({
   return (
     <div onKeyDown={onKeyDown}>
       <div
+        data-photo
         className={`relative overflow-hidden bg-cream-dark ${
           compact ? "h-[32vh] min-h-52 md:h-auto md:aspect-[4/5]" : "aspect-[4/5]"
         }`}
@@ -134,10 +143,32 @@ function ColourPhotos({
                 sizes={compact ? "(max-width: 768px) 94vw, 460px" : "(max-width: 768px) 92vw, 560px"}
                 className="object-cover"
               />
+              {/* Tap the photo to open it full screen (keyboard: the magnifier button). */}
+              <button
+                type="button"
+                tabIndex={-1}
+                onClick={() => setZoomAt(i)}
+                aria-label={`Zoom photo ${i + 1}`}
+                className="absolute inset-0 cursor-zoom-in"
+              />
             </div>
           ))}
         </div>
+        <PhotoMark />
         {badge}
+        <button
+          type="button"
+          onClick={() => setZoomAt(active)}
+          aria-label="Open photo full screen to zoom"
+          className={`absolute z-10 flex items-center justify-center rounded-full bg-cream/90 text-ink shadow-md shadow-black/10 transition hover:bg-ink hover:text-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+            compact ? "bottom-2.5 left-2.5 h-9 w-9" : "bottom-3 left-3 h-10 w-10"
+          }`}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M8 11h6M11 8v6M20 20l-4-4" />
+          </svg>
+        </button>
         {many && (
           <>
             <button type="button" onClick={() => go(active - 1)} aria-label="Previous photo" className={`${arrow} ${arrowSize} left-2.5 sm:left-3`}>
@@ -176,6 +207,17 @@ function ColourPhotos({
             </button>
           ))}
         </div>
+      )}
+      {zoomAt !== null && (
+        <PhotoZoom
+          photos={photos}
+          start={zoomAt}
+          label={label}
+          onClose={(i) => {
+            setZoomAt(null);
+            if (i !== active) go(i, true);
+          }}
+        />
       )}
     </div>
   );

@@ -222,6 +222,26 @@ body {
   animation-fill-mode: forwards;
 }
 
+/* Product-photo marks (PhotoMark.tsx): many small, faint "RUBY CHOICE" marks
+   tiled over a photo so screenshots carry them. Each mark is drawn twice, dark
+   and light, so it shows on white backgrounds and on black garments alike.
+   Raise the fill-opacity values to make them stronger. */
+.photo-mark {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='112'%3E%3Cg font-family='Georgia,serif' font-size='9' letter-spacing='2.4'%3E%3Cg transform='rotate(-24 10 52)'%3E%3Ctext x='10.8' y='52.8' fill='white' fill-opacity='.38'%3ERUBY CHOICE%3C/text%3E%3Ctext x='10' y='52' fill='rgb(28,21,23)' fill-opacity='.17'%3ERUBY CHOICE%3C/text%3E%3C/g%3E%3Cg transform='rotate(-24 98 106)'%3E%3Ctext x='98.8' y='106.8' fill='white' fill-opacity='.38'%3ERUBY CHOICE%3C/text%3E%3Ctext x='98' y='106' fill='rgb(28,21,23)' fill-opacity='.17'%3ERUBY CHOICE%3C/text%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  background-size: 190px 112px;
+}
+
+/* Set on <html> by ContentGuard (storefront only): no iPhone long-press
+   "Save image" menu, no dragging photos out, no selecting them. */
+.protect-media img {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
 /* Horizontal carousels scroll without a visible scrollbar. */
 .no-scrollbar {
   scrollbar-width: none;

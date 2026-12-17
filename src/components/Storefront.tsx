@@ -11,6 +11,7 @@ import CartDrawer from "./CartDrawer";
 import AttributionCapture from "./AttributionCapture";
 import WelcomeOffer from "./WelcomeOffer";
 import PixelLoader from "./PixelLoader";
+import ContentGuard from "./ContentGuard";
 import { NotForStaff } from "./SessionProvider";
 
 /**
@@ -59,6 +60,8 @@ export default async function Storefront({ children, gated }: { children: React.
       <WhatsAppButton />
       <CartDrawer />
       <AttributionCapture />
+      {/* No right-click/long-press "Save image", no dragging photos out, no Ctrl+S. */}
+      <ContentGuard />
       {/* Not for the owner/staff, so their own browsing doesn't skew ad data. */}
       <NotForStaff>
         <WelcomeOffer />
