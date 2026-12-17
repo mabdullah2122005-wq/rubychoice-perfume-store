@@ -120,16 +120,66 @@ export function StatusBadge({ status }: { status: string }) {
   );
 }
 
-export function Pill({ children, tone = "neutral" }: { children: React.ReactNode; tone?: "neutral" | "good" | "warn" | "bad" }) {
+export function Pill({
+  children,
+  tone = "neutral",
+}: {
+  children: React.ReactNode;
+  /** `soldout` = solid claret, for "Sold out" / 0 in stock: meant to stand out. */
+  tone?: "neutral" | "good" | "warn" | "bad" | "soldout";
+}) {
   const tones = {
-    neutral: "bg-cream-dark text-ink-soft",
-    good: "bg-emerald-100 text-emerald-900",
-    warn: "bg-amber-100 text-amber-900",
-    bad: "bg-wine/10 text-wine",
+    neutral: "bg-cream-dark text-ink-soft font-medium",
+    good: "bg-emerald-100 text-emerald-900 font-medium",
+    warn: "bg-amber-100 text-amber-900 font-medium",
+    bad: "bg-wine/10 text-wine font-medium",
+    soldout: "bg-wine text-cream font-semibold",
   };
   return (
-    <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ${tones[tone]}`}>
+    <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wide ${tones[tone]}`}>
       {children}
+    </span>
+  );
+}
+
+/** Small product photo for admin tables; sold-out products get a faded photo
+ *  with a claret "Sold out" band across the bottom. */
+export function ProductThumb({ src, soldOut = false }: { src: string; soldOut?: boolean }) {
+  return (
+    <span className="relative block h-12 w-9 shrink-0 overflow-hidden rounded bg-cream-dark">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" className={`h-full w-full object-cover ${soldOut ? "opacity-50 grayscale" : ""}`} />
+      {soldOut && (
+        <span className="absolute inset-x-0 bottom-0 bg-wine py-px text-center text-[7px] font-bold uppercase leading-tight tracking-wide text-cream">
+          Sold out
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Stock cell for admin tables: solid "Sold out · 0" when nothing is left,
+ *  "Low" at 5 or fewer, and how many size/colour combinations are at 0. */
+export function StockMark({ stock, outSizes = 0, children }: { stock: number; outSizes?: number; children?: React.ReactNode }) {
+  if (stock <= 0) {
+    return (
+      <span className="inline-flex flex-col items-start gap-0.5">
+        <Pill tone="soldout">Sold out</Pill>
+        <span className="text-[11px] font-medium tabular-nums text-wine">0 in stock</span>
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex flex-col items-start gap-0.5">
+      <span className="inline-flex items-center gap-1.5">
+        {children ?? <span className="tabular-nums">{stock}</span>}
+        {stock <= 5 && <Pill tone="warn">Low</Pill>}
+      </span>
+      {outSizes > 0 && (
+        <span className="text-[11px] text-wine">
+          {outSizes} size{outSizes === 1 ? "" : "s"} at 0
+        </span>
+      )}
     </span>
   );
 }

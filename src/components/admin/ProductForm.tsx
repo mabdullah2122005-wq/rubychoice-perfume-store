@@ -358,6 +358,11 @@ export default function ProductForm({
   const cellValue = (size: string, uid: string) => qty[`${size}|${uid}`] ?? "";
   const subtotal = (uid: string) => sizeList.reduce((s, size) => s + (Number(cellValue(size, uid)) || 0), 0);
   const total = stockRows.reduce((sum, r) => sum + subtotal(r.uid), 0);
+  // An older product that still keeps one total isn't sold out just because
+  // its per-size table is empty, so it gets no sold-out marks until re-entered.
+  const marksOn = !(legacy && start.stock > 0);
+  const allOut = marksOn && total === 0;
+  const colorOut = (uid: string) => marksOn && subtotal(uid) === 0;
   function setCell(size: string, uid: string, value: string) {
     setQty((q) => ({ ...q, [`${size}|${uid}`]: value.replace(/\D/g, "").slice(0, 5) }));
   }
@@ -553,6 +558,7 @@ export default function ProductForm({
                       {colors.length > 1 && handle}
                       <span className="h-3 w-3 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: c.hex }} />
                       <span className="mr-1 text-ink">{c.name || "New colour"}</span>
+                      {colorOut(c.uid) && <SoldOutBadge />}
                       {firstBadge(c, i)}
                     </div>
                     <PhotoStrip photos={c.photos} onChange={(fn) => updatePhotos(c.uid, fn)} label={`${c.name || "Colour"} photos`} />
@@ -666,7 +672,10 @@ export default function ProductForm({
 
           {/* ---- Sizes, colours & stock ---- */}
           <div id="stock" className="scroll-mt-24">
-            <Panel title="Sizes, colours & stock" action={<span className="text-xs tabular-nums text-ink-soft">{total} in stock</span>}>
+            <Panel
+              title="Sizes, colours & stock"
+              action={allOut ? <SoldOutBadge>Sold out · 0 in stock</SoldOutBadge> : <span className="text-xs tabular-nums text-ink-soft">{total} in stock</span>}
+            >
               <div className="space-y-5">
                 {/* Size type + choices */}
                 <div>
@@ -762,6 +771,7 @@ export default function ProductForm({
                             value={c.name}
                             onChange={(e) => updateColor(c.uid, { name: e.target.value.replace(/\|/g, "") })}
                           />
+                          {colorOut(c.uid) && <SoldOutBadge />}
                           {firstBadge(c, i)}
                           <button
                             type="button"
@@ -865,6 +875,11 @@ export default function ProductForm({
                                 ) : (
                                   "In stock"
                                 )}
+                                {colors.length > 0 && colorOut(r.uid) && (
+                                  <span className="mt-1 block">
+                                    <SoldOutBadge />
+                                  </span>
+                                )}
                               </th>
                             ))}
                             {mode === "bra" && <th className="w-8" aria-label="Remove" />}
@@ -890,6 +905,7 @@ export default function ProductForm({
                                       label={`${sizeLabel(s)}${r.name ? ` in ${r.name}` : ""}`}
                                       value={cellValue(s, r.uid)}
                                       onChange={(v) => setCell(s, r.uid, v)}
+                                      markZero={marksOn}
                                     />
                                   </td>
                                 ))}
@@ -915,7 +931,12 @@ export default function ProductForm({
                             <tr className="border-t border-parchment text-xs text-ink-soft">
                               <td colSpan={mode === "bra" ? 2 : 1} className="py-2 pr-3">Total</td>
                               {stockRows.map((r) => (
-                                <td key={r.uid || "none"} className="px-1 py-2 text-center tabular-nums">{subtotal(r.uid)}</td>
+                                <td
+                                  key={r.uid || "none"}
+                                  className={`px-1 py-2 text-center tabular-nums ${colorOut(r.uid) ? "font-semibold text-wine" : ""}`}
+                                >
+                                  {subtotal(r.uid)}
+                                </td>
                               ))}
                               {mode === "bra" && <td />}
                             </tr>
@@ -1129,6 +1150,8 @@ export default function ProductForm({
         </button>
         {error ? (
           <p className="text-sm text-wine" role="alert">{error}</p>
+        ) : allOut ? (
+          <SoldOutBadge>Sold out · 0 in stock</SoldOutBadge>
         ) : (
           <p className="text-xs text-ink-soft">{total} in stock</p>
         )}
@@ -1162,17 +1185,41 @@ function ChipRow({
   );
 }
 
-function StockInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+/** Solid claret "Sold out" pill: meant to be impossible to miss. */
+function SoldOutBadge({ children = "Sold out" }: { children?: React.ReactNode }) {
+  return (
+    <span className="inline-block shrink-0 whitespace-nowrap rounded-full bg-wine px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cream">
+      {children}
+    </span>
+  );
+}
+
+function StockInput({
+  label,
+  value,
+  onChange,
+  markZero = true,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  /** Tint empty / 0 cells red so sold-out sizes stand out. */
+  markZero?: boolean;
+}) {
   const out = value === "" || value === "0";
   return (
     <input
-      aria-label={`Stock of ${label}`}
+      aria-label={`Stock of ${label}${out && markZero ? " (sold out)" : ""}`}
       inputMode="numeric"
       placeholder="0"
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className={`h-9 w-16 rounded border px-1 text-center text-sm tabular-nums outline-none transition focus:border-gold ${
-        out ? "border-parchment bg-cream/60 text-ink-soft placeholder:text-ink-soft/50" : "border-ink/25 bg-surface text-ink"
+        !out
+          ? "border-ink/25 bg-surface text-ink"
+          : markZero
+            ? "border-wine/35 bg-wine/[0.06] font-medium text-wine placeholder:text-wine/70"
+            : "border-parchment bg-cream/60 text-ink-soft placeholder:text-ink-soft/50"
       }`}
     />
   );

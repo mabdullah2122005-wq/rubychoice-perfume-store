@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { param, unitsSoldSince, waitingByProduct, type SearchParams } from "@/lib/admin-data";
-import { PageHeader, Panel, Table, SearchForm, Empty, Pill, Stat } from "@/components/admin/ui";
+import { PageHeader, Panel, Table, SearchForm, Empty, Pill, Stat, ProductThumb, StockMark } from "@/components/admin/ui";
 import StockEditor from "@/components/admin/StockEditor";
 import { parseStringList } from "@/lib/catalog";
 import { requireArea } from "@/lib/staff";
@@ -112,13 +112,10 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
               const days = p.stock <= 0 ? 0 : perDay > 0 ? Math.round(p.stock / perDay) : null;
               const wait = waiting.get(p.id) ?? 0;
               return (
-                <tr key={p.id} className="hover:bg-cream/60">
+                <tr key={p.id} className={p.stock <= 0 ? "bg-wine/[0.04] hover:bg-wine/[0.07]" : "hover:bg-cream/60"}>
                   <td>
                     <div className="flex items-center gap-3">
-                      <span className="block h-12 w-9 shrink-0 overflow-hidden rounded bg-cream-dark">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={p.image} alt="" className="h-full w-full object-cover" />
-                      </span>
+                      <ProductThumb src={p.image} soldOut={p.stock <= 0} />
                       <div className="min-w-0">
                         <Link href={`/admin/products/${p.id}/edit`} className="block max-w-[240px] truncate font-medium hover:underline">
                           {p.name}
@@ -131,7 +128,7 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
                   <td className="tabular-nums">{s30}</td>
                   <td>
                     {p.stock <= 0 ? (
-                      <Pill tone="bad">Sold out</Pill>
+                      <span className="text-ink-soft">—</span>
                     ) : days === null ? (
                       <span className="text-ink-soft">—</span>
                     ) : (
@@ -142,16 +139,13 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
                   <td>
                     {p._count.variants > 0 ? (
                       // Stock per size: changed on the product page.
-                      <div className="text-right">
-                        <Link href={`/admin/products/${p.id}/edit#stock`} className="tabular-nums font-medium hover:underline">
-                          {p.stock} <span className="text-xs font-normal text-ink-soft">· by size →</span>
+                      <div>
+                        <StockMark stock={p.stock} outSizes={parseStringList(p.soldOut).length}>
+                          <span className="tabular-nums font-medium">{p.stock}</span>
+                        </StockMark>
+                        <Link href={`/admin/products/${p.id}/edit#stock`} className="block text-xs text-ink-soft hover:text-ink hover:underline">
+                          {p.stock <= 0 ? "Restock by size →" : "Edit by size →"}
                         </Link>
-                        {(() => {
-                          const out = parseStringList(p.soldOut).length;
-                          return out > 0 && p.stock > 0 ? (
-                            <p className="text-[11px] text-wine">{out} size{out === 1 ? "" : "s"} sold out</p>
-                          ) : null;
-                        })()}
                       </div>
                     ) : (
                       <StockEditor key={`${p.id}-${p.stock}`} productId={p.id} stock={p.stock} />

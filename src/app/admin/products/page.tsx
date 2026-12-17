@@ -4,8 +4,9 @@ import { db } from "@/lib/db";
 import { site } from "@/lib/site";
 import { formatPrice } from "@/lib/format";
 import { param, type SearchParams } from "@/lib/admin-data";
-import { PageHeader, Panel, Table, SearchForm, Empty, Pill } from "@/components/admin/ui";
+import { PageHeader, Panel, Table, SearchForm, Empty, Pill, ProductThumb, StockMark } from "@/components/admin/ui";
 import DeleteProductButton from "@/components/admin/DeleteProductButton";
+import { parseStringList } from "@/lib/catalog";
 import { requireArea } from "@/lib/staff";
 
 export const metadata = { title: "Products" };
@@ -14,6 +15,7 @@ const VIEWS = [
   { key: "all", label: "All" },
   { key: "live", label: "Live" },
   { key: "hidden", label: "Hidden" },
+  { key: "soldout", label: "Sold out" },
   { key: "featured", label: "Featured" },
   { key: "sale", label: "On sale" },
 ];
@@ -28,6 +30,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
   const where: Prisma.ProductWhereInput = {
     ...(view === "live" ? { published: true } : view === "hidden" ? { published: false } : view === "featured" ? { featured: true } : {}),
     ...(view === "sale" ? { compareAtCents: { not: null } } : {}),
+    ...(view === "soldout" ? { stock: { lte: 0 } } : {}),
     ...(category ? { category } : {}),
     ...(q
       ? {
@@ -40,9 +43,10 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
       : {}),
   };
 
-  const [products, total] = await Promise.all([
+  const [products, total, soldOutCount] = await Promise.all([
     db.product.findMany({ where, orderBy: [{ published: "desc" }, { createdAt: "desc" }] }),
     db.product.count(),
+    db.product.count({ where: { stock: { lte: 0 } } }),
   ]);
 
   const qs = (over: Record<string, string | undefined>) => {
@@ -81,6 +85,9 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
               }`}
             >
               {v.label}
+              {v.key === "soldout" && soldOutCount > 0 && (
+                <span className="ml-1.5 rounded-full bg-wine px-1.5 py-px text-[10px] font-semibold tabular-nums text-cream">{soldOutCount}</span>
+              )}
             </Link>
           ))}
         </div>
@@ -117,13 +124,10 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
         ) : (
           <Table head={["Product", "Category", "Price", "Stock", "Status", ""]}>
             {products.map((p) => (
-              <tr key={p.id} className="hover:bg-cream/60">
+              <tr key={p.id} className={p.stock <= 0 ? "bg-wine/[0.04] hover:bg-wine/[0.07]" : "hover:bg-cream/60"}>
                 <td>
                   <div className="flex items-center gap-3">
-                    <span className="block h-12 w-9 shrink-0 overflow-hidden rounded bg-cream-dark">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={p.image} alt="" className="h-full w-full object-cover" />
-                    </span>
+                    <ProductThumb src={p.image} soldOut={p.stock <= 0} />
                     <div className="min-w-0">
                       <Link href={`/admin/products/${p.id}/edit`} className="block max-w-[260px] truncate font-medium hover:underline">
                         {p.name}
@@ -140,7 +144,9 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
                   {formatPrice(p.priceCents)}
                   {p.compareAtCents && <span className="block text-xs text-ink-soft line-through">{formatPrice(p.compareAtCents)}</span>}
                 </td>
-                <td className={`tabular-nums ${p.stock <= 5 ? "font-medium text-wine" : ""}`}>{p.stock}</td>
+                <td>
+                  <StockMark stock={p.stock} outSizes={parseStringList(p.soldOut).length} />
+                </td>
                 <td>
                   <div className="flex flex-wrap gap-1">
                     <Pill tone={p.published ? "good" : "neutral"}>{p.published ? "Live" : "Hidden"}</Pill>
