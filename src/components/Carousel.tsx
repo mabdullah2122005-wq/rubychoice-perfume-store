@@ -11,10 +11,13 @@ export default function Carousel({
   children,
   label,
   itemClassName,
+  centred = false,
 }: {
   children: React.ReactNode;
   label: string;
   itemClassName: string;
+  /** Centre the items when they all fit; when they overflow it scrolls from the start as usual. */
+  centred?: boolean;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [canPrev, setCanPrev] = useState(false);
@@ -53,7 +56,11 @@ export default function Carousel({
         role="region"
         aria-label={label}
         tabIndex={0}
-        className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0"
+        /* "safe center": centred when everything fits, start-aligned when it
+           overflows (plain center would cut off the first items). */
+        className={`no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0 ${
+          centred ? "[justify-content:safe_center]" : ""
+        }`}
       >
         {Children.map(children, (child) => (
           // items-stretch on the track + h-full on the child = equal-height cards

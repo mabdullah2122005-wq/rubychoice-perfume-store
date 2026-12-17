@@ -159,27 +159,3 @@ export async function getProductPage(slug: string) {
     verified: new Set(data.verified),
   };
 }
-
-/**
- * Photo for each homepage category tile: the newest featured product in that
- * collection (real product photos instead of stock pictures), or null.
- */
-export const getCategoryPhotos = unstable_cache(
-  async (slugs: string[]): Promise<Record<string, string | null>> => {
-    const photos = await Promise.all(
-      slugs.map(async (slug) => {
-        const c = collections.find((x) => x.slug === slug);
-        if (!c) return null;
-        const p = await db.product.findFirst({
-          where: buildWhere(parseShopQuery({}, c.filter)),
-          orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
-          select: { image: true },
-        });
-        return p?.image ?? null;
-      })
-    );
-    return Object.fromEntries(slugs.map((s, i) => [s, photos[i]]));
-  },
-  ["category-photos-v1"],
-  TAGS
-);

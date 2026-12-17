@@ -14,7 +14,7 @@ import Carousel from "@/components/Carousel";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import FavouritesReminder from "@/components/FavouritesReminder";
 import HeroSlider, { type HeroSlide } from "@/components/HeroSlider";
-import { emptyCollectionSlugs, getCategoryPhotos } from "@/lib/catalog-cache";
+import { emptyCollectionSlugs } from "@/lib/catalog-cache";
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
   // Stays findable even while the store is closed (the (shop) layout keeps
@@ -117,26 +117,27 @@ const heroSlides: HeroSlide[] = [
   },
 ];
 
-// "Shop by category": one compact row of tiles, in the same order as the
-// header menu. All seven fit in one line on desktop; on smaller screens the
-// row slides sideways (swipe, or the arrows on tablets). Each tile shows a
-// real product from that category (its featured / newest piece); the photos
-// below are only used until a category has products, and empty categories
-// are left out.
+// "Shop by category": one centred row of tiles, in the same order as the
+// header menu. Every tile has its own styled cover photo (a scene, not a
+// product cut-out); `pos` is the crop centre for the 4:5 tile. Empty
+// categories are left out and the rest stay centred. On smaller screens the
+// row slides sideways (swipe, or the arrows on tablets).
 const categories = [
   { href: "/shop/bras", title: "Bras", image: "/editorial/bra-blue-lace-hanger.jpg", pos: "object-[50%_40%]" },
   { href: "/shop/panties", title: "Panties", image: photo("briefs-pastel"), pos: "" },
   { href: "/shop/bra-panty-sets", title: "Sets", image: photo("cami-set-black-satin"), pos: "object-[50%_30%]" },
-  { href: "/shop/nightwear", title: "Nightwear", image: "/editorial/pyjamas-white.jpg", pos: "object-[52%_40%]" },
+  { href: "/shop/nightwear", title: "Nightwear", image: "/editorial/pyjamas-white.jpg", pos: "object-[50%_35%]" },
   { href: "/shop/shapewear", title: "Shapewear", image: photo("brief-nude-lace"), pos: "" },
-  { href: "/shop/camisoles-slips", title: "Camisoles", image: photo("camisoles-stack"), pos: "" },
-  { href: "/shop/bridal-lingerie", title: "Bridal", image: "/editorial/lace-white.jpg", pos: "" },
+  { href: "/shop/camisoles-slips", title: "Camisoles", image: photo("slip-black-lace"), pos: "object-[50%_40%]" },
+  { href: "/shop/bridal-lingerie", title: "Bridal", image: "/editorial/bridal-campaign.jpg", pos: "object-[62%_35%]" },
 ];
 
 // Category tile widths: a peek of the next tile on phones invites a swipe;
-// all seven in one row from lg up (6 gaps of 16px between them).
+// six fit across a tablet (5 gaps of 16px); from lg up every tile is one
+// seventh of the row (6 gaps), so the tiles keep their size whether 6 or 7
+// categories show, centred.
 const categoryItem =
-  "w-[27vw] min-[420px]:w-[24vw] sm:w-[19vw] md:w-[15vw] lg:w-[calc((100%-96px)/7)]";
+  "w-[27vw] min-[420px]:w-[24vw] sm:w-[19vw] md:w-[calc((100%-80px)/6)] lg:w-[calc((100%-96px)/7)]";
 
 // Signature-edit tile widths: five in a row from lg up (4 gaps of 16px).
 const signatureItem =
@@ -322,18 +323,11 @@ function CompactHeader({
 
 export default async function HomePage() {
   const slugOf = (href: string) => href.replace("/shop/", "");
-  const [{ bestSellers, signature, arrivals, testimonials, rating, verifiedIds }, empty, photos] = await Promise.all([
+  const [{ bestSellers, signature, arrivals, testimonials, rating, verifiedIds }, empty] = await Promise.all([
     getHomeData(),
     emptyCollectionSlugs(),
-    getCategoryPhotos(categories.map((c) => slugOf(c.href))),
   ]);
-  const shownCategories = categories
-    .filter((c) => !empty.includes(slugOf(c.href)))
-    .map((c) => {
-      const photo = photos[slugOf(c.href)];
-      // Product photos are framed whole (4:5), so no custom crop.
-      return photo ? { ...c, image: photo, pos: "" } : c;
-    });
+  const shownCategories = categories.filter((c) => !empty.includes(slugOf(c.href)));
 
   return (
     <div>
@@ -343,21 +337,21 @@ export default async function HomePage() {
       {/* Saved-for-later reminder (only for returning shoppers with favourites) */}
       <FavouritesReminder />
 
-      {/* ————— Shop by category: one compact row that slides sideways ————— */}
+      {/* ————— Shop by category: one centred row that slides sideways on small screens ————— */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
-        <CompactHeader
-          eyebrow="Shop by category"
-          title="The"
-          accent="collections"
-          link={{ href: "/shop", label: "Shop all" }}
-        />
-        <Carousel label="Shop by category" itemClassName={categoryItem}>
+        <div className="mb-7 text-center sm:mb-9">
+          <p className="eyebrow eyebrow-center">Shop by category</p>
+          <h2 className="mt-3 font-serif text-[1.75rem] leading-[1.1] tracking-[-0.01em] sm:text-[2.3rem]">
+            The <em className="font-normal text-gold">collections</em>
+          </h2>
+        </div>
+        <Carousel label="Shop by category" itemClassName={categoryItem} centred>
           {shownCategories.map((c) => (
             <Link key={c.href} href={c.href} className="group block">
               <span className="relative block aspect-[4/5] overflow-hidden bg-cream-dark">
                 <Image
                   src={c.image}
-                  alt=""
+                  alt={`${c.title} collection`}
                   fill
                   sizes="(max-width: 640px) 27vw, (max-width: 1024px) 19vw, 180px"
                   className={`object-cover transition duration-700 ease-out group-hover:scale-[1.05] ${c.pos}`}
@@ -369,6 +363,14 @@ export default async function HomePage() {
             </Link>
           ))}
         </Carousel>
+        <div className="mt-7 text-center sm:mt-9">
+          <Link href="/shop" className="link-caps text-ink">
+            Shop all
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </Link>
+        </div>
       </section>
 
       {/* ————— Best sellers ————— */}
