@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useFollow } from "../useFollow";
 import { callApi, statusClass } from "./client-utils";
 
 type Prefs = { emailOrders: boolean; emailMoney: boolean; emailStore: boolean; dailySummary: boolean; monthlyReport: boolean };
@@ -15,7 +16,7 @@ const OPTIONS: { key: keyof Prefs; label: string; note: string }[] = [
 
 /** Which emails a partner gets. Everything is always visible in the admin activity feed. */
 export default function PartnerPrefs({ partnerId, name, initial }: { partnerId: string; name: string; initial: Prefs }) {
-  const [prefs, setPrefs] = useState<Prefs>(initial);
+  const [prefs, setPrefs] = useFollow<Prefs>(initial);
   const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   async function toggle(key: keyof Prefs, value: boolean) {

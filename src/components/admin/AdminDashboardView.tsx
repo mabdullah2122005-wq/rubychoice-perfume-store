@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/admin/AdminLink";
 import type { DashboardData, HomeAccess } from "@/lib/admin-dashboard";
 import { formatPrice, formatOrderNumber } from "@/lib/format";
 import { PKT_OFFSET } from "@/lib/admin-utils";

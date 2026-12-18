@@ -11,12 +11,15 @@ const rs = (cents: number) => `Rs ${Math.round(cents / 100).toLocaleString("en-P
 /** What each product costs the business: powers "cost of items sold" profit and margins. */
 export default function ProductCostEditor({ products }: { products: P[] }) {
   const router = useRouter();
-  const [values, setValues] = useState<Record<string, string>>(Object.fromEntries(products.map((p) => [p.id, centsToRupees(p.costCents)])));
+  // Only what was typed: every other box shows the saved cost, also after the
+  // page refreshes itself (new products, or a cost saved somewhere else).
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const shown = (p: P) => edits[p.id] ?? centsToRupees(p.costCents);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   const changed = products.filter((p) => {
-    const v = values[p.id]?.trim() ?? "";
+    const v = shown(p).trim();
     const cents = v === "" ? null : rupeesToCents(v);
     return cents !== p.costCents;
   });
@@ -24,7 +27,7 @@ export default function ProductCostEditor({ products }: { products: P[] }) {
   async function save() {
     const costs = [];
     for (const p of changed) {
-      const v = values[p.id].trim();
+      const v = shown(p).trim();
       const cents = v === "" ? null : rupeesToCents(v);
       if (cents !== null && (!Number.isFinite(cents) || cents < 0)) {
         setStatus({ kind: "error", text: `Check the cost of ${p.name}.` });
@@ -57,7 +60,7 @@ export default function ProductCostEditor({ products }: { products: P[] }) {
           </thead>
           <tbody className="divide-y divide-parchment/70">
             {products.map((p) => {
-              const v = values[p.id]?.trim() ?? "";
+              const v = shown(p).trim();
               const cost = v === "" ? null : rupeesToCents(v);
               const margin = cost !== null && Number.isFinite(cost) ? p.priceCents - cost : null;
               return (
@@ -72,8 +75,8 @@ export default function ProductCostEditor({ products }: { products: P[] }) {
                       aria-label={`Cost of ${p.name}`}
                       inputMode="decimal"
                       className="field !w-28 !py-1.5"
-                      value={values[p.id] ?? ""}
-                      onChange={(e) => setValues((s) => ({ ...s, [p.id]: e.target.value }))}
+                      value={shown(p)}
+                      onChange={(e) => setEdits((s) => ({ ...s, [p.id]: e.target.value }))}
                       placeholder="not set"
                     />
                   </td>

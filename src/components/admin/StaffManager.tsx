@@ -75,7 +75,13 @@ function MemberRow({ m, areas }: { m: Member; areas: AreaInfo[] }) {
         </div>
         <div className="flex items-center gap-4">
           {!editing && (
-            <button type="button" onClick={() => setEditing(true)} className="text-xs uppercase tracking-wider text-gold-dark hover:underline">
+            <button
+              type="button"
+              onClick={() => {
+                setValue(m.areas);
+                setEditing(true);
+              }}
+              className="text-xs uppercase tracking-wider text-gold-dark hover:underline">
               Edit access
             </button>
           )}

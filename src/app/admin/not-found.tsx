@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/admin/AdminLink";
 
 /** Friendly 404 inside the admin chrome. */
 export default function AdminNotFound() {

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/admin/AdminLink";
 import { getStoreSettings, storefrontClosed } from "@/lib/settings";
 import SettingsForm from "@/components/admin/SettingsForm";
 import { requireArea } from "@/lib/staff";

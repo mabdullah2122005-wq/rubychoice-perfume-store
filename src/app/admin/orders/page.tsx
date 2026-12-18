@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/admin/AdminLink";
 import { db } from "@/lib/db";
 import { site } from "@/lib/site";
 import { formatPrice, formatOrderNumber } from "@/lib/format";

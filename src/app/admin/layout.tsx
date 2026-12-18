@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getStoreSettings, storefrontClosed } from "@/lib/settings";
 import { NEEDS_ACTION } from "@/lib/admin-utils";
 import { getBackOfficeUser, can } from "@/lib/staff";
+import { adminPulse } from "@/lib/pulse";
 import AdminShell from "@/components/admin/AdminShell";
 
 export const metadata = { title: { default: "Admin", template: "%s · Admin" }, robots: { index: false } };
@@ -19,7 +20,8 @@ export default async function AdminLayout({
 
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const zero = Promise.resolve(0);
-  const [settings, needsAction, newMessages, lowStock] = await Promise.all([
+  const [pulse, settings, needsAction, newMessages, lowStock] = await Promise.all([
+    adminPulse(),
     getStoreSettings(),
     can(user, "orders") ? db.order.count({ where: { status: { in: NEEDS_ACTION } } }) : zero,
     can(user, "inbox") ? db.contactMessage.count({ where: { createdAt: { gte: weekAgo } } }) : zero,
@@ -34,6 +36,7 @@ export default async function AdminLayout({
         areas={user.areas}
         storeLive={!storefrontClosed(settings)}
         storeMode={settings.mode}
+        pulse={pulse}
         badges={{ orders: needsAction, messages: newMessages, lowStock }}
       >
         {children}

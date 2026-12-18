@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/admin/AdminLink";
 import { db } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { param, type SearchParams } from "@/lib/admin-data";

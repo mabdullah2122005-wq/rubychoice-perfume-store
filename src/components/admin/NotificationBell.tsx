@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/admin/AdminLink";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { STORE_CHANGED } from "./LiveRefresh";
 
 type Event = {
   id: string;
@@ -38,7 +39,7 @@ function timeAgo(iso: string, now = Date.now()): string {
   return new Intl.DateTimeFormat("en-PK", { day: "numeric", month: "short", timeZone: "Asia/Karachi" }).format(new Date(iso));
 }
 
-/** Admin top-bar bell: what's happening in the business, checked every minute. */
+/** Admin top-bar bell: what's happening in the business, loaded again whenever LiveRefresh sees a change. */
 export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [events, setEvents] = useState<Event[]>([]);
@@ -57,21 +58,16 @@ export default function NotificationBell() {
       setSeenAt(data.seenAt ?? null);
       setLoaded(true);
     } catch {
-      /* offline: try again next minute */
+      /* offline: the next change loads it again */
     }
   }, []);
 
   useEffect(() => {
     const first = setTimeout(load, 0);
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") load();
-    }, 60_000);
-    const onFocus = () => load();
-    window.addEventListener("focus", onFocus);
+    window.addEventListener(STORE_CHANGED, load);
     return () => {
       clearTimeout(first);
-      clearInterval(timer);
-      window.removeEventListener("focus", onFocus);
+      window.removeEventListener(STORE_CHANGED, load);
     };
   }, [load]);
 

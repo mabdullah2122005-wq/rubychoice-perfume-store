@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from "@/lib/finance-shared";
+import { useFollow } from "../useFollow";
 import { callApi, centsToRupees, rupeesToCents, statusClass } from "./client-utils";
 
 const METHODS = [
@@ -25,9 +26,9 @@ export default function FinanceSettingsForm({
   initial: { profitMethod: "SIMPLE" | "COGS"; openingCashCents: number; budgets: Partial<Record<ExpenseCategory, number>> };
 }) {
   const router = useRouter();
-  const [method, setMethod] = useState(initial.profitMethod);
-  const [opening, setOpening] = useState(centsToRupees(initial.openingCashCents || null));
-  const [budgets, setBudgets] = useState<Record<string, string>>(
+  const [method, setMethod] = useFollow(initial.profitMethod);
+  const [opening, setOpening] = useFollow(centsToRupees(initial.openingCashCents || null));
+  const [budgets, setBudgets] = useFollow<Record<string, string>>(
     Object.fromEntries(Object.entries(initial.budgets).map(([k, v]) => [k, centsToRupees(v)]))
   );
   const [busy, setBusy] = useState(false);

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/admin/AdminLink";
 import { formatPrice } from "@/lib/format";
 import { RANGES } from "@/lib/admin-utils";
 import { getAnalytics } from "@/lib/admin-analytics";

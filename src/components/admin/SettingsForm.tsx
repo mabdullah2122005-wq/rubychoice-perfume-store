@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useFollow } from "./useFollow";
 
 type Mode = "LIVE" | "COMING_SOON" | "MAINTENANCE";
 
@@ -46,7 +47,7 @@ export default function SettingsForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
-  const [form, setForm] = useState({
+  const [form, setForm] = useFollow({
     mode: initial.mode,
     coverTitle: initial.coverTitle,
     coverMessage: initial.coverMessage,

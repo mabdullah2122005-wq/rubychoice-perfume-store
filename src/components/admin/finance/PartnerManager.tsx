@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { equalShares } from "@/lib/finance-shared";
+import { useFollow } from "../useFollow";
 import { callApi, statusClass } from "./client-utils";
 
 type Row = {
@@ -39,7 +40,7 @@ export default function PartnerManager({
     active: true,
     joinedOn: defaultJoinedOn,
   });
-  const [rows, setRows] = useState<Row[]>(() =>
+  const [rows, setRows] = useFollow<Row[]>(
     partners.length
       ? partners.map((p) => ({ key: p.id, id: p.id, name: p.name, email: p.email, phone: p.phone, share: bpsToPct(p.shareBps), active: p.active, joinedOn: p.joinedOn }))
       : equalShares(3).map((bps, i) => blank(bps, `first-${i}`)) // fixed keys: same on server and browser

@@ -1,5 +1,5 @@
 // Shared back-office building blocks (server-safe: no hooks).
-import Link from "next/link";
+import Link from "@/components/admin/AdminLink";
 import { STATUS_STYLES } from "@/lib/admin-utils";
 
 export function PageHeader({

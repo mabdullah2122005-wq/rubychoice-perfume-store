@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/admin/AdminLink";
+import { useFollow } from "./useFollow";
 
 const SUGGESTED = ["vip", "gift", "exchange", "return", "fake order", "call again"];
 
 /** Add/remove tags on an order; each tag links to the filtered orders list. */
 export default function OrderTags({ orderId, initial }: { orderId: string; initial: string[] }) {
   const router = useRouter();
-  const [tags, setTags] = useState(initial);
+  const [tags, setTags] = useFollow(initial);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

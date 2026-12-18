@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/admin/AdminLink";
 import { formatPrice, formatDate } from "@/lib/format";
 import { waLink } from "@/lib/admin-utils";
 import { getCustomers, filterCustomers, pageParam, CUSTOMER_SEGMENTS, type SearchParams } from "@/lib/admin-data";

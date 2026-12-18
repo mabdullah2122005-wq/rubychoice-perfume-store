@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useFollow } from "./useFollow";
 
 type Pixels = { metaPixelId: string; ga4Id: string; tiktokPixelId: string };
 
@@ -27,8 +28,8 @@ const FIELDS: { key: keyof Pixels; label: string; placeholder: string; help: str
 ];
 
 export default function PixelSettingsForm({ initial }: { initial: Pixels }) {
-  const [values, setValues] = useState<Pixels>(initial);
-  const [saved, setSaved] = useState<Pixels>(initial);
+  const [values, setValues] = useFollow<Pixels>(initial);
+  const [saved, setSaved] = useFollow<Pixels>(initial);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const router = useRouter();

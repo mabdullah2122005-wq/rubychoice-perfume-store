@@ -234,16 +234,36 @@ function RupeeInput({
   );
 }
 
-export default function ProductForm({
-  productId,
-  initial,
-  canSeeCost,
-}: {
+type ProductFormProps = {
   productId?: string;
   initial?: ProductFormValues;
   /** Owner and finance staff only. */
   canSeeCost: boolean;
-}) {
+};
+
+/**
+ * The form keeps the numbers it was opened with from the first touch on: the
+ * admin refreshes itself, and saving works out "what changed" by comparing the
+ * typed stock with the stock that was loaded. Until it is touched it starts
+ * again with the new data (e.g. an order just took a piece).
+ */
+export default function ProductForm(props: ProductFormProps) {
+  const [touched, setTouched] = useState(false);
+  const [loaded, setLoaded] = useState({ initial: props.initial, round: 0 });
+  if (!touched && JSON.stringify(props.initial) !== JSON.stringify(loaded.initial)) {
+    setLoaded({ initial: props.initial, round: loaded.round + 1 });
+  }
+  const touch = () => setTouched(true);
+  return (
+    // onInput must not be the capture version: the page would be drawn again
+    // before the box's own onChange runs, which puts its old text back.
+    <div data-live-hold onPointerDownCapture={touch} onKeyDownCapture={touch} onInput={touch} onDropCapture={touch}>
+      <Form key={loaded.round} {...props} initial={loaded.initial} />
+    </div>
+  );
+}
+
+function Form({ productId, initial, canSeeCost }: ProductFormProps) {
   const router = useRouter();
   const start = initial ?? empty;
   const isNew = !productId;

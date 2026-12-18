@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/admin/AdminLink";
 import type { CustomerWishlist, WishlistProduct } from "@/lib/favourites";
 import { formatPrice } from "@/lib/format";
 import { Empty, Panel, Pill, ProductThumb } from "./ui";

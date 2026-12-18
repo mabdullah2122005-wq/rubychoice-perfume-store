@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/admin/AdminLink";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import LiveRefresh from "./LiveRefresh";
 import NotificationBell from "./NotificationBell";
 
 type Badges = { orders: number; messages: number; lowStock: number };
@@ -96,6 +97,7 @@ export default function AdminShell({
   areas,
   storeLive,
   storeMode,
+  pulse,
   badges,
   children,
 }: {
@@ -104,6 +106,8 @@ export default function AdminShell({
   areas: string[];
   storeLive: boolean;
   storeMode: string;
+  /** Changes whenever anything in the store changes (lib/pulse.ts). */
+  pulse: string;
   badges: Badges;
   children: React.ReactNode;
 }) {
@@ -189,6 +193,7 @@ export default function AdminShell({
           {storeLive ? "Store live" : storeMode === "MAINTENANCE" ? "Maintenance" : "Coming soon"}
         </Link>
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+          <LiveRefresh pulse={pulse} />
           <span className="hidden text-xs text-ink-soft md:inline">{email}</span>
           <NotificationBell />
           {/* Plain link (not prefetched): /api/preview turns on the owner/staff

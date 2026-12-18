@@ -1,5 +1,5 @@
 // Month switcher for finance pages (server-safe links, Pakistan-time months).
-import Link from "next/link";
+import Link from "@/components/admin/AdminLink";
 import { monthLabel, shiftMonth } from "@/lib/finance-shared";
 
 export default function MonthNav({
