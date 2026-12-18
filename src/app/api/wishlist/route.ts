@@ -1,74 +1,45 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { wishlistToggleSchema } from "@/lib/validation";
-import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
+import { wishlistSyncSchema } from "@/lib/validation";
+import { csrfGuard, getClientIp, jsonError, readJson, zodErrorResponse } from "@/lib/http";
+import { rateLimit } from "@/lib/rate-limit";
 
-export async function GET() {
-  const user = await getCurrentUser();
-  if (!user) return jsonError("Sign in to view your wishlist.", 401);
-
-  const items = await db.wishlistItem.findMany({
-    where: { userId: user.id },
-    orderBy: { createdAt: "desc" },
-    select: {
-      product: {
-        select: {
-          id: true,
-          slug: true,
-          name: true,
-          tagline: true,
-          category: true,
-          priceCents: true,
-          compareAtCents: true,
-          colors: true,
-          images: true,
-          sizeOptions: true,
-          soldOut: true,
-          stock: true,
-          image: true,
-          published: true,
-        },
-      },
-    },
-  });
-  return NextResponse.json({
-    products: items.map((i) => i.product).filter((p) => p.published),
-  });
-}
-
-/** Toggles a product in the wishlist; returns the new state. */
+/**
+ * Saves a copy of one device's hearted products (FavouritesSync), shown to the
+ * owner as the "Customer wishlist". Gets the whole list each time: products
+ * no longer on it are removed, new ones added. No account needed; when signed
+ * in, the device's rows are linked to the account.
+ */
 export async function POST(request: NextRequest) {
   try {
     const csrf = csrfGuard(request);
     if (csrf) return csrf;
-
-    const user = await getCurrentUser();
-    if (!user) return jsonError("Sign in to save to your wishlist.", 401);
-
-    const body = await readJson(request);
-    const parsed = wishlistToggleSchema.safeParse(body);
-    if (!parsed.success) return zodErrorResponse(parsed.error);
-    const { productId } = parsed.data;
-
-    const product = await db.product.findUnique({
-      where: { id: productId },
-      select: { id: true, published: true },
-    });
-    if (!product || !product.published) return jsonError("Product not found.", 404);
-
-    const existing = await db.wishlistItem.findUnique({
-      where: { userId_productId: { userId: user.id, productId } },
-    });
-
-    if (existing) {
-      await db.wishlistItem.delete({ where: { id: existing.id } });
-      return NextResponse.json({ wishlisted: false });
+    if (!rateLimit(`wishlist:${getClientIp(request)}`, 120, 60 * 60 * 1000)) {
+      return jsonError("Too many requests.", 429);
     }
-    await db.wishlistItem.create({ data: { userId: user.id, productId } });
-    return NextResponse.json({ wishlisted: true });
+
+    const parsed = wishlistSyncSchema.safeParse(await readJson(request));
+    if (!parsed.success) return zodErrorResponse(parsed.error);
+    const { visitorId } = parsed.data;
+
+    const [user, products] = await Promise.all([
+      getCurrentUser(),
+      db.product.findMany({ where: { id: { in: parsed.data.productIds } }, select: { id: true } }),
+    ]);
+    const productIds = products.map((p) => p.id); // deleted products drop out here
+
+    await db.$transaction([
+      db.favourite.deleteMany({ where: { visitorId, productId: { notIn: productIds } } }),
+      db.favourite.createMany({
+        data: productIds.map((productId) => ({ visitorId, productId, userId: user?.id ?? null })),
+        skipDuplicates: true,
+      }),
+      ...(user ? [db.favourite.updateMany({ where: { visitorId }, data: { userId: user.id } })] : []),
+    ]);
+    return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error("wishlist toggle failed:", error);
-    return jsonError("Could not update wishlist.", 500);
+    console.error("wishlist sync failed:", error);
+    return jsonError("Could not save favourites.", 500);
   }
 }

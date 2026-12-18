@@ -9,6 +9,7 @@ import WhatsAppButton from "./WhatsAppButton";
 import CoverPage from "./CoverPage";
 import CartDrawer from "./CartDrawer";
 import AttributionCapture from "./AttributionCapture";
+import FavouritesSync from "./FavouritesSync";
 import WelcomeOffer from "./WelcomeOffer";
 import PixelLoader from "./PixelLoader";
 import ContentGuard from "./ContentGuard";
@@ -60,6 +61,7 @@ export default async function Storefront({ children, gated }: { children: React.
       <WhatsAppButton />
       <CartDrawer />
       <AttributionCapture />
+      <FavouritesSync />
       {/* No right-click/long-press "Save image", no dragging photos out, no Ctrl+S;
           shows the photo marks after a save or screenshot attempt. */}
       <ContentGuard />

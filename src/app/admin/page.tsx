@@ -14,5 +14,5 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     [...STAFF_AREA_KEYS, "owner" as const].map((a) => [a, can(user, a)])
   ) as HomeAccess;
   const [data, params] = await Promise.all([getDashboardData(access), searchParams]);
-  return <AdminDashboardView data={data} can={access} denied={param(params, "denied") === "1"} />;
+  return <AdminDashboardView data={data} can={access} denied={param(params, "denied") === "1"} allWishlist={param(params, "wishlist") === "all"} />;
 }

@@ -3,6 +3,7 @@ import { getStoreSettings, storefrontClosed, type StoreSettingsData } from "./se
 import { NEEDS_ACTION } from "./admin-utils";
 import { getAnalytics, type Analytics } from "./admin-analytics";
 import { abandonedWhere } from "./checkout-drafts";
+import { getCustomerWishlist, type CustomerWishlist } from "./favourites";
 import type { Area } from "./staff";
 
 export type HomeAccess = Record<Area | "owner", boolean>;
@@ -39,6 +40,8 @@ export type DashboardData = {
   }[];
   recentMessages: { id: string; name: string; subject: string; message: string; createdAt: Date }[];
   analytics: Analytics | null;
+  /** Products customers have hearted; null for staff without Products or Customers. */
+  wishlist: CustomerWishlist | null;
 };
 
 export async function getDashboardData(can: HomeAccess): Promise<DashboardData> {
@@ -61,6 +64,7 @@ export async function getDashboardData(can: HomeAccess): Promise<DashboardData> 
     recentOrders,
     recentMessages,
     analytics,
+    wishlist,
   ] = await Promise.all([
     getStoreSettings(),
     can.orders ? db.order.count({ where: { status: { in: NEEDS_ACTION } } }) : 0,
@@ -90,6 +94,8 @@ export async function getDashboardData(can: HomeAccess): Promise<DashboardData> 
       select: { id: true, name: true, subject: true, message: true, createdAt: true },
     }),
     can.analytics ? getAnalytics("30") : null,
+    // Who saved what is customer data: names only with the Customers area.
+    can.products || can.customers ? getCustomerWishlist({ names: can.customers }) : null,
   ]);
 
   return {
@@ -101,5 +107,6 @@ export async function getDashboardData(can: HomeAccess): Promise<DashboardData> 
     recentOrders,
     recentMessages,
     analytics,
+    wishlist,
   };
 }

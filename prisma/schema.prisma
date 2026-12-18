@@ -26,6 +26,7 @@ model User {
   orders              Order[]
   reviews             Review[]
   wishlist            WishlistItem[]
+  favourites          Favourite[]
   resetTokens         PasswordResetToken[]
 }
 
@@ -77,7 +78,8 @@ model Product {
   reviews        Review[]
   orderItems     OrderItem[]
   wishlistedBy   WishlistItem[]
-  stockAlerts    StockNotification[]
+  favouritedBy   Favourite[]
+  stockAlerts   StockNotification[]
   variants       ProductVariant[]
 
   @@index([published, category])
@@ -116,6 +118,26 @@ model Review {
   @@unique([userId, productId])
 }
 
+// A product somebody saved with the heart, for the "Customer wishlist" panel on
+// the admin home. The list itself lives on the shopper's device; this is a copy
+// of it, sent by FavouritesSync. One row per device and product, removed again
+// when they un-heart it.
+model Favourite {
+  id        String   @id @default(cuid())
+  visitorId String // random number made on the device with its first heart; nothing personal
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String? // set when they're signed in; null = guest
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId String
+  createdAt DateTime @default(now())
+
+  @@unique([visitorId, productId])
+  @@index([productId])
+  @@index([userId])
+}
+
+// Unused since favourites became device-local (kept so no table is dropped);
+// Favourite above replaced it.
 model WishlistItem {
   id        String   @id @default(cuid())
   createdAt DateTime @default(now())

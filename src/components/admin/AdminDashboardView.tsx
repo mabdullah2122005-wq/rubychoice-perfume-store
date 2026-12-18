@@ -4,6 +4,7 @@ import { formatPrice, formatOrderNumber } from "@/lib/format";
 import { PKT_OFFSET } from "@/lib/admin-utils";
 import { Panel, Stat, StatusBadge, Table, Empty } from "./ui";
 import SalesChart from "./SalesChart";
+import WishlistPanel from "./WishlistPanel";
 
 function greeting() {
   const hour = new Date(Date.now() + PKT_OFFSET).getUTCHours();
@@ -18,7 +19,18 @@ const ago = (d: Date) => {
   return `${Math.round(h / 24)}d ago`;
 };
 
-export default function AdminDashboardView({ data, can, denied }: { data: DashboardData; can: HomeAccess; denied?: boolean }) {
+export default function AdminDashboardView({
+  data,
+  can,
+  denied,
+  allWishlist = false,
+}: {
+  data: DashboardData;
+  can: HomeAccess;
+  denied?: boolean;
+  /** Show every saved product instead of the top few. */
+  allWishlist?: boolean;
+}) {
   const { todo, analytics } = data;
   const vs = "vs previous 30 days";
 
@@ -107,6 +119,10 @@ export default function AdminDashboardView({ data, can, denied }: { data: Dashbo
           href={can.customers ? "/admin/customers?segment=repeat" : undefined}
         />
       </div>
+      )}
+
+      {data.wishlist && (
+        <WishlistPanel data={data.wishlist} names={can.customers} editable={can.products} showAll={allWishlist} ago={ago} />
       )}
 
       {analytics && (

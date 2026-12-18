@@ -37,7 +37,11 @@ export default async function PrivacyPolicyPage() {
         basic technical data (such as your device and pages visited) needed to run
         the site securely. If you enter your email or phone at checkout but don&apos;t
         finish, we save your cart and those details so we can send you one reminder;
-        they&apos;re deleted automatically after 60 days. We do <strong className="text-ink">not</strong> store your
+        they&apos;re deleted automatically after 60 days. When you save a product with
+        the heart, we keep a copy of your favourites so we know what our customers
+        like: linked to your account if you&apos;re signed in, otherwise only to a random
+        number for your device. Removing the heart deletes it. We
+        do <strong className="text-ink">not</strong> store your
         card details — card payments are handled entirely on our payment provider&apos;s
         secure, PCI-compliant systems.
       </p>

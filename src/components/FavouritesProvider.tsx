@@ -11,6 +11,7 @@ import {
 
 // A device-local favourites list — works without an account, mirroring the
 // cart. Stores just enough to render a card and count the badge.
+// FavouritesSync sends a copy to the store for the admin's wishlist panel.
 export type FavouriteItem = {
   id: string;
   slug: string;
@@ -21,6 +22,8 @@ export type FavouriteItem = {
 
 type FavouritesContextValue = {
   favourites: FavouriteItem[];
+  /** False until the saved list has been read from this device. */
+  ready: boolean;
   count: number;
   isFavourite: (id: string) => boolean;
   toggle: (item: FavouriteItem) => void;
@@ -87,13 +90,14 @@ export function FavouritesProvider({ children }: { children: React.ReactNode }) 
     const ids = new Set(favourites.map((f) => f.id));
     return {
       favourites,
+      ready: hydrated,
       count: favourites.length,
       isFavourite: (id: string) => ids.has(id),
       toggle,
       remove,
       clear,
     };
-  }, [favourites, toggle, remove, clear]);
+  }, [favourites, hydrated, toggle, remove, clear]);
 
   return <FavouritesContext.Provider value={value}>{children}</FavouritesContext.Provider>;
 }

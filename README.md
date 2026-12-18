@@ -141,10 +141,10 @@ silently completed.
 
 Public: `GET /api/products` (q, family, gender, sort, page) · `GET /api/products/[slug]` ·
 `GET /api/products/[slug]/reviews` · `POST /api/coupons` (discount preview) ·
-`POST /api/newsletter` · `POST /api/contact`
+`POST /api/newsletter` · `POST /api/contact` · `POST /api/wishlist` (copy of a device's favourites)
 
 Authenticated: `POST /api/auth/register|login|logout` · `GET /api/auth/me` ·
-`GET|POST /api/wishlist` · `POST /api/products/[slug]/reviews` · `POST /api/checkout` ·
+`POST /api/products/[slug]/reviews` · `POST /api/checkout` ·
 `GET /api/orders`
 
 Admin (role checked against DB): `GET|POST /api/admin/products` ·

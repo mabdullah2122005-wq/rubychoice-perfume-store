@@ -35,7 +35,12 @@ export default async function AdminCustomerPage({ params }: { params: Promise<{ 
         name: true,
         role: true,
         createdAt: true,
-        wishlist: { select: { product: { select: { id: true, name: true } } }, take: 12 },
+        // distinct: the same product hearted on two devices is listed once.
+        favourites: {
+          select: { product: { select: { id: true, name: true } } },
+          distinct: ["productId"],
+          orderBy: { createdAt: "desc" },
+        },
         reviews: { select: { id: true, rating: true, title: true, product: { select: { name: true } } }, take: 10 },
       },
     }),
@@ -125,10 +130,10 @@ export default async function AdminCustomerPage({ params }: { params: Promise<{ 
             )}
           </Panel>
 
-          {user && user.wishlist.length > 0 && (
-            <Panel title={`Favourites · ${user.wishlist.length}`}>
+          {user && user.favourites.length > 0 && (
+            <Panel title={`Favourites · ${user.favourites.length}`}>
               <ul className="space-y-1 text-sm">
-                {user.wishlist.map((w) => (
+                {user.favourites.map((w) => (
                   <li key={w.product.id}>
                     <Link href={`/admin/products/${w.product.id}/edit`} className="hover:underline">
                       {w.product.name}

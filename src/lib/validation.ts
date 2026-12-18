@@ -57,8 +57,10 @@ export const contactSchema = z.object({
   message: z.string().trim().min(10).max(2000),
 });
 
-export const wishlistToggleSchema = z.object({
-  productId: z.string().min(1).max(40),
+// The device's whole favourites list (FavouritesSync). 100 = MAX in FavouritesProvider.
+export const wishlistSyncSchema = z.object({
+  visitorId: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/),
+  productIds: z.array(z.string().min(1).max(40)).max(100),
 });
 
 // Pakistani mobile numbers (03XX-XXXXXXX or +92 3XX XXXXXXX) or a general
