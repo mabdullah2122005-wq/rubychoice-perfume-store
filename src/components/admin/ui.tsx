@@ -142,30 +142,37 @@ export function Pill({
   );
 }
 
-/** Small product photo for admin tables; sold-out products get a faded photo
- *  with a claret "Sold out" band across the bottom. */
-export function ProductThumb({ src, soldOut = false }: { src: string; soldOut?: boolean }) {
+/** Small product photo for admin tables. Always the clean photo: sold-out marks
+ *  belong in the stock cell (StockMark), never over the picture. */
+export function ProductThumb({ src }: { src: string }) {
   return (
-    <span className="relative block h-12 w-9 shrink-0 overflow-hidden rounded bg-cream-dark">
+    <span className="block h-12 w-9 shrink-0 overflow-hidden rounded bg-cream-dark">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" className={`h-full w-full object-cover ${soldOut ? "opacity-50 grayscale" : ""}`} />
-      {soldOut && (
-        <span className="absolute inset-x-0 bottom-0 bg-wine py-px text-center text-[7px] font-bold uppercase leading-tight tracking-wide text-cream">
-          Sold out
-        </span>
-      )}
+      <img src={src} alt="" className="h-full w-full object-cover" />
     </span>
   );
 }
 
 /** Stock cell for admin tables: solid "Sold out · 0" when nothing is left,
- *  "Low" at 5 or fewer, and how many size/colour combinations are at 0. */
-export function StockMark({ stock, outSizes = 0, children }: { stock: number; outSizes?: number; children?: React.ReactNode }) {
+ *  "Low" at 5 or fewer, the colours that are sold out, and how many other
+ *  sizes are at 0 (`gaps` = stockGaps() from lib/catalog.ts). */
+export function StockMark({
+  stock,
+  gaps,
+  children,
+}: {
+  stock: number;
+  gaps: { colors: { name: string; hex: string }[]; sizes: number };
+  children?: React.ReactNode;
+}) {
+  const outSizes = gaps.sizes;
   if (stock <= 0) {
     return (
       <span className="inline-flex flex-col items-start gap-0.5">
         <Pill tone="soldout">Sold out</Pill>
-        <span className="text-[11px] font-medium tabular-nums text-wine">0 in stock</span>
+        <span className="text-[11px] font-medium tabular-nums text-wine">
+          0 in stock{gaps.colors.length > 1 ? ` · all ${gaps.colors.length} colours` : ""}
+        </span>
       </span>
     );
   }
@@ -175,9 +182,20 @@ export function StockMark({ stock, outSizes = 0, children }: { stock: number; ou
         {children ?? <span className="tabular-nums">{stock}</span>}
         {stock <= 5 && <Pill tone="warn">Low</Pill>}
       </span>
+      {gaps.colors.length > 0 && (
+        <span className="flex max-w-[220px] flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-wine">
+          <Pill tone="soldout">Sold out</Pill>
+          {gaps.colors.map((c) => (
+            <span key={c.name} className="inline-flex items-center gap-1 whitespace-nowrap">
+              <span className="h-2.5 w-2.5 rounded-full border border-black/10" style={{ backgroundColor: c.hex }} aria-hidden="true" />
+              {c.name}
+            </span>
+          ))}
+        </span>
+      )}
       {outSizes > 0 && (
         <span className="text-[11px] text-wine">
-          {outSizes} size{outSizes === 1 ? "" : "s"} at 0
+          {outSizes} {gaps.colors.length > 0 ? "more " : ""}size{outSizes === 1 ? "" : "s"} at 0
         </span>
       )}
     </span>

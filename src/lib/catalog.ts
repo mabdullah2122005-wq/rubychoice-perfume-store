@@ -163,6 +163,27 @@ export function colorSoldOut(sizes: string[], soldOut: Set<string>, color: strin
   return sizes.length > 0 && sizes.every((s) => soldOut.has(variantKey(s, color)));
 }
 
+/**
+ * What has run out, for the admin lists: the colours with no size left, and
+ * how many other sizes are at 0 in colours that still have some stock.
+ */
+export function stockGaps(p: VariantSource): { colors: ColorOption[]; sizes: number } {
+  const sizes = sizesFor(p);
+  const out = soldOutSet(p.soldOut);
+  const all = colorsFor(p);
+  const gone = all.filter((c) => c.name && colorSoldOut(sizes, out, c.name));
+  const left = all.filter((c) => !gone.includes(c));
+  return {
+    colors: gone,
+    sizes: left.reduce((n, c) => n + sizes.filter((s) => out.has(variantKey(s, c.name))).length, 0),
+  };
+}
+
+/** True when the product, or at least one of its colours, is fully sold out. */
+export function hasSoldOut(p: VariantSource & { stock: number }): boolean {
+  return p.stock <= 0 || stockGaps(p).colors.length > 0;
+}
+
 /** True when at least one size/colour is not marked sold out (ignores stock). */
 export function anyVariantLeft(p: VariantSource): boolean {
   const sizes = sizesFor(p);

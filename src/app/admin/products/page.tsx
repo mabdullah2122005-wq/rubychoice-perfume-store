@@ -6,7 +6,7 @@ import { formatPrice } from "@/lib/format";
 import { param, type SearchParams } from "@/lib/admin-data";
 import { PageHeader, Panel, Table, SearchForm, Empty, Pill, ProductThumb, StockMark } from "@/components/admin/ui";
 import DeleteProductButton from "@/components/admin/DeleteProductButton";
-import { parseStringList } from "@/lib/catalog";
+import { hasSoldOut, stockGaps } from "@/lib/catalog";
 import { requireArea } from "@/lib/staff";
 
 export const metadata = { title: "Products" };
@@ -30,7 +30,6 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
   const where: Prisma.ProductWhereInput = {
     ...(view === "live" ? { published: true } : view === "hidden" ? { published: false } : view === "featured" ? { featured: true } : {}),
     ...(view === "sale" ? { compareAtCents: { not: null } } : {}),
-    ...(view === "soldout" ? { stock: { lte: 0 } } : {}),
     ...(category ? { category } : {}),
     ...(q
       ? {
@@ -43,11 +42,16 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
       : {}),
   };
 
-  const [products, total, soldOutCount] = await Promise.all([
+  const [found, every] = await Promise.all([
     db.product.findMany({ where, orderBy: [{ published: "desc" }, { createdAt: "desc" }] }),
-    db.product.count(),
-    db.product.count({ where: { stock: { lte: 0 } } }),
+    db.product.findMany({ select: { stock: true, image: true, colors: true, sizeOptions: true, soldOut: true } }),
   ]);
+  // "Sold out" = nothing left at all, or at least one colour with no size left.
+  // Sold-out colours live in a JSON column, so this is worked out here, not in SQL.
+  const products = view === "soldout" ? found.filter(hasSoldOut) : found;
+  const total = every.length;
+  const soldOutCount = every.filter(hasSoldOut).length;
+  const fullyOut = products.filter((p) => p.stock <= 0).length;
 
   const qs = (over: Record<string, string | undefined>) => {
     const s = new URLSearchParams();
@@ -108,6 +112,12 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
           </div>
         </div>
 
+        {view === "soldout" && products.length > 0 && (
+          <p className="border-b border-parchment px-5 py-2.5 text-xs text-ink-soft">
+            {fullyOut} completely sold out · {products.length - fullyOut} with some colours sold out
+          </p>
+        )}
+
         {products.length === 0 ? (
           <Empty>
             {total === 0 ? (
@@ -127,7 +137,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
               <tr key={p.id} className={p.stock <= 0 ? "bg-wine/[0.04] hover:bg-wine/[0.07]" : "hover:bg-cream/60"}>
                 <td>
                   <div className="flex items-center gap-3">
-                    <ProductThumb src={p.image} soldOut={p.stock <= 0} />
+                    <ProductThumb src={p.image} />
                     <div className="min-w-0">
                       <Link href={`/admin/products/${p.id}/edit`} className="block max-w-[260px] truncate font-medium hover:underline">
                         {p.name}
@@ -145,7 +155,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
                   {p.compareAtCents && <span className="block text-xs text-ink-soft line-through">{formatPrice(p.compareAtCents)}</span>}
                 </td>
                 <td>
-                  <StockMark stock={p.stock} outSizes={parseStringList(p.soldOut).length} />
+                  <StockMark stock={p.stock} gaps={stockGaps(p)} />
                 </td>
                 <td>
                   <div className="flex flex-wrap gap-1">

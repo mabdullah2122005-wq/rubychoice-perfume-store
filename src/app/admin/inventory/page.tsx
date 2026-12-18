@@ -5,7 +5,7 @@ import { formatPrice } from "@/lib/format";
 import { param, unitsSoldSince, waitingByProduct, type SearchParams } from "@/lib/admin-data";
 import { PageHeader, Panel, Table, SearchForm, Empty, Pill, Stat, ProductThumb, StockMark } from "@/components/admin/ui";
 import StockEditor from "@/components/admin/StockEditor";
-import { parseStringList } from "@/lib/catalog";
+import { hasSoldOut, stockGaps } from "@/lib/catalog";
 import { requireArea } from "@/lib/staff";
 
 export const metadata = { title: "Inventory" };
@@ -30,7 +30,7 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
 
   const where: Prisma.ProductWhereInput = {
     published: view !== "draft",
-    ...(view === "low" ? { stock: { lte: LOW } } : view === "out" ? { stock: { lte: 0 } } : {}),
+    ...(view === "low" ? { stock: { lte: LOW } } : {}),
     ...(q
       ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { slug: { contains: q, mode: "insensitive" } }, { category: { contains: q, mode: "insensitive" } }] }
       : {}),
@@ -50,6 +50,8 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
         priceCents: true,
         published: true,
         soldOut: true,
+        colors: true,
+        sizeOptions: true,
         _count: { select: { variants: true } },
       },
     }),
@@ -63,7 +65,9 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
   const outCount = live.filter((p) => p.stock <= 0).length;
   const waitingTotal = [...waiting.values()].reduce((s, n) => s + n, 0);
 
-  const rows = view === "waiting" ? products.filter((p) => (waiting.get(p.id) ?? 0) > 0) : products;
+  // "Out of stock" also lists products where a whole colour has run out.
+  const rows =
+    view === "waiting" ? products.filter((p) => (waiting.get(p.id) ?? 0) > 0) : view === "out" ? products.filter(hasSoldOut) : products;
 
   return (
     <div>
@@ -115,7 +119,7 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
                 <tr key={p.id} className={p.stock <= 0 ? "bg-wine/[0.04] hover:bg-wine/[0.07]" : "hover:bg-cream/60"}>
                   <td>
                     <div className="flex items-center gap-3">
-                      <ProductThumb src={p.image} soldOut={p.stock <= 0} />
+                      <ProductThumb src={p.image} />
                       <div className="min-w-0">
                         <Link href={`/admin/products/${p.id}/edit`} className="block max-w-[240px] truncate font-medium hover:underline">
                           {p.name}
@@ -140,7 +144,7 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
                     {p._count.variants > 0 ? (
                       // Stock per size: changed on the product page.
                       <div>
-                        <StockMark stock={p.stock} outSizes={parseStringList(p.soldOut).length}>
+                        <StockMark stock={p.stock} gaps={stockGaps(p)}>
                           <span className="tabular-nums font-medium">{p.stock}</span>
                         </StockMark>
                         <Link href={`/admin/products/${p.id}/edit#stock`} className="block text-xs text-ink-soft hover:text-ink hover:underline">
