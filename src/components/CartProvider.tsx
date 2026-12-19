@@ -28,6 +28,8 @@ export type CartItem = {
 
 type CartContextValue = {
   items: CartItem[];
+  /** False until the saved bag has been read: an empty `items` then means "not known yet". */
+  ready: boolean;
   count: number;
   subtotalCents: number;
   /** True while the slide-out cart drawer is visible. */
@@ -228,6 +230,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     );
     return {
       items,
+      ready: hydrated,
       count,
       subtotalCents,
       isOpen,
@@ -242,7 +245,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       notices,
       dismissNotices,
     };
-  }, [items, isOpen, openCart, closeCart, addItem, setQuantity, removeItem, clear, replaceItems, maxFor, notices, dismissNotices]);
+  }, [items, hydrated, isOpen, openCart, closeCart, addItem, setQuantity, removeItem, clear, replaceItems, maxFor, notices, dismissNotices]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

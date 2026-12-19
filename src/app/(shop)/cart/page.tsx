@@ -12,7 +12,7 @@ import { listWords, prepaidLabels, site } from "@/lib/site";
 import { variantLabel } from "@/lib/catalog";
 
 export default function CartPage() {
-  const { items, count, subtotalCents, setQuantity, removeItem, maxFor } = useCart();
+  const { items, ready, count, subtotalCents, setQuantity, removeItem, maxFor } = useCart();
   const { best, hint } = useCartSavings(subtotalCents, count);
   const savingCents = best?.cents ?? 0;
 
@@ -20,6 +20,19 @@ export default function CartPage() {
     subtotalCents >= site.freeShippingThresholdCents || subtotalCents === 0
       ? 0
       : site.shippingFlatCents;
+
+  // The bag is read in the browser: until then don't claim it's empty.
+  if (!ready) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 pb-28 pt-10 sm:px-6 md:pb-10">
+        <h1 className="font-serif text-4xl">Your bag</h1>
+        <div className="mt-8 space-y-5" aria-hidden="true">
+          <div className="h-24 animate-pulse bg-cream-dark" />
+          <div className="h-24 animate-pulse bg-cream-dark" />
+        </div>
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (
