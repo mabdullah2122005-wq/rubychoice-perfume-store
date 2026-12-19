@@ -62,8 +62,8 @@ export default async function Storefront({ children, gated }: { children: React.
       <CartDrawer />
       <AttributionCapture />
       <FavouritesSync />
-      {/* No right-click/long-press "Save image", no dragging photos out, no Ctrl+S;
-          shows the photo marks after a save or screenshot attempt. */}
+      {/* Saved photos get "RUBY CHOICE" marks (as do computer screenshots); no
+          dragging photos out, no Ctrl+S. Photos on the page stay clean. */}
       <ContentGuard />
       {/* Not for the owner/staff, so their own browsing doesn't skew ad data. */}
       <NotForStaff>

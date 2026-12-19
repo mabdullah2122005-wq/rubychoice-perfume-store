@@ -2,106 +2,168 @@
 
 import { useEffect } from "react";
 
-const MARKS_KEY = "rc-photo-marks";
-const LONG_PRESS_MS = 550;
+/** How long the marks stay up after a screenshot shortcut (⌘⇧4 needs time to select). */
+const SCREENSHOT_MS = 6000;
+/** A finger held still this long is a long-press (Android opens its menu at about 500 ms). */
+const HOLD_MS = 300;
+
+/** Address of the marked copy of the photo an <img> shows, or null if it isn't one of ours. */
+function markedSrc(img: HTMLImageElement): string | null {
+  try {
+    const shown = new URL(img.currentSrc || img.src, location.href);
+    const path = shown.pathname === "/_next/image" ? shown.searchParams.get("url") : shown.pathname;
+    return shown.origin === location.origin && path?.startsWith("/") ? `/api/photo${path}` : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Storefront photo protection (mounted once in Storefront, never in admin).
+ * The photos on the page ALWAYS look clean. "RUBY CHOICE" marks only go on:
  *
- * Blocks: right-click / long-press "Save image" on photos (`img` or anything
- * inside `[data-photo]`), dragging photos out, Ctrl/⌘+S ("Save page").
- * `.protect-media` on <html> also turns off the iPhone long-press image menu.
+ * 1. SAVED photos. On a right-click (or Android long-press) an invisible image
+ *    is laid exactly over the photo just before the browser's menu opens. Its
+ *    file is the marked copy (api/photo), so "Save image", "Copy image" and
+ *    "Open image in new tab" all give that one. If it can't be placed, the menu
+ *    is blocked instead: a clean copy is never offered. On iPhones the
+ *    long-press image menu is off (`.protect-media`).
+ * 2. Computer SCREENSHOTS. Win+Shift+S and ⌘+Shift+3/4/5 (seen as Meta+Shift,
+ *    the last key never reaches the page) show the hidden PhotoMark tiles for a
+ *    moment (`photo-marks-on` on <html>) and take them away again. Phone
+ *    screenshots and the Print Screen key give a website no warning.
+ * 3. Printing (the print rule for `.photo-mark` in globals.css).
  *
- * Photo marks: product photos carry hidden "RUBY CHOICE" marks (PhotoMark).
- * They switch on — and stay on for the rest of the visit (sessionStorage) —
- * as soon as someone tries to save a photo (right-click, long-press, drag,
- * Ctrl+S, print/Save as PDF) or presses a computer screenshot shortcut
- * (Win+Shift+S, ⌘+Shift+3/4/5 — caught as Meta+Shift before the last key,
- * Print Screen). Phone screenshot buttons send no event to a website, which
- * is why the marks stay on after any earlier attempt (e.g. a long-press).
+ * Also blocked: dragging photos out and Ctrl/⌘+S ("Save page").
  */
 export default function ContentGuard() {
   useEffect(() => {
     const html = document.documentElement;
     html.classList.add("protect-media");
 
-    const marksOn = () => {
-      html.classList.add("photo-marks-on");
-      try {
-        sessionStorage.setItem(MARKS_KEY, "1");
-      } catch {}
-    };
-    try {
-      if (sessionStorage.getItem(MARKS_KEY)) html.classList.add("photo-marks-on");
-    } catch {}
-
     const onPhoto = (t: EventTarget | null) =>
       t instanceof Element && (t.tagName === "IMG" || t.closest("[data-photo]") !== null);
 
-    const onContextMenu = (e: Event) => {
-      if (!onPhoto(e.target)) return;
-      e.preventDefault();
-      marksOn();
+    // ——— 1. Saved photos ———
+    let cover: HTMLImageElement | null = null;
+    let menuOpened = false;
+    let menuAt = { x: 0, y: 0 };
+    let holdTimer: number | undefined;
+    let holdAt = { x: 0, y: 0 };
+
+    const uncover = () => {
+      cover?.remove();
+      cover = null;
+      menuOpened = false;
     };
-    const onDragStart = (e: Event) => {
-      if (!onPhoto(e.target)) return;
-      e.preventDefault();
-      marksOn();
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      const k = e.key;
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && k.toLowerCase() === "s") {
-        e.preventDefault();
-        marksOn();
-      } else if ((k === "Shift" && e.metaKey) || (k === "Meta" && e.shiftKey) || k === "PrintScreen") {
-        // Screenshot shortcuts: Win+Shift+S, ⌘+Shift+3/4/5 (the last key never
-        // reaches the page, so react to Meta+Shift), Print Screen.
-        marksOn();
-      }
-    };
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (e.key === "PrintScreen") marksOn();
+    const coverAt = (x: number, y: number) => {
+      uncover();
+      const stack = document.elementsFromPoint(x, y);
+      if (!onPhoto(stack[0] ?? null)) return;
+      const img = stack.find((el): el is HTMLImageElement => el instanceof HTMLImageElement);
+      const src = img && markedSrc(img);
+      if (!img || !src) return;
+      // Our photos fill their box, so cover that box: the nearest positioned parent.
+      let box = img.parentElement;
+      while (box && getComputedStyle(box).position === "static") box = box.parentElement;
+      if (!box || box === document.body) return;
+      cover = document.createElement("img");
+      cover.src = src;
+      cover.alt = "";
+      cover.setAttribute("aria-hidden", "true");
+      // Over the photo, under the buttons and badges (z-10).
+      cover.style.cssText = "position:absolute;inset:0;width:100%;height:100%;opacity:0;z-index:5";
+      box.append(cover);
     };
 
-    // iPhone Safari fires no contextmenu on a long-press, so time it here: a
-    // finger held still (small jitter allowed) on a photo. Not inside the zoom
-    // viewer, where holding a finger down to drag is normal.
-    let pressTimer: number | undefined;
-    let pressAt = { x: 0, y: 0 };
-    const cancelPress = () => window.clearTimeout(pressTimer);
+    const onPointerDown = (e: PointerEvent) => {
+      uncover();
+      if (e.pointerType !== "touch" && (e.button === 2 || (e.button === 0 && e.ctrlKey))) coverAt(e.clientX, e.clientY);
+    };
+    // The page gets no moves while the menu is open, so a real move means it has closed.
+    const onPointerMove = (e: PointerEvent) => {
+      if (menuOpened && Math.hypot(e.clientX - menuAt.x, e.clientY - menuAt.y) > 4) uncover();
+    };
+    const onContextMenu = (e: MouseEvent) => {
+      if (cover && e.target === cover) {
+        menuOpened = true;
+        menuAt = { x: e.clientX, y: e.clientY };
+      } else if (onPhoto(e.target)) e.preventDefault();
+    };
+
+    const cancelHold = () => window.clearTimeout(holdTimer);
     const onTouchStart = (e: TouchEvent) => {
-      cancelPress();
-      const t = e.target;
-      if (e.touches.length !== 1 || !onPhoto(t) || (t instanceof Element && t.closest("[data-photo-zoom]"))) return;
-      pressAt = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-      pressTimer = window.setTimeout(marksOn, LONG_PRESS_MS);
+      cancelHold();
+      if (e.touches.length !== 1 || !onPhoto(e.target)) return;
+      const { clientX: x, clientY: y } = e.touches[0];
+      holdAt = { x, y };
+      holdTimer = window.setTimeout(() => coverAt(x, y), HOLD_MS);
     };
     const onTouchMove = (e: TouchEvent) => {
       const p = e.touches[0];
-      if (e.touches.length !== 1 || !p || Math.hypot(p.clientX - pressAt.x, p.clientY - pressAt.y) > 10) cancelPress();
+      if (e.touches.length !== 1 || !p || Math.hypot(p.clientX - holdAt.x, p.clientY - holdAt.y) > 10) cancelHold();
+    };
+    const onTouchEnd = () => {
+      cancelHold();
+      if (!menuOpened) uncover();
     };
 
+    const onDragStart = (e: Event) => {
+      if (onPhoto(e.target)) e.preventDefault();
+    };
+
+    // ——— 2. Computer screenshots ———
+    let marksTimer: number | undefined;
+    const marksOff = () => {
+      window.clearTimeout(marksTimer);
+      html.classList.remove("photo-marks-on");
+    };
+    const marksOn = () => {
+      window.clearTimeout(marksTimer);
+      html.classList.add("photo-marks-on");
+      marksTimer = window.setTimeout(marksOff, SCREENSHOT_MS);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (e.metaKey && e.shiftKey) {
+        // Any other key means a different shortcut (⌘⇧T, Win+Shift+arrow…).
+        if (["meta", "shift", "s", "3", "4", "5", "#", "$", "%"].includes(k)) marksOn();
+        else marksOff();
+      } else if ((e.ctrlKey || e.metaKey) && !e.altKey && k === "s") {
+        e.preventDefault();
+      }
+    };
+    // Back from the Windows snipping screen: the picture is taken.
+    const onFocus = () => {
+      if (html.classList.contains("photo-marks-on")) marksTimer = window.setTimeout(marksOff, 200);
+    };
+
+    // Capture phase: before the page's own handlers (the zoom viewer, sliders).
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("pointermove", onPointerMove, { capture: true, passive: true });
     document.addEventListener("contextmenu", onContextMenu);
     document.addEventListener("dragstart", onDragStart);
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("keyup", onKeyUp);
     document.addEventListener("touchstart", onTouchStart, { passive: true });
     document.addEventListener("touchmove", onTouchMove, { passive: true });
-    document.addEventListener("touchend", cancelPress);
-    document.addEventListener("touchcancel", cancelPress);
-    window.addEventListener("beforeprint", marksOn);
+    document.addEventListener("touchend", onTouchEnd);
+    document.addEventListener("touchcancel", onTouchEnd);
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("focus", onFocus);
     return () => {
-      cancelPress();
+      cancelHold();
+      uncover();
+      marksOff();
       html.classList.remove("protect-media");
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("pointermove", onPointerMove, true);
       document.removeEventListener("contextmenu", onContextMenu);
       document.removeEventListener("dragstart", onDragStart);
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("keyup", onKeyUp);
       document.removeEventListener("touchstart", onTouchStart);
       document.removeEventListener("touchmove", onTouchMove);
-      document.removeEventListener("touchend", cancelPress);
-      document.removeEventListener("touchcancel", cancelPress);
-      window.removeEventListener("beforeprint", marksOn);
+      document.removeEventListener("touchend", onTouchEnd);
+      document.removeEventListener("touchcancel", onTouchEnd);
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("focus", onFocus);
     };
   }, []);
 

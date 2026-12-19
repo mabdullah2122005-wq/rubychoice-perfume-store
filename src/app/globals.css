@@ -223,11 +223,11 @@ body {
 }
 
 /* Product-photo marks (PhotoMark.tsx): many small "RUBY CHOICE" marks tiled
-   over a photo. HIDDEN normally; ContentGuard adds `photo-marks-on` to <html>
-   when someone tries to save a photo or presses a screenshot shortcut, and
-   printing always shows them. Each mark is drawn twice, dark and light, so it
-   shows on white backgrounds and on black garments alike (fill-opacity sets
-   the strength). */
+   over a photo. HIDDEN while browsing; ContentGuard adds `photo-marks-on` to
+   <html> only for the moment a screenshot shortcut is pressed, and printing
+   always shows them. (Saved photos are marked by api/photo.) Each mark is drawn
+   twice, dark and light, so it shows on white backgrounds and on black garments
+   alike (fill-opacity sets the strength). */
 .photo-mark {
   position: absolute;
   inset: 0;

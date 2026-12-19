@@ -1,10 +1,10 @@
 /**
  * Hidden "RUBY CHOICE" marks tiled over a product photo (the `.photo-mark`
- * tile in globals.css). Shoppers normally never see them: ContentGuard
- * switches them on (class `photo-marks-on` on <html>, kept for the rest of
- * the visit) when someone tries to save a photo or presses a screenshot
- * shortcut, so whatever they capture next carries the marks. Printing always
- * shows them. The photo files themselves stay clean (Google Shopping rejects
+ * tile in globals.css), for computer SCREENSHOTS and printing only. Shoppers
+ * never see them while browsing: ContentGuard shows them for a moment when a
+ * screenshot shortcut is pressed (class `photo-marks-on` on <html>), and
+ * printing always has them. Saved photos get their marks from api/photo
+ * instead. The photo files themselves stay clean (Google Shopping rejects
  * watermarked images).
  *
  * Put it inside the photo's positioned box, right AFTER the photo and before
