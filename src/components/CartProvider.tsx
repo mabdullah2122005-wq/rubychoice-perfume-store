@@ -9,7 +9,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { usePathname } from "next/navigation";
 import { trackShopEvent } from "@/lib/track";
 import { applyCartCheck, type CartCheckLine } from "@/lib/cart-check";
 
@@ -115,10 +114,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     itemsRef.current = items;
   }, [items]);
   const checkedAt = useRef(0);
-  const onCheckout = usePathname().startsWith("/checkout");
   const lineKey = items.map(cartLineId).sort().join(",");
   useEffect(() => {
-    if (!hydrated || !lineKey || onCheckout) return;
+    if (!hydrated || !lineKey) return;
     let live = true;
     const check = async () => {
       const asked = itemsRef.current;
@@ -151,7 +149,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       live = false;
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [hydrated, lineKey, isOpen, onCheckout]);
+  }, [hydrated, lineKey, isOpen]);
 
   useEffect(() => {
     if (!hydrated) return;

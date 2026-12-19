@@ -12,7 +12,7 @@ function mask(email: string): string {
   return `${local.slice(0, 2)}•••@${domain}`;
 }
 
-export const metadata = { title: "Order confirmed", robots: { index: false, follow: false } };
+export const metadata = { title: "Your order", robots: { index: false, follow: false } };
 
 export default async function SuccessPage({
   searchParams,
@@ -39,18 +39,39 @@ export default async function SuccessPage({
 
   const isCod = order?.paymentMethod === "COD";
   const isBank = order?.paymentMethod === "BANK";
+  const cancelled = order?.status === "CANCELLED";
+
+  // A wrong or cut-off link: there is no order to confirm (and the bag stays).
+  if (!order) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-20 text-center">
+        <h1 className="font-serif text-4xl">We couldn&apos;t find that order</h1>
+        <p className="mt-4 text-ink-soft">
+          If you have just ordered, your order number is in your confirmation email. You can
+          look the order up with it.
+        </p>
+        <div className="mt-10 flex flex-wrap justify-center gap-3">
+          <Link href="/track" className="btn-primary">
+            Track my order
+          </Link>
+          <Link href="/shop" className="btn-outline">
+            Continue shopping
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-20 text-center">
-      <ClearCartOnSuccess />
-      <p className="text-xs uppercase tracking-[0.3em] text-gold-dark">Shukriya · Merci</p>
+      {!cancelled && <ClearCartOnSuccess orderId={order.id} />}
+      {!cancelled && <p className="text-xs uppercase tracking-[0.3em] text-gold-dark">Shukriya · Merci</p>}
       <h1 className="mt-3 font-serif text-5xl">
-        {isBank ? "Order received" : "Order confirmed"}
+        {cancelled ? "Order cancelled" : isBank ? "Order received" : "Order confirmed"}
       </h1>
 
-      {order ? (
-        <>
-          {order.status !== "CANCELLED" && (
+      <>
+          {!cancelled && (
             <PurchaseTracker
               orderId={order.id}
               valueCents={order.totalCents}
@@ -58,8 +79,9 @@ export default async function SuccessPage({
             />
           )}
           <p className="mt-4 text-ink-soft">
-            A confirmation email is on its way to {mask(order.email)} — we&apos;ll
-            email you again when it ships.
+            {cancelled
+              ? "This order was cancelled and will not be delivered. Message us if you have a question."
+              : `A confirmation email is on its way to ${mask(order.email)} — we'll email you again when it ships.`}
           </p>
           <div className="mx-auto mt-5 flex max-w-md flex-wrap items-stretch justify-center gap-3 text-left text-sm">
             <div className="flex-1 rounded-2xl border border-parchment bg-surface px-4 py-3">
@@ -68,7 +90,7 @@ export default async function SuccessPage({
                 {formatOrderNumber(order.orderNumber)}
               </p>
             </div>
-            {order.status !== "CANCELLED" && (
+            {!cancelled && (
               <div className="flex-1 rounded-2xl border border-parchment bg-surface px-4 py-3">
                 <p className="text-xs uppercase tracking-widest text-ink-soft">Est. delivery</p>
                 <p className="mt-0.5 text-lg font-medium">{estimatedDelivery(order.createdAt)}</p>
@@ -81,7 +103,7 @@ export default async function SuccessPage({
             with it any time.
           </p>
 
-          {isCod && (
+          {isCod && !cancelled && (
             <div className="mx-auto mt-6 max-w-md rounded-2xl border border-gold/40 bg-gold/10 p-4 text-sm">
               <p className="font-medium">Cash on Delivery</p>
               <p className="mt-1 text-ink-soft">
@@ -92,7 +114,7 @@ export default async function SuccessPage({
             </div>
           )}
 
-          {isBank && (
+          {isBank && !cancelled && (
             <div className="mx-auto mt-6 max-w-md rounded-2xl border border-gold/40 bg-gold/10 p-4 text-left text-sm">
               <p className="text-center font-medium">Bank transfer details</p>
               <dl className="mt-3 space-y-1.5">
@@ -170,12 +192,7 @@ export default async function SuccessPage({
               Payment is being confirmed — the order will update shortly.
             </p>
           )}
-        </>
-      ) : (
-        <p className="mt-4 text-ink-soft">
-          Thank you for your purchase. A confirmation email is on its way.
-        </p>
-      )}
+      </>
 
       <div className="mt-10 flex flex-wrap justify-center gap-3">
         <Link href="/shop" className="btn-primary">

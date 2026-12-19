@@ -6,13 +6,13 @@ import { useCart } from "./CartProvider";
 /**
  * What the bag's stock/price check changed ("… has sold out, so we took it
  * out of your bag"). Shown in the bag panel and on the bag page; anywhere
- * else `floating` shows it at the bottom of the screen.
+ * else (e.g. checkout) `floating` shows it at the bottom of the screen.
  */
 export default function CartNotices({ floating = false }: { floating?: boolean }) {
   const { notices, dismissNotices, isOpen } = useCart();
   const pathname = usePathname();
   if (notices.length === 0) return null;
-  if (floating && (isOpen || pathname === "/cart" || pathname.startsWith("/checkout"))) return null;
+  if (floating && (isOpen || pathname === "/cart")) return null;
 
   const box = (
     <div role="status" className="flex items-start gap-3 border border-gold/30 bg-surface px-3.5 py-3 text-[13px] leading-snug text-ink">

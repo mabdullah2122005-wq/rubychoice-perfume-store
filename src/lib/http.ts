@@ -33,7 +33,6 @@ const FIELD_NAMES: Record<string, string> = {
  */
 export function issueMessage(issue: ZodError["issues"][number] | undefined): string {
   if (!issue) return "Please check the details and try again.";
-  if (issue.path[0] === "customer") return `${issue.path.join(".")}: ${issue.message}`; // checkout
   const key = [...issue.path].reverse().find((p) => typeof p === "string") as string | undefined;
   const label = key ? FIELD_NAMES[key] : undefined;
   if (!/^(Too (small|big)|Invalid|Unrecognized|Required|Expected)\b/.test(issue.message)) {

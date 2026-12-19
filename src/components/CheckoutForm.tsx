@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { useCart, cartLineId } from "@/components/CartProvider";
 import { formatPrice } from "@/lib/format";
-import { site, shippingCentsFor } from "@/lib/site";
+import { listWords, prepaidLabels, site, shippingCentsFor } from "@/lib/site";
 import { variantLabel } from "@/lib/catalog";
 import { useCartSavings, OfferHint } from "@/components/CartSavings";
 import { readAttribution } from "@/components/AttributionCapture";
@@ -135,10 +135,14 @@ export default function CheckoutForm({
   payfastEnabled: boolean;
   bankEnabled?: boolean;
 }) {
-  const { items, count, subtotalCents, clear } = useCart();
+  const { items, ready, count, subtotalCents, clear } = useCart();
   const { best, hint } = useCartSavings(subtotalCents, count);
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  // Set while an order is being sent: a second tap must never send another.
+  const sending = useRef(false);
+  // The order is placed and the thank-you page is opening.
+  const [placed, setPlaced] = useState(false);
   const [error, setError] = useState("");
   const [gatewayNotice, setGatewayNotice] = useState("");
   const [method, setMethod] = useState<Method>("COD");
@@ -146,8 +150,12 @@ export default function CheckoutForm({
   const [couponBusy, setCouponBusy] = useState(false);
   const [couponError, setCouponError] = useState("");
   // `auto` = the automatic discount that still applies alongside the code
-  // (null when the code replaced it, being the better deal).
-  const [coupon, setCoupon] = useState<{ code: string; discountCents: number; auto: { name: string; cents: number } | null } | null>(null);
+  // (null when the code replaced it, being the better deal). `bagKey` = the
+  // bag this discount was worked out for.
+  const [coupon, setCoupon] = useState<{ code: string; discountCents: number; auto: { name: string; cents: number } | null; bagKey: string } | null>(null);
+  const bagKey = items.map((i) => `${cartLineId(i)}x${i.quantity}@${i.priceCents}`).join(",");
+  // The bag changed after the code was applied: its discount is out of date.
+  const couponStale = coupon !== null && coupon.bagKey !== bagKey;
   const [card, setCard] = useState({ name: "", number: "", expiry: "", cvc: "" });
   const [form, setForm] = useState({
     email: "",
@@ -221,12 +229,8 @@ export default function CheckoutForm({
   const totalCents = subtotalCents - discountCents + shippingCents;
   const brand = cardBrand(card.number.replace(/\D/g, ""));
 
-  async function applyCoupon() {
-    const code = couponInput.trim().toUpperCase();
-    if (!code) return;
-    setCouponBusy(true);
-    setCouponError("");
-    try {
+  const priceCoupon = useCallback(
+    async (code: string) => {
       const res = await fetch("/api/coupons", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -235,13 +239,49 @@ export default function CheckoutForm({
           items: items.map((i) => ({ id: i.id, size: i.size, color: i.color, quantity: i.quantity })),
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
+      return { ok: res.ok, data: await res.json() };
+    },
+    [items]
+  );
+
+  // Work the discount out again whenever the bag changes, so the total on the
+  // button is always the total that will be charged.
+  useEffect(() => {
+    if (!couponStale || !coupon || items.length === 0) return;
+    let live = true;
+    const drop = (why: string) => {
+      setCoupon(null);
+      setCouponError(`Code ${coupon.code} was removed. ${why}`);
+    };
+    // A short wait: several taps on "+" need one check, not one each.
+    const timer = setTimeout(() => {
+      priceCoupon(coupon.code)
+        .then(({ ok, data }) => {
+          if (!live) return;
+          if (ok) setCoupon({ code: data.code, discountCents: data.discountCents, auto: data.auto ?? null, bagKey });
+          else drop(data.error ?? "It doesn't work for this bag.");
+        })
+        .catch(() => live && drop("We couldn't check it again, so please apply it once more."));
+    }, 300);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [couponStale, coupon, items, bagKey, priceCoupon]);
+
+  async function applyCoupon() {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    setCouponBusy(true);
+    setCouponError("");
+    try {
+      const { ok, data } = await priceCoupon(code);
+      if (!ok) {
         setCoupon(null);
         setCouponError(data.error ?? "That code did not work.");
         return;
       }
-      setCoupon({ code: data.code, discountCents: data.discountCents, auto: data.auto ?? null });
+      setCoupon({ code: data.code, discountCents: data.discountCents, auto: data.auto ?? null, bagKey });
       setCouponInput("");
     } catch {
       setCouponError("Network error — please try again.");
@@ -271,6 +311,7 @@ export default function CheckoutForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (sending.current || couponStale) return;
     setError("");
     setGatewayNotice("");
     if (method === "CARD") {
@@ -281,6 +322,8 @@ export default function CheckoutForm({
       }
     }
     setBusy(true);
+    sending.current = true;
+    let orderPlaced = false;
     try {
       // Card details are deliberately NOT sent — payment collection happens
       // on the gateway's PCI-compliant side, never on this server.
@@ -316,6 +359,8 @@ export default function CheckoutForm({
         return;
       }
       if (data.orderId) {
+        orderPlaced = true;
+        setPlaced(true);
         clear();
         router.push(`/checkout/success?order=${data.orderId}`);
         return;
@@ -324,8 +369,23 @@ export default function CheckoutForm({
     } catch {
       setError("Network error — please try again.");
     } finally {
-      setBusy(false);
+      // After a placed order the form stays off until the next page opens.
+      if (!orderPlaced) {
+        sending.current = false;
+        setBusy(false);
+      }
     }
+  }
+
+  // The bag is read in the browser, and it is emptied once the order is in:
+  // neither moment may say "Nothing to check out".
+  if (!ready || placed) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-24 text-center" role="status">
+        <h1 className="font-serif text-4xl">{placed ? "Thank you!" : "Checkout"}</h1>
+        <p className="mt-3 text-ink-soft">{placed ? "Your order is placed. Opening your confirmation…" : "Loading your bag…"}</p>
+      </div>
+    );
   }
 
   if (items.length === 0) {
@@ -516,18 +576,20 @@ export default function CheckoutForm({
 
         <button
           type="submit"
-          disabled={busy}
+          disabled={busy || couponStale}
           className="btn-primary w-full !py-4"
         >
           {busy
             ? "Placing your order…"
-            : method === "COD"
-              ? `Place order — pay ${formatPrice(totalCents)} on delivery`
-              : method === "BANK"
-                ? "Place order — get transfer details"
-                : method === "PAYFAST"
-                  ? `Continue to PayFast — ${formatPrice(totalCents)}`
-                  : `Pay ${formatPrice(totalCents)} securely`}
+            : couponStale
+              ? "Updating your total…"
+              : method === "COD"
+                ? `Place order — pay ${formatPrice(totalCents)} on delivery`
+                : method === "BANK"
+                  ? "Place order — get transfer details"
+                  : method === "PAYFAST"
+                    ? `Continue to PayFast — ${formatPrice(totalCents)}`
+                    : `Pay ${formatPrice(totalCents)} securely`}
         </button>
         <p className="text-center text-xs text-ink-soft">
           {method === "CARD"
@@ -629,9 +691,9 @@ export default function CheckoutForm({
                 : formatPrice(shippingCents)}
             </span>
           </div>
-          {method === "COD" && shippingCents > 0 && (
+          {method === "COD" && shippingCents > 0 && prepaidLabels().length > 0 && (
             <p className="text-xs text-ink-soft">
-              Tip: pay online (card, PayFast or bank transfer) and shipping is free.
+              Tip: pay in advance ({listWords(prepaidLabels())}) and shipping is free.
             </p>
           )}
           <div className="flex justify-between border-t border-parchment pt-2 text-base font-medium">
