@@ -227,8 +227,8 @@ export default function ProductPurchase({
         {/* Reassurance */}
         <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-parchment pt-5 text-xs text-ink-soft">
           {[
-            "Plain, unbranded packaging",
             "Cash on Delivery nationwide",
+            "Delivery in 2–4 working days",
             `${site.exchangeDays}-day size exchange`,
             `Free delivery over ${formatPrice(site.freeShippingThresholdCents)}`,
           ].map((text) => (

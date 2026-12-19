@@ -17,7 +17,7 @@ export default function CoverPage({ settings }: { settings: StoreSettingsData })
   const message =
     settings.coverMessage ||
     (comingSoon
-      ? "Bras, panties, nightwear and shapewear that fit, delivered in plain packaging anywhere in Pakistan, with Cash on Delivery from day one."
+      ? "Bras, panties, nightwear and shapewear that fit, delivered anywhere in Pakistan, with Cash on Delivery from day one."
       : "The boutique is closed for a short maintenance break. Your carts and orders are safe — please check back in a little while.");
   const showCountdown =
     comingSoon && settings.launchAt !== null && settings.launchAt.getTime() > Date.now();

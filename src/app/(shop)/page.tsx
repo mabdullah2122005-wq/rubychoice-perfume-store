@@ -40,11 +40,7 @@ export const metadata: Metadata = {
 const homeFaqs = [
   {
     q: "Where can I buy bras and lingerie online in Pakistan?",
-    a: `${site.name} delivers bras, panties, nightwear and shapewear to every city in Pakistan, in plain packaging, with Cash on Delivery and free delivery over ${formatPrice(site.freeShippingThresholdCents)}.`,
-  },
-  {
-    q: "Is the packaging discreet?",
-    a: "Yes. Every order ships in a plain, unbranded mailer with no product details on the outside.",
+    a: `${site.name} delivers bras, panties, nightwear and shapewear to every city in Pakistan, with Cash on Delivery and free delivery over ${formatPrice(site.freeShippingThresholdCents)}.`,
   },
   {
     q: "How do I find my bra size?",
@@ -579,7 +575,7 @@ export default async function HomePage() {
               </p>
               <p>
                 We deliver to Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar,
-                Quetta and every other city in Pakistan in plain, unbranded packaging. Pay with Cash
+                Quetta and every other city in Pakistan. Pay with Cash
                 on Delivery, and if the size isn&apos;t right, exchange it within {site.exchangeDays} days.
               </p>
             </div>

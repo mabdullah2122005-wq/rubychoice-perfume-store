@@ -253,7 +253,7 @@ const products = [
     name: "First Bra Cotton Starter (Pack of 2)",
     tagline: "Soft, simple and comfortable first bras",
     description:
-      "Gentle, wire-free cotton bras with light double-layer cups, designed to be comfortable for a first bra.\nA pack of two in soft colours, delivered in plain packaging.",
+      "Gentle, wire-free cotton bras with light double-layer cups, designed to be comfortable for a first bra.\nA pack of two in soft colours.",
     category: "Bras",
     style: "Beginner Bra",
     fabric: "95% cotton, 5% spandex",
@@ -397,7 +397,7 @@ const products = [
     name: "Ruby Bridal Lace Set",
     tagline: "Push-up lace bra with matching bikini, made for the trousseau",
     description:
-      "Our most-loved bridal set: a padded, underwired push-up bra in scalloped floral lace with a matching lace bikini.\nPresented in a gift pouch inside a plain, unbranded parcel. Choose your bra size; the panty is matched for you.",
+      "Our most-loved bridal set: a padded, underwired push-up bra in scalloped floral lace with a matching lace bikini.\nPresented in a gift pouch. Choose your bra size; the panty is matched for you.",
     category: "Bra & Panty Sets",
     style: "Lace Set",
     fabric: "Floral lace; 85% nylon, 15% spandex",
@@ -499,7 +499,7 @@ const products = [
     name: "Bridal 3-Piece Gown Set",
     tagline: "Long satin robe, lace nighty and matching panty",
     description:
-      "A complete bridal nightwear set: a long satin robe with lace cuffs and tie belt, a lace-bodice satin nighty, and a matching panty.\nPresented in a gift pouch inside a plain, unbranded parcel.",
+      "A complete bridal nightwear set: a long satin robe with lace cuffs and tie belt, a lace-bodice satin nighty, and a matching panty.\nPresented in a gift pouch.",
     category: "Nightwear",
     style: "Gown Set",
     fabric: "Satin (95% polyester, 5% spandex) with lace trim",

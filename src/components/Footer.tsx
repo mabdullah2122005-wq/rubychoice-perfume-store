@@ -34,7 +34,7 @@ const allColumns = [
   {
     title: "Policies",
     links: [
-      { href: "/shipping", label: "Shipping & discreet delivery" },
+      { href: "/shipping", label: "Shipping & delivery" },
       { href: "/returns", label: "Exchanges & returns" },
       { href: "/privacy", label: "Privacy policy" },
       { href: "/terms", label: "Terms of service" },
@@ -119,7 +119,7 @@ export default function Footer({
           <p className="mt-1 text-[10px] uppercase tracking-[0.5em] text-cream/55">Lingerie &amp; Nightwear</p>
           <p className="mt-5 max-w-sm text-sm leading-relaxed text-cream/70">
             Bras, panties, nighties, pyjama sets and shapewear for every woman in Pakistan,
-            delivered in plain packaging with Cash on Delivery.
+            with Cash on Delivery nationwide.
           </p>
           {socials.length > 0 && (
             <ul className="mt-6 flex gap-2.5" aria-label="Follow Ruby Choice">

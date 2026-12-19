@@ -53,7 +53,7 @@ export default function TermsPage() {
       <p>
         Delivery timeframes and charges are set out in our{" "}
         <Link href="/shipping" className="text-gold-dark underline hover:no-underline">
-          Shipping &amp; Discreet Delivery policy
+          Shipping &amp; Delivery policy
         </Link>
         , and exchanges, returns and refunds in our{" "}
         <Link href="/returns" className="text-gold-dark underline hover:no-underline">

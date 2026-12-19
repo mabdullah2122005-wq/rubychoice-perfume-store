@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { site } from "@/lib/site";
+import { formatPrice } from "@/lib/format";
 
 // Default social-share card (WhatsApp, Facebook, X…) for every page that
 // doesn't set its own image. Generated once at build time.
@@ -8,7 +9,7 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default function OpengraphImage() {
-  const chips = ["Discreet packaging", "Cash on Delivery", `${site.exchangeDays}-day size exchange`];
+  const chips = ["Cash on Delivery", `${site.exchangeDays}-day size exchange`, `Free delivery over ${formatPrice(site.freeShippingThresholdCents)}`];
   return new ImageResponse(
     (
       <div
@@ -36,7 +37,7 @@ export default function OpengraphImage() {
             Bras & lingerie that fit.
           </div>
           <div style={{ fontSize: 76, fontWeight: 700, lineHeight: 1.05, color: "#a3173a" }}>
-            Delivered discreetly.
+            Delivered across Pakistan.
           </div>
         </div>
         <div style={{ display: "flex", gap: 16 }}>

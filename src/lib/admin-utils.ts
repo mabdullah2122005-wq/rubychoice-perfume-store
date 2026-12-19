@@ -37,7 +37,7 @@ export function orderConfirmMessage(order: {
     `Assalam o Alaikum ${first}! Thank you for your ${site.name} order ${formatOrderNumber(order.orderNumber)}.`,
     `Total: ${formatPrice(order.totalCents)} (${pay}).`,
     `Delivery to: ${order.addressLine1}, ${order.city}.`,
-    `Please reply YES to confirm, and we'll dispatch it in plain packaging.`,
+    `Please reply YES to confirm, and we'll dispatch it.`,
   ].join("\n");
 }
 

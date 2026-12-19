@@ -3,9 +3,9 @@ import { site } from "@/lib/site";
 import { formatPrice } from "@/lib/format";
 
 export const metadata = {
-  title: "FAQ — Sizing, Discreet Delivery, Cash on Delivery & Exchanges",
+  title: "FAQ — Sizing, Delivery, Cash on Delivery & Exchanges",
   description:
-    "Ordering lingerie online in Pakistan from Ruby Choice: bra sizing, discreet packaging, Cash on Delivery, delivery times, size exchanges and care.",
+    "Ordering lingerie online in Pakistan from Ruby Choice: bra sizing, Cash on Delivery, delivery times, size exchanges and care.",
   alternates: { canonical: "/faq" },
 };
 
@@ -29,10 +29,6 @@ const faqs = [
   {
     q: "How do I use a discount code?",
     a: `Enter your code in the "Discount code" box on the checkout page and press Apply — the discount is deducted from your total before you place the order. One code per order.`,
-  },
-  {
-    q: "Is the packaging discreet?",
-    a: "Yes. Every order ships in a plain, unbranded mailer. There is no product name or description on the outside, only your delivery details.",
   },
   {
     q: "How do I find my bra size?",

@@ -195,12 +195,6 @@ export const guides: Guide[] = [
           "Pack a small lingerie bag for hand washing while travelling.",
         ],
       },
-      {
-        h: "Privacy",
-        p: [
-          "Many brides prefer to shop quietly. We ship in plain, unbranded packaging with no product names on the outside, and you can pay with Cash on Delivery.",
-        ],
-      },
     ],
   },
   {
@@ -436,7 +430,7 @@ export const guides: Guide[] = [
       {
         h: "Buying undergarments online in Pakistan",
         p: [
-          "Shopping online saves the awkwardness of a crowded shop. Ruby Choice ships every order in a plain, unbranded parcel, lets you pay in cash on delivery, and exchanges sizes within 7 days (panties only unopened, for hygiene).",
+          "Shopping online saves the awkwardness of a crowded shop. Ruby Choice lets you pay in cash on delivery and exchanges sizes within 7 days (panties only unopened, for hygiene).",
         ],
       },
     ],
@@ -490,12 +484,6 @@ export const guides: Guide[] = [
           "Nightwear has a relaxed fit, so choose your usual dress size and check the chest and length on the size chart. Order three to four weeks before the wedding so there's time to exchange a size if you need to.",
         ],
       },
-      {
-        h: "Privacy",
-        p: [
-          "Every Ruby Choice parcel is plain and unbranded, with no product names on the outside, and you can pay in cash on delivery.",
-        ],
-      },
     ],
   },
   {
@@ -538,7 +526,7 @@ export const guides: Guide[] = [
         list: [
           "Choose soft cotton in light colours that won't show under a white school shirt.",
           "Buy two or three so one can be washed while another is worn.",
-          "Shopping online avoids an awkward trip to a crowded shop. Our parcels are plain and unbranded.",
+          "Shopping online avoids an awkward trip to a crowded shop.",
         ],
       },
     ],

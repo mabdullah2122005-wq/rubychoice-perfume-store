@@ -105,7 +105,7 @@ export default function CartPage() {
       <ul className="mt-4 grid grid-cols-3 gap-3 text-center text-[11px] text-ink-soft">
         {[
           { t: "Cash on Delivery", s: "Pay when it arrives" },
-          { t: "Discreet packaging", s: "Plain, unbranded parcel" },
+          { t: "Nationwide delivery", s: "In 2–4 working days" },
           { t: `${site.exchangeDays}-day exchange`, s: "Unworn, tags on" },
         ].map((b) => (
           <li key={b.t} className="border border-parchment bg-surface px-2 py-3">

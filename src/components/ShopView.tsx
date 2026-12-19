@@ -11,7 +11,7 @@ import ShopResults from "./ShopResults";
 
 const allTitle = "Ladies Undergarments & Lingerie Online in Pakistan";
 const allDescription =
-  "Shop ladies' undergarments online in Pakistan: bras, panties, nighties, pyjama sets, shapewear and camisoles. Discreet packaging, Cash on Delivery.";
+  "Shop ladies' undergarments online in Pakistan: bras, panties, nighties, pyjama sets, shapewear and camisoles. Cash on Delivery, 7-day size exchange.";
 const allH1 = "Lingerie & ladies' undergarments";
 
 /** Live facts for a page's copy: lowest price and the sizes it stocks. */
@@ -163,7 +163,7 @@ export default async function ShopView({ collection }: { collection?: Collection
       <header className="mt-3 mb-5">
         <h1 className="font-serif text-3xl sm:text-4xl">{h1}</h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
-          {collection?.intro ?? "Bras, panties, nighties, pyjama sets, shapewear and camisoles, delivered discreetly across Pakistan."}
+          {collection?.intro ?? "Bras, panties, nighties, pyjama sets, shapewear and camisoles, delivered all over Pakistan."}
         </p>
         {total > 0 && facts.from && (
           <p className="mt-2 text-xs uppercase tracking-[0.14em] text-ink-soft">

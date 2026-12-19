@@ -114,7 +114,7 @@ export default function Header({
       <div className="bg-ink text-center text-[10px] font-medium uppercase tracking-[0.2em] text-cream/90 sm:text-[11px] sm:tracking-[0.24em]">
         <p className="px-4 py-2">
           {announcement ||
-            `Discreet packaging · Cash on Delivery · Free delivery over ${formatPrice(site.freeShippingThresholdCents)}`}
+            `Cash on Delivery · Free delivery over ${formatPrice(site.freeShippingThresholdCents)}`}
         </p>
       </div>
 

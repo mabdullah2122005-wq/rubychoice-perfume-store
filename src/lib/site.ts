@@ -2,9 +2,9 @@
 export const site = {
   name: "Ruby Choice",
   legalName: "Ruby Choice, Pakistan",
-  tagline: "Lingerie that fits. Delivered discreetly.",
+  tagline: "Lingerie that fits. Delivered across Pakistan.",
   description:
-    "Ruby Choice is a Pakistani lingerie store for ladies' undergarments: bras, panties, nighties, pyjama sets and shapewear. Discreet packaging, Cash on Delivery nationwide and a 7-day size exchange.",
+    "Ruby Choice is a Pakistani lingerie store for ladies' undergarments: bras, panties, nighties, pyjama sets and shapewear. Cash on Delivery nationwide and a 7-day size exchange.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   // Search-engine copy. Titles stay under ~60 chars and descriptions under
   // ~160 so Google shows them in full. Keywords are the phrases Pakistani
@@ -13,7 +13,7 @@ export const site = {
   seo: {
     homeTitle: "Ruby Choice — Bras, Lingerie & Nightwear Online in Pakistan",
     homeDescription:
-      "Shop bras, panties, nighties, pyjama sets & shapewear online in Pakistan. Discreet packaging, Cash on Delivery nationwide and an easy 7-day size exchange.",
+      "Shop bras, panties, nighties, pyjama sets & shapewear online in Pakistan. Cash on Delivery nationwide and an easy 7-day size exchange.",
     // Only real, natural variants: misspellings and keyword stuffing are
     // ignored or penalised by Google (it already maps typos to these).
     keywords: [
@@ -61,7 +61,6 @@ export const site = {
       "camisole for women",
       "bra size calculator",
       "cash on delivery lingerie",
-      "discreet packaging lingerie",
     ],
     // Extra brand profiles for Google's Knowledge Graph. The social links
     // below are added automatically — only list other profiles here.
@@ -78,7 +77,7 @@ export const site = {
   currency: "pkr",
   freeShippingThresholdCents: 300_000, // Rs 3,000 (stored in paisa)
   shippingFlatCents: 25_000, // Rs 250 nationwide (TCS / Leopards)
-  deliveryNote: "Delivered in plain, unbranded packaging in 2–4 working days",
+  deliveryNote: "Delivered in 2–4 working days",
   exchangeDays: 7,
   // WhatsApp business number: digits only for wa.me links + a display form.
   whatsapp: { number: "923395225607", display: "+92 339 5225607" },

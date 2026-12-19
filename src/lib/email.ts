@@ -193,7 +193,7 @@ function buildOrderEmail(kind: OrderEmailKind, order: EmailOrder): { subject: st
     subject: `Delivered — enjoy! (${shortId})`,
     html: shell(
       `Delivered — enjoy, ${name}`,
-      `<p style="font-size:14px;line-height:1.6;">Your order has been delivered in plain packaging. We hope it fits beautifully. If the size isn't right, you can exchange unworn items with tags within ${site.exchangeDays} days. Just message us on WhatsApp.</p>
+      `<p style="font-size:14px;line-height:1.6;">Your order has been delivered. We hope it fits beautifully. If the size isn't right, you can exchange unworn items with tags within ${site.exchangeDays} days. Just message us on WhatsApp.</p>
        <p style="font-size:14px;line-height:1.6;">Happy with your order? A short review on the product page helps other women choose their size.</p>
        <p style="font-size:14px;"><a href="${site.url}/shop" style="color:#121212;">Shop again →</a></p>`
     ),
@@ -326,7 +326,7 @@ export async function sendCartReminderEmail(
         `<p style="font-size:14px;line-height:1.6;">You were nearly done. We've kept your picks so you can finish in one tap. Our batches are small, so sizes can sell out.</p>
          <table style="width:100%;border-collapse:collapse;margin:16px 0;">${rows}</table>
          <p style="margin:22px 0;"><a href="${esc(recoverUrl)}" style="display:inline-block;background:#7a1f33;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:999px;font-size:14px;">Finish my order</a></p>
-         <p style="font-size:12px;color:#6f6f6a;">Cash on delivery available · discreet, unbranded packaging. Not you, or changed your mind? Just ignore this email; we won't send another.</p>`
+         <p style="font-size:12px;color:#6f6f6a;">Cash on delivery available. Not you, or changed your mind? Just ignore this email; we won't send another.</p>`
       )
     );
   } catch (error) {

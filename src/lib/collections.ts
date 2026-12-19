@@ -53,11 +53,11 @@ const categoryPhotos = {
 const art = (name: keyof typeof categoryPhotos) => `/products/lingerie-photos/${categoryPhotos[name]}.jpg`;
 
 const freeOver = formatPrice(site.freeShippingThresholdCents);
-const DELIVERY = `Every order ships in a plain, unbranded parcel to Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar and every other city in Pakistan, usually in 2–4 working days. Pay in cash on delivery; delivery is free on orders over ${freeOver}.`;
+const DELIVERY = `We deliver to Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar and every other city in Pakistan, usually in 2–4 working days. Pay in cash on delivery; delivery is free on orders over ${freeOver}.`;
 const EXCHANGE = `If the size isn't right, you can exchange it within ${site.exchangeDays} days, as long as it's unworn with its tags and packaging.`;
 const COD_FAQ = {
   q: "Can I pay cash on delivery?",
-  a: `Yes. Cash on Delivery is available all over Pakistan, and every parcel is plain with no product name on the outside. Delivery is free on orders over ${freeOver}.`,
+  a: `Yes. Cash on Delivery is available all over Pakistan. Delivery is free on orders over ${freeOver}.`,
 };
 
 export const collections: Collection[] = [
@@ -68,7 +68,7 @@ export const collections: Collection[] = [
     title: "Bras Online in Pakistan — Padded, Non-Padded & Push-Up",
     h1: "Bras for women",
     description:
-      "Buy bras online in Pakistan: padded, non-padded, wire-free, lace, cotton, T-shirt, sports and first bras. Discreet delivery, Cash on Delivery.",
+      "Buy bras online in Pakistan: padded, non-padded, wire-free, lace, cotton, T-shirt, sports and first bras. Cash on Delivery, 7-day size exchange.",
     intro:
       "Everyday T-shirt and cotton bras, wire-free and underwired styles, lace bras, bralettes, sports bras and first bras for girls, with band and cup sizes on every product.",
     bodyTitle: "Buying bras online in Pakistan",
@@ -99,7 +99,7 @@ export const collections: Collection[] = [
     title: "Padded Bras in Pakistan — Smooth, Seamless Shape",
     h1: "Padded bras",
     description:
-      "Padded bras for a smooth shape under fitted kurtas and T-shirts: moulded, lightly padded and push-up cups. Discreet packaging, Cash on Delivery.",
+      "Padded bras for a smooth shape under fitted kurtas and T-shirts: moulded, lightly padded and push-up cups. Cash on Delivery, 7-day size exchange.",
     intro: "Moulded and lightly lined cups that give a smooth, natural shape and stay invisible under fitted clothes.",
     bodyTitle: "How to choose a padded bra",
     body: [
@@ -124,7 +124,7 @@ export const collections: Collection[] = [
     title: "Non-Padded Bras in Pakistan — Breathable Everyday Comfort",
     h1: "Non-padded bras",
     description:
-      "Non-padded bras in soft cotton and lace: unlined, breathable and comfortable for Pakistani summers. Discreet delivery, Cash on Delivery.",
+      "Non-padded bras in soft cotton and lace: unlined, breathable and comfortable for Pakistani summers. Cash on Delivery, 7-day size exchange.",
     intro: "Unlined, breathable bras in soft cotton and lace. Light enough for summer and for wearing all day.",
     bodyTitle: "Why choose a non-padded bra",
     body: [
@@ -168,7 +168,7 @@ export const collections: Collection[] = [
     title: "Underwired Bras in Pakistan — Lift, Shape & Support",
     h1: "Underwired bras",
     description:
-      "Underwired bras for lift, shape and support: lace, lined and push-up styles with a gentle wire. Discreet packaging, Cash on Delivery in Pakistan.",
+      "Underwired bras for lift, shape and support: lace, lined and push-up styles with a gentle wire. Cash on Delivery in Pakistan.",
     intro: "A thin, curved wire under each cup for extra lift, separation and a defined shape.",
     bodyTitle: "How an underwired bra should fit",
     body: [
@@ -189,7 +189,7 @@ export const collections: Collection[] = [
     title: "Push-Up Bras in Pakistan — Lift for Every Occasion",
     h1: "Push-up bras",
     description:
-      "Push-up bras that lift and shape for weddings, parties and events. Graduated moulded padding, discreet packaging, Cash on Delivery in Pakistan.",
+      "Push-up bras that lift and shape for weddings, parties and events. Graduated moulded padding, Cash on Delivery in Pakistan.",
     intro: "Graduated padding that lifts and adds fullness, for weddings, parties and dressing up.",
     bodyTitle: "Wearing a push-up bra",
     body: [
@@ -343,7 +343,7 @@ export const collections: Collection[] = [
     body: [
       "A first bra (also called a beginner or training bra) is soft, light and wire-free, with gentle elastic and full coverage. It gives a little coverage and confidence under school uniforms and light kameez.",
       "Pull-on crop bras in free size are the easiest choice while a girl is still growing. Banded styles come in {sizes}; use our bra size calculator if you're unsure.",
-      "Orders arrive in a plain, unbranded parcel and can be paid in cash on delivery anywhere in Pakistan.",
+      "You can pay in cash on delivery anywhere in Pakistan.",
     ],
     faqs: [
       {
@@ -411,7 +411,7 @@ export const collections: Collection[] = [
     bodyTitle: "Comfortable everyday underwear",
     body: [
       "Comfortable underwear starts with the right fabric and fit. Our seamless briefs are cut in smooth, cool-touch stretch fabric with laser-cut edges that don't show under clothes, and our period panty has a wide, layered gusset for extra protection on heavy days.",
-      "Panties come in {sizes}. Every order arrives in plain, unbranded packaging.",
+      "Panties come in {sizes}.",
       DELIVERY,
     ],
     faqs: [
@@ -431,12 +431,12 @@ export const collections: Collection[] = [
     title: "Bra Panty Sets in Pakistan — Matching Lingerie Sets",
     h1: "Bra & panty sets",
     description:
-      "Matching bra and panty sets for every day, gifting and the bridal trousseau. Discreet packaging and Cash on Delivery in Pakistan.",
+      "Matching bra and panty sets for every day, gifting and the bridal trousseau. Cash on Delivery in Pakistan.",
     intro: "Matching sets for every day, for gifting and for your wedding trousseau.",
     bodyTitle: "Why buy a matching set",
     body: [
       "A matching set is the easiest way to feel put-together. Each set lists its bra size and the matching panty size on the product page.",
-      "Sets make thoughtful gifts too. Every parcel is plain and unbranded, so it stays a surprise.",
+      "Sets make thoughtful gifts too, especially for a bride-to-be.",
     ],
     faqs: [
       { q: "How do sizes work for sets?", a: "You choose the bra size and the panty comes in the matching size. The product page shows how they pair." },
@@ -451,7 +451,7 @@ export const collections: Collection[] = [
     title: "Nightwear for Women in Pakistan — Nighties, Night Suits & Pyjamas",
     h1: "Nightwear for women",
     description:
-      "Nighties, satin gown sets, night suits and pyjama sets for women in Pakistan, plus bridal nightwear. Discreet packaging, Cash on Delivery.",
+      "Nighties, satin gown sets, night suits and pyjama sets for women in Pakistan, plus bridal nightwear. Cash on Delivery, 7-day size exchange.",
     intro: "Satin nighties and robe sets, soft pyjama sets and night suits, and bridal nightwear for your trousseau.",
     bodyTitle: "Choosing nightwear",
     body: [
@@ -473,7 +473,7 @@ export const collections: Collection[] = [
     title: "Nighty for Women in Pakistan — Satin Nighties & Gown Sets",
     h1: "Nighties & gown sets",
     description:
-      "Satin nighties, long night dresses and nighty-and-robe gown sets for women in Pakistan, many lace-trimmed. Discreet delivery, Cash on Delivery.",
+      "Satin nighties, long night dresses and nighty-and-robe gown sets for women in Pakistan, many lace-trimmed. Cash on Delivery, 7-day size exchange.",
     intro: "Satin nighties, long night dresses and matching nighty-and-robe gown sets.",
     bodyTitle: "Nighty or gown set?",
     body: [
@@ -495,7 +495,7 @@ export const collections: Collection[] = [
     title: "Pyjama Sets & Night Suits for Women in Pakistan",
     h1: "Pyjama sets & night suits",
     description:
-      "Women's pyjama sets and night suits in Pakistan: soft jersey, piped satin pyjamas and cosy lounge sets. Discreet delivery, Cash on Delivery.",
+      "Women's pyjama sets and night suits in Pakistan: soft jersey, piped satin pyjamas and cosy lounge sets. Cash on Delivery, 7-day size exchange.",
     intro: "Satin shirt-and-trouser pyjamas, soft jersey night suits and cosy lounge sets for sleeping and relaxing at home.",
     bodyTitle: "Pyjamas for every season",
     body: [
@@ -517,12 +517,12 @@ export const collections: Collection[] = [
     title: "Bridal Nightwear in Pakistan — Bridal Nighty & Honeymoon Sets",
     h1: "Bridal nightwear",
     description:
-      "Bridal nighties, satin robe sets and honeymoon nightwear for your trousseau, lace-trimmed in rich colours. Discreet packaging, Cash on Delivery.",
+      "Bridal nighties, satin robe sets and honeymoon nightwear for your trousseau, lace-trimmed in rich colours. Cash on Delivery, 7-day size exchange.",
     intro: "Satin and lace nightwear sets for the wedding night, the honeymoon and your bridal trousseau.",
     bodyTitle: "Bridal nightwear for your trousseau",
     body: [
       "Most brides want nightwear for the first nights after the wedding and the honeymoon that feels special but is still comfortable to sleep in. Our bridal sets pair satin nighties, lace bralettes and camis with matching robes, so one set covers getting ready, relaxing and sleeping.",
-      "Order three to four weeks before the wedding so there's time for a size exchange if you need one. Every parcel is plain and unbranded, so no one can tell what's inside.",
+      "Order three to four weeks before the wedding so there's time for a size exchange if you need one.",
       DELIVERY,
     ],
     faqs: [
@@ -560,7 +560,7 @@ export const collections: Collection[] = [
     title: "Camisoles & Slips for Women in Pakistan",
     h1: "Camisoles & slips",
     description:
-      "Cotton camisoles and slips to wear under sheer kurtas, lawn and chiffon, in skin tones, black and white. Discreet packaging, Cash on Delivery.",
+      "Cotton camisoles and slips to wear under sheer kurtas, lawn and chiffon, in skin tones, black and white. Cash on Delivery, 7-day size exchange.",
     intro: "Soft camisoles and slips to wear under sheer lawn, chiffon and net.",
     bodyTitle: "The camisole: a wardrobe essential",
     body: [
@@ -582,12 +582,12 @@ export const collections: Collection[] = [
     title: "Bridal Lingerie in Pakistan — Trousseau Bras & Nighties",
     h1: "Bridal lingerie",
     description:
-      "Bridal lingerie for your trousseau: lace bras, satin nighties and robe sets in rich bridal colours. Discreet packaging, Cash on Delivery.",
+      "Bridal lingerie for your trousseau: lace bras, satin nighties and robe sets in rich bridal colours. Cash on Delivery, 7-day size exchange.",
     intro: "Lace bras, satin nighties and robe sets for the bridal trousseau.",
     bodyTitle: "Building a bridal trousseau",
     body: [
       "Your trousseau deserves pieces that feel as special as the occasion. Our bridal edit brings together lace bras for heavy wedding blouses and satin nightwear sets for the wedding night and honeymoon.",
-      "Order in good time before the wedding so there's room for a size exchange if needed. Every parcel is plain and unbranded.",
+      "Order in good time before the wedding so there's room for a size exchange if needed.",
       DELIVERY,
     ],
     faqs: [
@@ -667,7 +667,7 @@ export const collections: Collection[] = [
     title: "Lingerie Sale in Pakistan — Bras, Panties & Nightwear Deals",
     h1: "Sale",
     description:
-      "Lingerie on sale: discounted bras, panties, sets and nightwear while stocks last. Discreet packaging and Cash on Delivery across Pakistan.",
+      "Lingerie on sale: discounted bras, panties, sets and nightwear while stocks last. Cash on Delivery across Pakistan.",
     intro: "Reduced prices on bras, panties, sets and nightwear, while stocks last.",
     bodyTitle: "About the sale",
     body: ["Sale prices apply while stock lasts. Popular sizes go first, so if you see your size, don't wait too long."],

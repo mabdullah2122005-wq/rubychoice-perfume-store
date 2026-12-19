@@ -4,13 +4,13 @@ import { formatPrice } from "@/lib/format";
 
 export const metadata = {
   title: { absolute: "About Ruby Choice — Online Lingerie Store in Pakistan" },
-  description: `Why we started ${site.name}: comfortable, well-fitting bras, panties and nightwear for women in Pakistan, delivered discreetly with Cash on Delivery.`,
+  description: `Why we started ${site.name}: comfortable, well-fitting bras, panties and nightwear for women in Pakistan, with Cash on Delivery nationwide.`,
   alternates: { canonical: "/about" },
 };
 
 const promises = [
   { t: "Fit first", d: "Real band and cup sizes on every bra, a free bra size calculator, and help on WhatsApp if you're unsure." },
-  { t: "Complete privacy", d: "Plain, unbranded packaging with no product details on the outside. Your order is nobody's business but yours." },
+  { t: "Delivery all over Pakistan", d: `Orders reach every city in 2–4 working days, and delivery is free over ${formatPrice(site.freeShippingThresholdCents)}.` },
   { t: "Comfort for our climate", d: "Breathable cotton for long summers, soft linings, and fabrics chosen to be worn all day." },
   { t: "No-risk ordering", d: `Cash on Delivery nationwide and size exchanges within ${site.exchangeDays} days.` },
 ];
@@ -40,8 +40,7 @@ export default function AboutPage() {
           give you simple tools to find your size at home.
         </p>
         <p>
-          Every order ships in plain, unbranded packaging. You can pay with Cash on Delivery
-          anywhere in Pakistan, delivery is free over {formatPrice(site.freeShippingThresholdCents)},
+          You can pay with Cash on Delivery anywhere in Pakistan, delivery is free over {formatPrice(site.freeShippingThresholdCents)},
           and if the size isn&apos;t right, you can exchange it.
         </p>
       </section>

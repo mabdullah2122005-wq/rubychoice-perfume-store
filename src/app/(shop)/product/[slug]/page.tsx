@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // "In bands 34–38 (cup B)." / "In S–XL."
   const sizeText = sizes.length > 1 || sizes[0] === "Free Size" ? ` In ${describeSizes(sizes)}.` : "";
   const colorText = colors.length > 1 ? ` ${colors.length} colours.` : "";
-  const description = `${product.tagline.replace(/[.!\s]+$/, "")}. ${formatPrice(product.priceCents)}.${sizeText}${colorText} Discreet delivery, Cash on Delivery in Pakistan.`.slice(0, 300);
+  const description = `${product.tagline.replace(/[.!\s]+$/, "")}. ${formatPrice(product.priceCents)}.${sizeText}${colorText} Cash on Delivery in Pakistan, ${site.exchangeDays}-day size exchange.`.slice(0, 300);
   const url = `/product/${slug}`;
   // Share preview: the product's own photos (4:5, 1200×1500).
   const images = (colors.length ? colors.map((c) => c.image) : [product.image])
@@ -283,7 +283,7 @@ export default async function ProductPage({ params }: Props) {
               Delivery &amp; exchanges <span className="text-ink-soft transition group-open:rotate-45">+</span>
             </summary>
             <ul className="mt-3 space-y-1.5 text-sm text-ink-soft">
-              <li>{site.deliveryNote}, with no product names on the outside.</li>
+              <li>{site.deliveryNote}.</li>
               <li>Pay in cash when it arrives, or prepay for free delivery.</li>
               <li>
                 Wrong size? Exchange unworn items with tags within {site.exchangeDays} days.{" "}

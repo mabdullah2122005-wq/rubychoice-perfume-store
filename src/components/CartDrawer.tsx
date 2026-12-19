@@ -168,7 +168,7 @@ export default function CartDrawer() {
                 Checkout · Cash on Delivery
               </Link>
               <p className="text-center text-[11px] text-ink-soft">
-                🔒 Plain, unbranded packaging · {site.exchangeDays}-day size exchange
+                Wrong size? Exchange it within {site.exchangeDays} days
               </p>
               <Link
                 href="/cart"
