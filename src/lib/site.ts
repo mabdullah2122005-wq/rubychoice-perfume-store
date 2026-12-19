@@ -125,7 +125,7 @@ export const site = {
   styleSuggestions: {
     Bras: ["T-Shirt Bra", "Push-Up Bra", "Full-Coverage Bra", "Bralette", "Sports Bra", "Minimiser Bra", "Nursing Bra", "Beginner Bra", "Front-Open Bra", "Strapless Bra"],
     Panties: ["Brief", "Bikini", "High-Waist Brief", "Hipster", "Boyshort", "Thong"],
-    "Bra & Panty Sets": ["Lace Set", "Satin Set", "Cotton Set"],
+    "Bra & Panty Sets": ["Lace Set", "Mesh Set", "Satin Set", "Cotton Set"],
     Nightwear: ["Nighty", "Pyjama Set", "Gown Set", "Robe"],
     Shapewear: ["High-Waist Shaper", "Body Shaper", "Waist Cincher"],
     "Camisoles & Slips": ["Camisole", "Slip"],
