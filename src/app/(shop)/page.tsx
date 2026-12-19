@@ -128,11 +128,11 @@ const heroSlides: HeroSlide[] = [
 const categories = [
   { href: "/shop/bras", title: "Bras", image: productPhoto("lace-balconette-bra/red-1") },
   { href: "/shop/panties", title: "Panties", image: productPhoto("period-panty/plum-1") },
-  { href: "/shop/bra-panty-sets", title: "Sets", image: productPhoto("bridal-satin-robe-set-with-lace-bralette/maroon-3") },
-  { href: "/shop/nightwear", title: "Nightwear", image: productPhoto("feather-trim-satin-pyjama-set/pink-1") },
+  { href: "/shop/bra-panty-sets", title: "Sets", image: productPhoto("mesh-keyhole-bra-and-panty-set/red-1") },
+  { href: "/shop/nightwear", title: "Nightwear", image: productPhoto("feather-trim-satin-pyjama-set/pink-5") },
   { href: "/shop/shapewear", title: "Shapewear", image: productPhoto("thigh-length-body-shaper/skin-1") },
   { href: "/shop/camisoles-slips", title: "Camisoles", image: productPhoto("cotton-camisole/black-1") },
-  { href: "/shop/bridal-lingerie", title: "Bridal", image: productPhoto("bridal-satin-robe-set-with-lace-bralette/maroon-1") },
+  { href: "/shop/bridal-lingerie", title: "Bridal", image: productPhoto("bridal-satin-robe-set-with-lace-bralette/maroon-10") },
 ];
 
 // Category tile widths: a peek of the next tile on phones invites a swipe;
