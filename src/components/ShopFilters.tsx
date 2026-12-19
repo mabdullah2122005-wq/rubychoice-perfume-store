@@ -53,7 +53,14 @@ function FilterBar({
   apply: (updates: Record<string, string>) => void;
   clear: () => void;
 }) {
-  const [q, setQ] = useState(params.get("q") ?? "");
+  // The box follows the address: a new search from the header shows here too.
+  const urlQ = params.get("q") ?? "";
+  const [q, setQ] = useState(urlQ);
+  const [lastUrlQ, setLastUrlQ] = useState(urlQ);
+  if (urlQ !== lastUrlQ) {
+    setLastUrlQ(urlQ);
+    setQ(urlQ);
+  }
   const color = params.get("color") ?? "";
   const active = ["q", "size", "color", "sale", "price", "stock"].some((k) => params.get(k));
   const selectClass =

@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFavourites } from "./FavouritesProvider";
 import ProductCard, { type ProductCardData } from "./ProductCard";
 
 export default function FavouritesGrid() {
-  const { favourites, count, clear } = useFavourites();
+  const { favourites, count, clear, remove } = useFavourites();
   const [products, setProducts] = useState<ProductCardData[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  /** Ids already looked up: taking a heart off needs no new request. */
+  const loaded = useRef(new Set<string>());
 
   const ids = favourites.map((f) => f.id).join(",");
 
@@ -16,20 +19,31 @@ export default function FavouritesGrid() {
       setProducts([]);
       return;
     }
+    const wanted = ids.split(",");
+    if (wanted.every((id) => loaded.current.has(id))) return;
     let cancelled = false;
     setProducts(null);
+    setFailed(false);
     fetch(`/api/products/by-ids?ids=${encodeURIComponent(ids)}`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (!cancelled) setProducts(data.products ?? []);
+      .then((r) => {
+        if (!r.ok) throw new Error("load failed");
+        return r.json();
+      })
+      .then((data: { products?: ProductCardData[] }) => {
+        if (cancelled) return;
+        const found = data.products ?? [];
+        loaded.current = new Set(wanted);
+        setProducts(found);
+        // Pieces no longer sold leave the list, so the count matches the page.
+        for (const id of wanted) if (!found.some((p) => p.id === id)) remove(id);
       })
       .catch(() => {
-        if (!cancelled) setProducts([]);
+        if (!cancelled) setFailed(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [ids]);
+  }, [ids, remove]);
 
   if (count === 0) {
     return (
@@ -41,6 +55,17 @@ export default function FavouritesGrid() {
         <Link href="/shop" className="btn-primary mt-6">
           Browse the collection
         </Link>
+      </div>
+    );
+  }
+
+  if (failed) {
+    return (
+      <div className="py-20 text-center">
+        <p className="font-serif text-2xl">Couldn&apos;t load your favourites.</p>
+        <button type="button" onClick={() => window.location.reload()} className="btn-outline mt-6">
+          Try again
+        </button>
       </div>
     );
   }
@@ -72,9 +97,11 @@ export default function FavouritesGrid() {
         </button>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
-        {products.map((p) => (
-          <ProductCard key={p.id} product={p} />
-        ))}
+        {products
+          .filter((p) => favourites.some((f) => f.id === p.id))
+          .map((p) => (
+            <ProductCard key={p.id} product={p} />
+          ))}
       </div>
     </div>
   );

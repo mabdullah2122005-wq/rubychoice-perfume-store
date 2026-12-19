@@ -1,11 +1,11 @@
 "use client";
 
 import { useCart } from "./CartProvider";
-import { site } from "@/lib/site";
+import { listWords, prepaidLabels, site } from "@/lib/site";
 import { formatPrice } from "@/lib/format";
 
 // A progress line that shifts colour as the cart grows — warm when far,
-// turning green the moment free delivery (over Rs 5,000) is unlocked.
+// turning green the moment free delivery is unlocked.
 export default function FreeShippingBar({ compact = false }: { compact?: boolean }) {
   const { subtotalCents } = useCart();
   const threshold = site.freeShippingThresholdCents;
@@ -61,8 +61,8 @@ export default function FreeShippingBar({ compact = false }: { compact?: boolean
 
       {!compact && !reached && (
         <p className="mt-2 text-[11px] text-ink-soft">
-          Free delivery on Cash-on-Delivery orders over {formatPrice(threshold)} —
-          or pay online (card / PayFast / bank) and delivery is always free.
+          Free delivery on orders over {formatPrice(threshold)}
+          {prepaidLabels().length > 0 ? `, or pay in advance by ${listWords(prepaidLabels())} and delivery is always free.` : "."}
         </p>
       )}
     </div>

@@ -6,12 +6,13 @@ import { useCart, cartLineId } from "@/components/CartProvider";
 import FreeShippingBar from "@/components/FreeShippingBar";
 import { OfferHint, SavingsLine, useCartSavings } from "@/components/CartSavings";
 import { CartUpsellGrid } from "@/components/CartUpsell";
+import CartNotices from "@/components/CartNotices";
 import { formatPrice } from "@/lib/format";
-import { site } from "@/lib/site";
+import { listWords, prepaidLabels, site } from "@/lib/site";
 import { variantLabel } from "@/lib/catalog";
 
 export default function CartPage() {
-  const { items, count, subtotalCents, setQuantity, removeItem } = useCart();
+  const { items, count, subtotalCents, setQuantity, removeItem, maxFor } = useCart();
   const { best, hint } = useCartSavings(subtotalCents, count);
   const savingCents = best?.cents ?? 0;
 
@@ -23,6 +24,9 @@ export default function CartPage() {
   if (items.length === 0) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-24 text-center">
+        <div className="mx-auto mb-8 max-w-md text-left empty:hidden">
+          <CartNotices />
+        </div>
         <h1 className="font-serif text-4xl">Your bag is empty</h1>
         <p className="mt-3 text-ink-soft">
           Find your fit in bras, panties, nightwear and shapewear.
@@ -42,6 +46,9 @@ export default function CartPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 pb-28 pt-10 sm:px-6 md:pb-10">
       <h1 className="font-serif text-4xl">Your bag</h1>
+      <div className="mt-5 empty:hidden">
+        <CartNotices />
+      </div>
 
       <ul className="mt-8 divide-y divide-parchment border-y border-parchment">
         {items.map((item) => (
@@ -77,7 +84,8 @@ export default function CartPage() {
                   <button
                     type="button"
                     onClick={() => setQuantity(cartLineId(item), item.quantity + 1)}
-                    className="px-3.5 py-1 transition hover:text-gold"
+                    disabled={item.quantity >= maxFor(cartLineId(item))}
+                    className="px-3.5 py-1 transition enabled:hover:text-gold disabled:cursor-not-allowed disabled:opacity-30"
                     aria-label={`Increase ${item.name} quantity`}
                   >
                     +
@@ -91,6 +99,11 @@ export default function CartPage() {
                   Remove
                 </button>
               </div>
+              {item.quantity >= maxFor(cartLineId(item)) && (
+                <p className="mt-1.5 text-xs text-ink-soft">
+                  {maxFor(cartLineId(item)) < 10 ? `Only ${maxFor(cartLineId(item))} left in stock` : "10 is the most per order"}
+                </p>
+              )}
             </div>
           </li>
         ))}
@@ -125,9 +138,9 @@ export default function CartPage() {
           <span className="text-ink-soft">Delivery (Cash on Delivery)</span>
           <span>{shippingCents === 0 ? "Free" : formatPrice(shippingCents)}</span>
         </div>
-        {shippingCents > 0 && (
+        {shippingCents > 0 && prepaidLabels().length > 0 && (
           <p className="text-xs text-ink-soft">
-            Pay online (card, PayFast or bank transfer) and shipping is{" "}
+            Pay in advance ({listWords(prepaidLabels())}) and shipping is{" "}
             <span className="font-medium text-ink">free</span> — pick your
             method at checkout.
           </p>

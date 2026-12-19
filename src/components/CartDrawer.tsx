@@ -7,6 +7,7 @@ import { useCart, cartLineId } from "./CartProvider";
 import FreeShippingBar from "./FreeShippingBar";
 import { OfferHint, SavingsLine, useCartSavings } from "./CartSavings";
 import { CartUpsellRows } from "./CartUpsell";
+import CartNotices from "./CartNotices";
 import { formatPrice } from "@/lib/format";
 import { variantLabel } from "@/lib/catalog";
 import { site } from "@/lib/site";
@@ -16,7 +17,7 @@ import { site } from "@/lib/site";
  * the header cart icon opens it too. Escape / overlay click closes.
  */
 export default function CartDrawer() {
-  const { items, count, subtotalCents, isOpen, closeCart, setQuantity, removeItem } = useCart();
+  const { items, count, subtotalCents, isOpen, closeCart, setQuantity, removeItem, maxFor } = useCart();
   const { best, hint } = useCartSavings(subtotalCents, count);
 
   useEffect(() => {
@@ -70,6 +71,10 @@ export default function CartDrawer() {
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
           </button>
+        </div>
+
+        <div className="px-5 pt-3 empty:hidden">
+          <CartNotices />
         </div>
 
         {items.length === 0 ? (
@@ -133,7 +138,8 @@ export default function CartDrawer() {
                           <button
                             type="button"
                             onClick={() => setQuantity(cartLineId(item), item.quantity + 1)}
-                            className="px-2.5 py-0.5 transition hover:text-gold"
+                            disabled={item.quantity >= maxFor(cartLineId(item))}
+                            className="px-2.5 py-0.5 transition enabled:hover:text-gold disabled:cursor-not-allowed disabled:opacity-30"
                             aria-label={`Increase ${item.name} quantity`}
                           >
                             +
@@ -147,6 +153,11 @@ export default function CartDrawer() {
                           Remove
                         </button>
                       </div>
+                      {item.quantity >= maxFor(cartLineId(item)) && (
+                        <p className="mt-1 text-[11px] text-ink-soft">
+                          {maxFor(cartLineId(item)) < 10 ? `Only ${maxFor(cartLineId(item))} left in stock` : "10 is the most per order"}
+                        </p>
+                      )}
                     </div>
                   </li>
                 ))}

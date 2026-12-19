@@ -34,7 +34,8 @@ export function parseOrderNumber(input: string): number | null {
   if (!Number.isFinite(n)) return null;
   // Accept the displayed number or the raw sequence value.
   const raw = n > ORDER_NUMBER_BASE ? n - ORDER_NUMBER_BASE : n;
-  return raw > 0 ? raw : null;
+  // Larger than any order number the database can hold: not one of ours.
+  return raw > 0 && raw <= 2_147_483_647 ? raw : null;
 }
 
 /**

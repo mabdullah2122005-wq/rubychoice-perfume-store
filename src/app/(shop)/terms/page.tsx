@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { site } from "@/lib/site";
+import { bankEnabled, listWords, prepaidLabels, site } from "@/lib/site";
 import PolicyLayout from "@/components/PolicyLayout";
 
 export const metadata = {
@@ -13,8 +13,10 @@ const H = ({ children }: { children: React.ReactNode }) => (
 );
 
 export default function TermsPage() {
+  const prepaid = prepaidLabels();
+  const online = prepaid.filter((m) => m !== "bank transfer");
   return (
-    <PolicyLayout title="Terms of Service" updated="5 July 2026">
+    <PolicyLayout title="Terms of Service" updated="19 December 2026">
       <p>
         These terms govern your use of {site.url.replace(/^https?:\/\//, "")} and any
         purchase you make from {site.legalName}. By using the site or placing an
@@ -43,10 +45,10 @@ export default function TermsPage() {
 
       <H>Payment</H>
       <p>
-        We accept Cash on Delivery, bank transfer, and (where available) card and
-        PayFast payments. Card and PayFast payments are processed by our payment
-        provider on secure, PCI-compliant systems; we never see or store your card
-        number. Bank-transfer orders are dispatched once payment is confirmed.
+        We accept {listWords(["Cash on Delivery", ...prepaid], "and")}.
+        {online.length > 0 &&
+          " Online payments are processed by our payment provider on secure, PCI-compliant systems; we never see or store your card number."}
+        {bankEnabled() && " Bank-transfer orders are dispatched once payment is confirmed."}
       </p>
 
       <H>Shipping &amp; returns</H>

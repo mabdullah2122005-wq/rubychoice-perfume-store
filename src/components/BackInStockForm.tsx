@@ -6,6 +6,7 @@ export default function BackInStockForm({ slug }: { slug: string }) {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [back, setBack] = useState(false);
   const [error, setError] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
@@ -23,6 +24,7 @@ export default function BackInStockForm({ slug }: { slug: string }) {
         setError(data.error ?? "Could not register — please try again.");
         return;
       }
+      setBack(Boolean(data.inStock));
       setDone(true);
     } catch {
       setError("Network error — please try again.");
@@ -34,7 +36,16 @@ export default function BackInStockForm({ slug }: { slug: string }) {
   if (done) {
     return (
       <div className="mt-3 rounded-2xl border border-parchment bg-cream-dark p-4 text-sm">
-        ✓ We&apos;ll email you the moment it&apos;s back in stock.
+        {back ? (
+          <>
+            Good news: it&apos;s back in stock.{" "}
+            <button type="button" onClick={() => window.location.reload()} className="font-medium text-gold-dark underline">
+              Show sizes
+            </button>
+          </>
+        ) : (
+          <>✓ We&apos;ll email you the moment it&apos;s back in stock.</>
+        )}
       </div>
     );
   }

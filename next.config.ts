@@ -20,8 +20,18 @@ const securityHeaders = [
   { key: "X-DNS-Prefetch-Control", value: "off" },
 ];
 
+// Which online payments checkout offers (same test as checkout/page.tsx), for
+// the copy on pre-built pages and in the browser: see prepaidLabels() in
+// src/lib/site.ts. Only these two words leave the server, never a key.
+const demoPayments = process.env.NODE_ENV !== "production";
+const onlinePayments = [
+  ...(process.env.STRIPE_SECRET_KEY || demoPayments ? ["card"] : []),
+  ...((process.env.PAYFAST_MERCHANT_ID && process.env.PAYFAST_SECURED_KEY) || demoPayments ? ["payfast"] : []),
+].join(",");
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  env: { NEXT_PUBLIC_ONLINE_PAYMENTS: onlinePayments },
   // Serve smaller modern formats and cache optimized images aggressively.
   images: {
     formats: ["image/avif", "image/webp"],

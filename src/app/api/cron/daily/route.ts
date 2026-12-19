@@ -4,8 +4,12 @@ import { createRecurringEntries, maybeSendLastMonthReport } from "@/lib/finance-
 
 // Vercel Cron, every day at 03:00 UTC (08:00 Pakistan time) — see vercel.json.
 // 1) monthly repeating expenses, 2) last month's report (on/after the 1st,
-// once), 3) yesterday's summary email. Every job is idempotent, so if
-// CRON_SECRET isn't set, an extra call can't send anything twice.
+// once), 3) yesterday's summary email. Every job is idempotent.
+//
+// With CRON_SECRET set, only Vercel Cron can call this. Without it anyone can,
+// so then it only works in the hours Vercel may run it (a stranger can't send
+// the summary early) and the answer gives nothing away (it holds the
+// partners' email addresses).
 export const maxDuration = 60;
 
 export async function GET(request: NextRequest) {
@@ -15,6 +19,9 @@ export async function GET(request: NextRequest) {
   }
 
   const now = new Date();
+  const hour = now.getUTCHours();
+  if (!secret && (hour < 3 || hour >= 5)) return NextResponse.json({ ok: true });
+
   const run = async <T,>(name: string, job: () => Promise<T>) => {
     try {
       return { [name]: await job() };
@@ -28,5 +35,5 @@ export async function GET(request: NextRequest) {
     ...(await run("monthlyReport", () => maybeSendLastMonthReport(now))),
     ...(await run("dailySummary", () => sendDailySummary(now))),
   };
-  return NextResponse.json({ ok: true, at: now.toISOString(), ...results });
+  return NextResponse.json(secret ? { ok: true, at: now.toISOString(), ...results } : { ok: true });
 }

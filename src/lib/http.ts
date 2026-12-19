@@ -5,12 +5,52 @@ export function jsonError(message: string, status = 400): NextResponse {
   return NextResponse.json({ error: message }, { status });
 }
 
+/** What each form field is called when a message has to name it. */
+const FIELD_NAMES: Record<string, string> = {
+  name: "Name",
+  email: "Email address",
+  phone: "Phone number",
+  addressLine1: "Address",
+  addressLine2: "Address line 2",
+  city: "City",
+  province: "Province",
+  postalCode: "Postal code",
+  country: "Country",
+  note: "Delivery instructions",
+  subject: "Subject",
+  message: "Message",
+  title: "Title",
+  body: "Text",
+  rating: "Star rating",
+  orderNumber: "Order number",
+  contact: "Email or phone number",
+};
+
+/**
+ * One validation problem in words a shopper understands. Messages written in
+ * validation.ts are whole sentences and shown as they are; zod's own wording
+ * ("Too small: expected string to have >=2 characters") is put plainly.
+ */
+export function issueMessage(issue: ZodError["issues"][number] | undefined): string {
+  if (!issue) return "Please check the details and try again.";
+  if (issue.path[0] === "customer") return `${issue.path.join(".")}: ${issue.message}`; // checkout
+  const key = [...issue.path].reverse().find((p) => typeof p === "string") as string | undefined;
+  const label = key ? FIELD_NAMES[key] : undefined;
+  if (!/^(Too (small|big)|Invalid|Unrecognized|Required|Expected)\b/.test(issue.message)) {
+    // Unnamed fields are back-office ones: keep saying which one it is.
+    return label || !issue.path.length ? issue.message : `${issue.path.join(".")}: ${issue.message}`;
+  }
+  if (!label) return `${issue.path.join(".") || "input"}: ${issue.message}`;
+  if (issue.code === "too_small") {
+    const min = Number(issue.minimum);
+    return min > 1 ? `${label} is too short: please write at least ${min} characters.` : `${label} is missing.`;
+  }
+  if (issue.code === "too_big") return `${label} is too long.`;
+  return `Please check: ${label.toLowerCase()}.`;
+}
+
 export function zodErrorResponse(error: ZodError): NextResponse {
-  const first = error.issues[0];
-  const message = first
-    ? `${first.path.join(".") || "input"}: ${first.message}`
-    : "Invalid input.";
-  return jsonError(message, 400);
+  return jsonError(issueMessage(error.issues[0]), 400);
 }
 
 /**

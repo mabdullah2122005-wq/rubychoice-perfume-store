@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { site } from "@/lib/site";
+import { prepaidLabels, site } from "@/lib/site";
 import PolicyLayout from "@/components/PolicyLayout";
 
 export const metadata = {
@@ -14,7 +14,7 @@ const H = ({ children }: { children: React.ReactNode }) => (
 
 export default function ReturnsPolicyPage() {
   return (
-    <PolicyLayout title="Exchange & Return Policy" updated="6 December 2026">
+    <PolicyLayout title="Exchange & Return Policy" updated="19 December 2026">
       <p>
         Getting the right fit matters. If something isn&apos;t right, here&apos;s how
         exchanges, returns and refunds work.
@@ -76,7 +76,7 @@ export default function ReturnsPolicyPage() {
       <p>
         Where an exchange isn&apos;t possible (for example, the size is out of stock), we issue a
         refund of the product price within 3–5 working days of receiving and inspecting the
-        item. Card and PayFast payments are refunded to the original payment method;
+        item. {prepaidLabels().length > 0 && "Online payments are refunded to the original payment method. "}
         Cash-on-Delivery orders are refunded by bank transfer to an account you provide.
         Original delivery charges are non-refundable unless the item was faulty or sent in
         error.

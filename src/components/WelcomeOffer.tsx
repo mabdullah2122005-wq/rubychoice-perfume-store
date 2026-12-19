@@ -13,7 +13,7 @@ import NewsletterForm, { NEWSLETTER_JOINED_KEY } from "./NewsletterForm";
 const DISMISSED_KEY = "rc-welcome-dismissed";
 const SNOOZE_MS = 14 * 24 * 60 * 60 * 1000;
 const DELAY_MS = 20_000;
-const QUIET_PATHS = ["/checkout", "/cart", "/account", "/login", "/register", "/reset-password", "/track", "/order", "/admin"];
+const QUIET_PATHS = ["/checkout", "/cart", "/account", "/login", "/register", "/forgot", "/reset", "/track", "/admin"];
 
 function eligiblePath(path: string): boolean {
   return !QUIET_PATHS.some((p) => path === p || path.startsWith(`${p}/`));

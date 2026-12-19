@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { site } from "@/lib/site";
+import { bankEnabled, listWords, prepaidLabels, site } from "@/lib/site";
 import { formatPrice } from "@/lib/format";
 
 export const metadata = {
@@ -9,6 +9,10 @@ export const metadata = {
   alternates: { canonical: "/faq" },
 };
 
+// Payment answers follow what checkout really offers (see prepaidLabels()).
+const prepaid = prepaidLabels();
+const online = prepaid.filter((m) => m !== "bank transfer");
+
 const faqs = [
   {
     q: "Do you offer Cash on Delivery?",
@@ -16,15 +20,21 @@ const faqs = [
   },
   {
     q: "How long does delivery take, and what does it cost?",
-    a: `${site.deliveryNote}. Shipping is free whenever you pay online — by card, PayFast or bank transfer. Cash on Delivery orders have a flat ${formatPrice(site.shippingFlatCents)} delivery charge, which is waived on orders over ${formatPrice(site.freeShippingThresholdCents)}.`,
+    a: `${site.deliveryNote}. Delivery is a flat ${formatPrice(site.shippingFlatCents)} anywhere in Pakistan, and free on orders over ${formatPrice(site.freeShippingThresholdCents)}.${prepaid.length ? ` It is also free whenever you pay in advance by ${listWords(prepaid)}.` : ""}`,
   },
+  ...(bankEnabled()
+    ? [
+        {
+          q: "How does bank transfer work?",
+          a: `Choose "Bank transfer" at checkout and we'll show you our account details (${site.bank.bank}) along with your order number. Transfer the total, send us the receipt on WhatsApp (${site.whatsapp.display}), and we ship as soon as the payment is confirmed — usually the same day.`,
+        },
+      ]
+    : []),
   {
-    q: "How does bank transfer work?",
-    a: `Choose "Bank transfer" at checkout and we'll show you our account details (${site.bank.bank}) along with your order number. Transfer the total, send us the receipt on WhatsApp (${site.whatsapp.display}), and we ship as soon as the payment is confirmed — usually the same day.`,
-  },
-  {
-    q: "Can I pay online by card or PayFast?",
-    a: "Yes — choose Card at checkout and enter your Visa/Mastercard details, or choose PayFast to pay with cards, wallets or a bank account on PayFast's secure page (you're redirected there and brought straight back). Either way the payment is processed on a PCI-compliant gateway — we never see or store your card number. Online payments also ship free.",
+    q: "Can I pay online?",
+    a: !online.length
+      ? "Not yet. Every order is Cash on Delivery for now: you pay the rider in cash when your parcel arrives, so you never pay before you have it."
+      : "Yes — choose Card at checkout and enter your Visa/Mastercard details, or choose PayFast to pay with cards, wallets or a bank account on PayFast's secure page (you're redirected there and brought straight back). Either way the payment is processed on a PCI-compliant gateway — we never see or store your card number. Online payments also ship free.",
   },
   {
     q: "How do I use a discount code?",

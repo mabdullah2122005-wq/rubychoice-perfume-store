@@ -124,11 +124,15 @@ const ATTRIBUTE_WORDS: [RegExp, Prisma.ProductWhereInput][] = [
 
 /** Ignored: they describe the whole shop ("ladies undergarments price"). */
 const FILLER = new Set(
-  "ladies lady women womens woman female for in of and with the a buy online price prices pakistan pk rs best new cheap sale set sets suit suits lingerie undergarment undergarments innerwear inner intimates intimate".split(" ")
+  "ladies lady women womens woman female for in of and with the a buy online price prices pakistan pk rs best new cheap sale size sizes set sets suit suits lingerie undergarment undergarments innerwear inner intimates intimate".split(" ")
 );
 
 // Two-word phrases that mean one thing.
 const PHRASES: [RegExp, string][] = [
+  // "bra size 36", "band 34 cup b", "34 b": a band number, or band + cup.
+  [/\b(sizes?|band|cup)\b(?=\s*:?\s*(\d{2}|[a-g]{1,2})\b)/g, " "],
+  [/\b(\d{2})\s+(size|band|number|no)\b/g, "$1"],
+  [/\b([2-5]\d)[\s/-]+(aa|a|b|c|dd|d|e|f|g)\b/g, "$1$2"],
   [/\bnight\s*(suits?|dress(es)?|gowns?|wear)\b/g, "nightwear"],
   [/\bpush\s+ups?\b/g, "push-up"],
   [/\bnon\s+padded\b/g, "non-padded"],
@@ -178,6 +182,11 @@ export function searchWhere(q: string): Prisma.ProductWhereInput[] {
       and.push({ sizeOptions: { array_contains: [w.toUpperCase()] } });
       continue;
     }
+    // A band on its own ("36"): any cup in that band.
+    if (/^[2-5]\d$/.test(w)) {
+      and.push({ OR: site.sizeChoices.cups.map((cup) => ({ sizeOptions: { array_contains: [`${w}${cup}`] } })) });
+      continue;
+    }
     if (LETTER_SIZES.has(w) && !ATTRIBUTE_WORDS.some(([re]) => re.test(w))) {
       and.push({ sizeOptions: { array_contains: [w.toUpperCase()] } });
       continue;
@@ -186,13 +195,24 @@ export function searchWhere(q: string): Prisma.ProductWhereInput[] {
       and.push({ sizeOptions: { array_contains: ["Free Size"] } });
       continue;
     }
-    const or: Prisma.ProductWhereInput[] = [textWhere(w)];
     const stem = w.endsWith("ies") ? `${w.slice(0, -3)}y` : w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : "";
+    // A colour means the piece comes in it (or is named after it). Not "any text
+    // with these letters": "red" is inside "embroidered" and "layered".
+    const colours = COLOUR_WORDS.get(w) ?? (stem ? COLOUR_WORDS.get(stem) : undefined);
+    if (colours) {
+      and.push({
+        OR: [
+          ...colours.map((name) => ({ colors: { array_contains: [{ name }] } })),
+          { name: { startsWith: `${w} `, mode: "insensitive" } },
+          { name: { contains: ` ${w}`, mode: "insensitive" } },
+        ],
+      });
+      continue;
+    }
+    const or: Prisma.ProductWhereInput[] = [textWhere(w)];
     if (stem) or.push(textWhere(stem));
     const attr = ATTRIBUTE_WORDS.find(([re]) => re.test(w));
     if (attr) or.push(attr[1]);
-    const colours = COLOUR_WORDS.get(w) ?? (stem ? COLOUR_WORDS.get(stem) : undefined);
-    if (colours) or.push(...colours.map((name) => ({ colors: { array_contains: [{ name }] } })));
     // "padded" must not match "non-padded" through the text.
     and.push(w === "padded" && attr ? attr[1] : { OR: or });
   }
@@ -202,15 +222,17 @@ export function searchWhere(q: string): Prisma.ProductWhereInput[] {
 
 export function buildOrderBy(sort: string): Prisma.ProductOrderByWithRelationInput[] {
   switch (sort) {
+    // Ties end on the id: pages are fetched one by one, and products with the
+    // same price must not swap places between two of them.
     case "price-asc":
-      return [{ priceCents: "asc" }];
+      return [{ priceCents: "asc" }, { createdAt: "desc" }, { id: "asc" }];
     case "price-desc":
-      return [{ priceCents: "desc" }];
+      return [{ priceCents: "desc" }, { createdAt: "desc" }, { id: "asc" }];
     case "new":
-      return [{ createdAt: "desc" }];
+      return [{ createdAt: "desc" }, { id: "asc" }];
     default:
       // "popular": featured first, then most-reviewed, then newest.
-      return [{ featured: "desc" }, { reviews: { _count: "desc" } }, { createdAt: "desc" }];
+      return [{ featured: "desc" }, { reviews: { _count: "desc" } }, { createdAt: "desc" }, { id: "asc" }];
   }
 }
 

@@ -98,8 +98,9 @@ export async function POST(
           select: { id: true, rating: true, title: true, body: true, authorName: true, createdAt: true },
         });
 
-    // Show it on the cached product + home pages (rebuilt in the background).
-    revalidateTag("catalog", "max");
+    // Expired at once (not "max"): the form refreshes the page straight away
+    // and the shopper should see their own review on it.
+    revalidateTag("catalog", { expire: 0 });
     after(() =>
       recordActivity({
         area: "reviews",

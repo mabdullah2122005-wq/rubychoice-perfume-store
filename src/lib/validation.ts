@@ -86,6 +86,9 @@ const cartItems = z
   .min(1, "Your cart is empty.")
   .max(20);
 
+// The bag checking its lines against today's stock and prices (api/cart).
+export const cartCheckSchema = z.object({ items: cartItems });
+
 const couponCode = z
   .string()
   .trim()

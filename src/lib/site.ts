@@ -196,6 +196,28 @@ export function bankEnabled(): boolean {
   return !/^PK\d\d\s*\w{4}[\s0]*$/.test(site.bank.iban);
 }
 
+/**
+ * The ways to pay in advance that checkout really offers right now, in words.
+ * Empty = Cash on Delivery only. Every page that mentions online payment or
+ * "free delivery when you prepay" asks this, so the shop never promises a
+ * payment method that isn't switched on. NEXT_PUBLIC_ONLINE_PAYMENTS is worked
+ * out from the gateway keys in next.config.ts at build time (the same test
+ * checkout/page.tsx uses).
+ */
+export function prepaidLabels(): string[] {
+  const online = (process.env.NEXT_PUBLIC_ONLINE_PAYMENTS ?? "").split(",");
+  return [
+    ...(online.includes("card") ? ["card"] : []),
+    ...(online.includes("payfast") ? ["PayFast"] : []),
+    ...(bankEnabled() ? ["bank transfer"] : []),
+  ];
+}
+
+/** "card", "card or PayFast", "card, PayFast or bank transfer". */
+export function listWords(words: string[], join = "or"): string {
+  return words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} ${join} ${words[words.length - 1]}`;
+}
+
 // Prepaid orders (bank transfer, card, PayFast) always ship free — the
 // standard Pakistani e-commerce incentive to prepay, which also cuts COD
 // refusal losses. COD pays the flat rate below the free-shipping threshold.

@@ -10,7 +10,7 @@ Currency is PKR; all money is stored as **integer paisa** in `*Cents` fields.
 
 ## Stack
 
-Next.js 16.2.10 App Router · React 19.2 · TypeScript · Tailwind v4 · Prisma 6.19
+Next.js 16.3.8 App Router (not below 16.3: on 16.2 a page opened with `?…` kept that address, so a second header search or a menu link to the same page did nothing) · React 19.2 · TypeScript · Tailwind v4 · Prisma 6.19
 → Neon Postgres · custom JWT auth (`jose` + `bcryptjs`, no NextAuth) ·
 Stripe + PayFast · Resend email.
 
@@ -79,7 +79,7 @@ Stripe + PayFast · Resend email.
 UI: [src/components/AuthForm.tsx](src/components/AuthForm.tsx), `ForgotPasswordForm.tsx`, `ResetPasswordForm.tsx`
 
 **Cart** → [src/components/CartProvider.tsx](src/components/CartProvider.tsx) (client context + localStorage) →
-`CartDrawer.tsx`, [src/app/(shop)/cart/page.tsx](src/app/(shop)/cart/page.tsx) (both show automatic-discount savings + "add 1 more" hint via `CartSavings.tsx` ← public `api/discounts`, and "Complete your order" picks via `CartUpsell.tsx` ← public `api/recommendations` — complementary categories to what's in the bag, in stock, max 2 per category). `replaceItems()` restores a saved cart. Cart lines are `{id, size, color, quantity}` keyed by `cartLineId()`; variant helpers (`isValidVariant`, `variantLabel`, `imageFor`…) live in [src/lib/catalog.ts](src/lib/catalog.ts) and are shared by client and server.
+`CartDrawer.tsx`, [src/app/(shop)/cart/page.tsx](src/app/(shop)/cart/page.tsx) (both show automatic-discount savings + "add 1 more" hint via `CartSavings.tsx` ← public `api/discounts`, and "Complete your order" picks via `CartUpsell.tsx` ← public `api/recommendations` — complementary categories to what's in the bag, in stock, max 2 per category). `replaceItems()` restores a saved cart. **Bag check:** CartProvider compares the bag with today's stock and prices through public `api/cart` (read only) when it loads, when a line is added, when the bag opens and when the shopper comes back to the tab; the rules and the wording are in [src/lib/cart-check.ts](src/lib/cart-check.ts) (pure `applyCartCheck()`: drops sold-out lines, caps quantities, updates prices), shown by `CartNotices.tsx` (bag panel, /cart, and floating on every other page; neither runs on /checkout). `maxFor(lineId)` = pieces in stock (max 10) switches "+" off. A failed check changes nothing; checkout always checks again. Two open tabs follow each other's bag (storage event). `addItem(…, { open: false })` adds without sliding the bag open ("Buy now"). Cart lines are `{id, size, color, quantity}` keyed by `cartLineId()`; variant helpers (`isValidVariant`, `variantLabel`, `imageFor`…) live in [src/lib/catalog.ts](src/lib/catalog.ts) and are shared by client and server.
 
 **Catalog / shop** → collections (SEO landing pages `/shop/<slug>`) in [src/lib/collections.ts](src/lib/collections.ts) →
 [src/app/(shop)/shop/[collection]/page.tsx](src/app/(shop)/shop/[collection]/page.tsx) + `shop/page.tsx` → [src/components/ShopView.tsx](src/components/ShopView.tsx)
@@ -176,7 +176,7 @@ period; `partnerBalances` = month-by-month profit split + each partner's account
 PKT month/day helpers and `splitCents` (exact largest-remainder split) in [src/lib/finance-shared.ts](src/lib/finance-shared.ts) ·
 monthly report [src/lib/finance-report.ts](src/lib/finance-report.ts) (build → freeze snapshot → email with CSV) · cron jobs
 [src/lib/finance-cron.ts](src/lib/finance-cron.ts) (monthly repeating expenses, last month's report) run by `api/cron/daily`
-(Vercel Cron 03:00 UTC = 08:00 PKT, `vercel.json`; optional `CRON_SECRET`), which also sends the morning summary.
+(Vercel Cron 03:00 UTC = 08:00 PKT, `vercel.json`; optional `CRON_SECRET`: without it the route only works 03:00–05:00 UTC and answers just `{ok:true}`, because anyone can call it), which also sends the morning summary.
 Pages `src/app/admin/finance/`: `page.tsx` (overview, `?month=`) · `expenses` (add/edit/filter, `?edit=`) · `partners` (balances,
 `?partner=` statement, money in/out, shares, email prefs) · `reports` + `reports/[month]` (printable; snapshot if sent) ·
 `documents` · `settings` (profit method, opening cash, budgets, product cost prices). Components in `src/components/admin/finance/`.
@@ -196,8 +196,8 @@ Partner emails (instant alerts, daily summary, monthly report) use `internalShel
 
 **`src/lib/`** — `db.ts` (Prisma singleton) · `auth.ts` · `staff.ts` (back-office access) · `admin-dashboard.ts` / `admin-analytics.ts` / `admin-data.ts` / `admin-utils.ts` (back office) · `pulse.ts` ("has anything changed?" code for the self-refreshing admin) · `newsletter.ts` · `email.ts` · `payfast.ts` ·
 `pricing.ts` + `auto-discount-rules.ts` (discounts) · `attribution.ts` · `checkout-drafts.ts` · `track.ts` (pixel events) ·
-`coupons.ts` · `settings.ts` · `catalog-cache.ts` (cached shop/product data, tag `catalog`) · `csp.ts` (pixel hosts, private-page list, public CSP) · `preview.ts` (owner preview of the closed store) · `site.ts` (site URL/meta, `social` profile URLs → footer icons + JSON-LD sameAs via `socialProfiles()`, shipping, categories, tags, size presets, colour palette `colorFamilies` + `colorAliases` for the shop colour filter) · `reviews.ts` (verified buyers, store rating) · `validation.ts` (all zod schemas) ·
-`format.ts` (price/date formatting) · `http.ts` (fetch + response helpers) · `catalog.ts` (variant helpers) · `inventory.ts` (per-size stock: take/return/save, server only) · `collections.ts` (+ `collectionsFor()` = pages a product shows on) · `product-query.ts` · `size-charts.ts` · `guides.ts` ·
+`coupons.ts` · `settings.ts` · `catalog-cache.ts` (cached shop/product data, tag `catalog`) · `csp.ts` (pixel hosts, private-page list, public CSP) · `preview.ts` (owner preview of the closed store) · `site.ts` (site URL/meta, `social` profile URLs → footer icons + JSON-LD sameAs via `socialProfiles()`, shipping, `prepaidLabels()` = the online payment methods really switched on (from `NEXT_PUBLIC_ONLINE_PAYMENTS`, worked out in next.config.ts; pages may only mention these), categories, tags, size presets, colour palette `colorFamilies` + `colorAliases` for the shop colour filter) · `reviews.ts` (verified buyers, store rating) · `validation.ts` (all zod schemas) ·
+`format.ts` (price/date formatting) · `http.ts` (fetch + response helpers; `issueMessage()` turns zod errors into plain words, field names in `FIELD_NAMES`) · `catalog.ts` (variant helpers) · `inventory.ts` (per-size stock: take/return/save, server only) · `collections.ts` (+ `collectionsFor()` = pages a product shows on) · `product-query.ts` · `size-charts.ts` · `guides.ts` ·
 `rate-limit.ts` (in-memory limiter) · `finance.ts` / `finance-shared.ts` / `finance-report.ts` / `finance-cron.ts` / `activity.ts` (finance & notifications)
 
 **`src/app/`** — `layout.tsx` (root: fonts, JSON-LD, client providers — no header/footer) · route groups `(shop)`, `(secure)`, `(auth)` (each has `layout.tsx` → `Storefront.tsx` and an `error.tsx` that re-uses `app/error.tsx`; see Request pipeline) ·
@@ -213,7 +213,7 @@ the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 `globals.css` (all custom CSS/theme: ivory/claret/champagne tokens, fonts — `font-logo` = Bodoni Moda for the RUBY CHOICE wordmark only, `font-serif` = the heading class, now Jost too (serif headings were too sharp; heading `<em>` accents are upright, colour only), `font-sans` = Jost (loaded in `app/layout.tsx`), square-cornered `.btn-*`, `.eyebrow`, `.ornament`, `.link-caps`) · `admin/not-found.tsx` for 404s inside admin
 
 **`src/app/api/`** — `products` (+`[slug]`, `[slug]/reviews`, `[slug]/notify`, `by-ids`) ·
-`orders` (+`track`) · `checkout` (+`draft`) · `coupons` · `discounts` (active automatic discounts) · `recommendations` (cart upsell picks, `?ids=`) · `wishlist` (POST: saves a copy of one device's whole hearts list) · `newsletter` (+`unsubscribe`) · `contact` ·
+`orders` (+`track`) · `checkout` (+`draft`) · `coupons` · `cart` (POST: today's stock and price for the lines in a bag) · `discounts` (active automatic discounts) · `recommendations` (cart upsell picks, `?ids=`) · `wishlist` (POST: saves a copy of one device's whole hearts list) · `newsletter` (+`unsubscribe`) · `contact` ·
 `auth/*` · `admin/*` (incl. `admin/media` = product photo upload) · `media/[file]` (public product photos, immutable cache) · `cron/daily` · `webhooks/stripe` · `payments/payfast/return` ·
 `preview` (owner preview on/off, then redirect) · `store/launch-check` (opens the cached store when the countdown ends)
 
@@ -224,7 +224,7 @@ the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 `HeroSlider.tsx` (homepage full-width hero: autoplay 6.5s synced to the progress bars, pauses on hover/focus, swipe/drag, arrows, pause button; first slide's heading is the page H1. `kind: "banner"` slides are finished campaign pictures from `public/hero/<name>-desktop.jpg` (2400×1100, from 640px up) + `<name>-phone.jpg` (1080×1800) via `<picture>`; the whole banner is one link, the slider takes the picture's shape, and `heading` becomes a screen-reader-only H1. The banners' words are part of the pictures, with no prices, so they don't go stale. The button is NOT in the picture: `BannerButton` draws a real `.btn-dark`/`.btn-primary` link over the gap the picture leaves, placed by the slide's `cta` spot (% of each picture) and sized in container units so it scales with the picture. The pictures and their `cta` numbers come from the banner generator kept outside the repo (ruby-choice-backups\hero-banners\gen.mjs, which writes out/buttons.json); if a picture changes, update its `cta` numbers too) ·
 `Carousel.tsx` · `ReviewForm.tsx` · `StarRating.tsx` · `StoreReviews.tsx` · `VerifiedBadge.tsx` ·
 `FavouriteButton.tsx` / `FavouritesProvider.tsx` / `FavouritesSync.tsx` (sends the hearts to the store, in Storefront) / `FavouritesGrid.tsx` / `FavouritesReminder.tsx` ·
-`RecentlyViewed.tsx` · `FreeShippingBar.tsx` · `NewsletterForm.tsx` (sets localStorage `rc-newsletter-joined`) · `BackInStockForm.tsx` ·
+`RecentlyViewed.tsx` · `FreeShippingBar.tsx` · `CartNotices.tsx` (what the bag check changed) · `NewsletterForm.tsx` (sets localStorage `rc-newsletter-joined`) · `BackInStockForm.tsx` ·
 `ContactForm.tsx` · `TrackOrderForm.tsx` (196) · `WhatsAppButton.tsx` ·
 `PolicyLayout.tsx` · `Skeleton.tsx` (loading primitives shared by `loading.tsx`) ·
 `ToastProvider.tsx` + `useToast()` (monochrome toast layer wrapped in `app/layout.tsx`)

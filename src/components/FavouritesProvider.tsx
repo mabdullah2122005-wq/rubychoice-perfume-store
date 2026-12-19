@@ -61,6 +61,12 @@ export function FavouritesProvider({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     setFavourites(load());
     setHydrated(true);
+    // Another tab changed the list: follow it instead of overwriting it later.
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY) setFavourites(load());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   useEffect(() => {

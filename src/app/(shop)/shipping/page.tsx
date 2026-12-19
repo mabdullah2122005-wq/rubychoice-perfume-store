@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { site } from "@/lib/site";
+import { bankEnabled, listWords, prepaidLabels, site } from "@/lib/site";
 import { formatPrice } from "@/lib/format";
 import PolicyLayout from "@/components/PolicyLayout";
 
@@ -14,6 +14,7 @@ const H = ({ children }: { children: React.ReactNode }) => (
 );
 
 export default function ShippingPolicyPage() {
+  const prepaid = prepaidLabels();
   return (
     <PolicyLayout title="Shipping & Delivery" updated="19 December 2026">
       <p>
@@ -22,10 +23,10 @@ export default function ShippingPolicyPage() {
 
       <H>Charges</H>
       <p>
-        Orders paid online (debit/credit card, PayFast, or bank transfer) ship{" "}
-        <strong className="text-ink">free</strong>. Cash on Delivery orders carry a
-        flat delivery charge of {formatPrice(site.shippingFlatCents)}, which is
-        waived automatically on orders over {formatPrice(site.freeShippingThresholdCents)}.
+        Delivery is a flat {formatPrice(site.shippingFlatCents)} anywhere in Pakistan, and{" "}
+        <strong className="text-ink">free</strong> on orders over{" "}
+        {formatPrice(site.freeShippingThresholdCents)}.
+        {prepaid.length > 0 && ` Orders paid in advance by ${listWords(prepaid)} always ship free.`}{" "}
         Any applicable charge is shown clearly at checkout before you place your order.
       </p>
 
@@ -33,8 +34,8 @@ export default function ShippingPolicyPage() {
       <p>
         Orders are typically dispatched within 1–2 working days. Delivery then
         takes a further 2–4 working days depending on your city, via our courier
-        partners (TCS / Leopards). Remote areas may take a little longer. Bank-transfer
-        orders are dispatched once the payment is confirmed.
+        partners (TCS / Leopards). Remote areas may take a little longer.
+        {bankEnabled() && " Bank-transfer orders are dispatched once the payment is confirmed."}
       </p>
 
       <H>Tracking</H>

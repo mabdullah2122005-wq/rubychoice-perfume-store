@@ -8,6 +8,7 @@ import Footer from "./Footer";
 import WhatsAppButton from "./WhatsAppButton";
 import CoverPage from "./CoverPage";
 import CartDrawer from "./CartDrawer";
+import CartNotices from "./CartNotices";
 import AttributionCapture from "./AttributionCapture";
 import FavouritesSync from "./FavouritesSync";
 import WelcomeOffer from "./WelcomeOffer";
@@ -60,6 +61,7 @@ export default async function Storefront({ children, gated }: { children: React.
       <Footer emptyLinks={empty.map((slug) => `/shop/${slug}`)} />
       <WhatsAppButton />
       <CartDrawer />
+      <CartNotices floating />
       <AttributionCapture />
       <FavouritesSync />
       {/* Saved photos get "RUBY CHOICE" marks (as do computer screenshots); no

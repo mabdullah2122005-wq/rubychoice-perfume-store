@@ -102,7 +102,9 @@ export default function ProductPurchase({
         size,
         color: colorName,
       },
-      quantity
+      quantity,
+      // "Buy now": straight to checkout, without the bag sliding over it.
+      { open: !goToCheckout }
     );
     if (goToCheckout) {
       router.push("/checkout");

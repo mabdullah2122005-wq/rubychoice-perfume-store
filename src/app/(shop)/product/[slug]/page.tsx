@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { site } from "@/lib/site";
+import { prepaidLabels, site } from "@/lib/site";
 import { formatPrice, formatDate } from "@/lib/format";
 import { colorSoldOut, colorsFor, featureList, sizesFor, soldOutSet, tagLabel, tagsFor } from "@/lib/catalog";
 import { chartKind } from "@/lib/size-charts";
@@ -108,7 +108,8 @@ export default async function ProductPage({ params }: Props) {
         "@type": "Product",
         name: product.name,
         description: product.description.split("\n")[0] || product.tagline,
-        image: (colors.length ? colors.map((c) => c.image) : [product.image]).map((i) => `${site.url}${i}`),
+        // A colour without its own photo has an empty image: leave it out.
+        image: (colors.length ? colors.map((c) => c.image) : [product.image]).filter(Boolean).map((i) => `${site.url}${i}`),
         url: productUrl,
         sku: product.slug,
         category: `Apparel & Accessories > Clothing > Underwear & Socks > ${product.category}`,
@@ -284,7 +285,10 @@ export default async function ProductPage({ params }: Props) {
             </summary>
             <ul className="mt-3 space-y-1.5 text-sm text-ink-soft">
               <li>{site.deliveryNote}.</li>
-              <li>Pay in cash when it arrives, or prepay for free delivery.</li>
+              <li>
+                Pay in cash when it arrives. Delivery is free on orders over {formatPrice(site.freeShippingThresholdCents)}
+                {prepaidLabels().length > 0 ? " or when you pay in advance" : ""}.
+              </li>
               <li>
                 Wrong size? Exchange unworn items with tags within {site.exchangeDays} days.{" "}
                 <Link href="/returns" className="text-gold-dark underline">Exchange policy</Link>
