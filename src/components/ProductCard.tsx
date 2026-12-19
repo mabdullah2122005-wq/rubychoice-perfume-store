@@ -2,23 +2,16 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatPrice } from "@/lib/format";
-import {
-  colorSoldOut,
-  colorsFor,
-  discountPercent,
-  firstAvailableColor,
-  hoverPhoto,
-  sizesFor,
-  soldOutSet,
-  tagsFor,
-} from "@/lib/catalog";
+import { braGrid, colorSoldOut, colorsFor, discountPercent, hoverPhoto, sizesFor, soldOutSet, tagsFor } from "@/lib/catalog";
 import { useCart } from "./CartProvider";
 import FavouriteButton from "./FavouriteButton";
 import PhotoMark from "./PhotoMark";
 import QuickView from "./QuickView";
+import SoldOutTag from "./SoldOutTag";
 import StarRating from "./StarRating";
+import { SizeChips, useVariantPicker } from "./VariantPicker";
 
 export type ProductCardData = {
   id: string;
@@ -45,12 +38,22 @@ export type ProductCardData = {
 
 const MAX_SWATCHES = 5;
 
+/** The sizes of a sold-out product in one line: "S · M · L" or "Band 32–40 · Cup B–D". */
+function sizesLine(sizes: string[]): string {
+  const grid = braGrid(sizes);
+  if (!grid) return sizes.join(" · ");
+  const range = (xs: string[]) => (xs.length > 1 ? `${xs[0]}–${xs[xs.length - 1]}` : xs[0]);
+  return `Band ${range(grid.bands)} · Cup ${range(grid.cups)}`;
+}
+
 /**
  * Shop card: photo (fades to a second photo on hover where the product has
- * one), name, price, colour swatches, then "Add to bag" + a Quick view (eye)
- * button. Add to bag puts a one-size product straight in the bag (in the
- * colour picked on the card); anything with sizes opens QuickView so the
- * shopper picks a size first. Sold-out products get "Notify me" instead.
+ * one), name, price, colour swatches, sizes, then "Add to bag" + a Quick view
+ * (eye) button. Add to bag always puts the piece in the bag, in the colour and
+ * size picked on the card. Tapped before a size is chosen, it asks for one on
+ * the card itself, and the size tapped next goes straight in the bag (we never
+ * guess a size: that only means exchanges). Sold-out products show a ribbon on
+ * the photo and "Notify me".
  */
 export default function ProductCard({
   product,
@@ -59,13 +62,25 @@ export default function ProductCard({
   product: ProductCardData;
   priority?: boolean;
 }) {
-  const colors = colorsFor(product);
-  const sizes = sizesFor(product);
-  const outSet = soldOutSet(product.soldOut);
+  const picker = useMemo(
+    () => ({
+      colors: colorsFor(product),
+      sizes: sizesFor(product),
+      soldOut: [...soldOutSet(product.soldOut)],
+      stock: product.stock,
+    }),
+    [product]
+  );
+  const v = useVariantPicker(picker);
+  const { colors, sizes, colorIdx, soldOut, thisColorOut } = v;
 
-  const [colorIdx, setColorIdx] = useState(() => firstAvailableColor(colors, sizes, outSet));
   const [previewIdx, setPreviewIdx] = useState<number | null>(null);
   const [quickView, setQuickView] = useState(false);
+  /** Add to bag was tapped with no size yet: the next size tapped is added. */
+  const [asking, setAsking] = useState(false);
+  const [added, setAdded] = useState(false);
+  const addedTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(addedTimer.current), []);
   const { addItem } = useCart();
 
   const color = colors[colorIdx] ?? colors[0];
@@ -73,7 +88,6 @@ export default function ProductCard({
   const image = shown.image || product.image;
   // Second photo for the hover fade (not while a swatch is being previewed).
   const altImage = previewIdx === null ? hoverPhoto(colors, colorIdx, product.image) : null;
-  const soldOut = product.stock <= 0 || colors.every((c) => colorSoldOut(sizes, outSet, c.name));
   const lowStock = !soldOut && product.stock <= 5;
   const discount = discountPercent(product.priceCents, product.compareAtCents);
   const isPack = tagsFor(product).includes("value-pack");
@@ -81,24 +95,27 @@ export default function ProductCard({
   const avgRating =
     reviewCount > 0 ? product.reviews!.reduce((s, r) => s + r.rating, 0) / reviewCount : null;
   const href = `/product/${product.slug}${color.name ? `?color=${encodeURIComponent(color.name)}` : ""}`;
-  // Only a product with a single size can go straight in the bag; with more
-  // sizes the shopper has to choose, so the quick view opens instead.
-  const directAdd = sizes.length === 1 && !colorSoldOut(sizes, outSet, color.name);
 
-  function addToBag() {
-    if (!directAdd) {
-      setQuickView(true);
-      return;
-    }
+  function putInBag(size: string) {
     addItem({
       id: product.id,
       slug: product.slug,
       name: product.name,
       priceCents: product.priceCents,
       image: color.image || product.image,
-      size: sizes[0],
+      size,
       color: color.name,
     });
+    setAsking(false);
+    setAdded(true);
+    window.clearTimeout(addedTimer.current);
+    addedTimer.current = window.setTimeout(() => setAdded(false), 1800);
+  }
+
+  function addToBag() {
+    if (soldOut || thisColorOut) return;
+    if (v.sizeReady) putInBag(v.size);
+    else setAsking(true);
   }
 
   return (
@@ -128,11 +145,6 @@ export default function ProductCard({
         </Link>
         <PhotoMark />
         <span className="pointer-events-none absolute left-2 top-2 flex flex-col items-start gap-1 sm:left-3 sm:top-3">
-          {soldOut && (
-            <span className="bg-ink px-2 py-1 text-[9px] font-medium uppercase tracking-[0.18em] text-cream sm:text-[10px]">
-              Sold out
-            </span>
-          )}
           {!soldOut && discount > 0 && (
             <span className="bg-cream px-2 py-1 text-[9px] font-medium uppercase tracking-[0.18em] text-wine sm:text-[10px]">
               −{discount}%
@@ -144,6 +156,7 @@ export default function ProductCard({
             </span>
           )}
         </span>
+        {(soldOut || thisColorOut) && <SoldOutTag />}
         <div className="absolute right-1.5 top-1.5 z-10 sm:right-2 sm:top-2">
           <FavouriteButton
             product={{
@@ -192,7 +205,7 @@ export default function ProductCard({
             onMouseLeave={() => setPreviewIdx(null)}
           >
             {colors.slice(0, MAX_SWATCHES).map((c, i) => {
-              const out = colorSoldOut(sizes, outSet, c.name);
+              const out = colorSoldOut(sizes, v.soldSet, c.name);
               return (
                 <button
                   key={c.name}
@@ -200,7 +213,7 @@ export default function ProductCard({
                   title={out ? `${c.name} (sold out)` : c.name}
                   aria-label={out ? `${c.name}, sold out` : c.name}
                   aria-pressed={i === colorIdx}
-                  onClick={() => setColorIdx(i)}
+                  onClick={() => v.pickColor(i)}
                   onMouseEnter={() => setPreviewIdx(i)}
                   onFocus={() => setPreviewIdx(i)}
                   onBlur={() => setPreviewIdx(null)}
@@ -218,7 +231,23 @@ export default function ProductCard({
         )}
         {lowStock && <p className="mt-1.5 text-[11px] text-wine">Only {product.stock} left</p>}
 
-        {/* Add to bag (one size: straight in; sizes: quick view to choose) + quick view */}
+        {/* Sizes: tap to choose (bras: band, then cup) */}
+        <div className="mt-2.5">
+          {soldOut ? (
+            <p className="text-[11px] text-ink-soft">{sizesLine(sizes)}</p>
+          ) : (
+            <SizeChips
+              v={v}
+              productName={product.name}
+              asking={asking}
+              onPick={(size) => {
+                if (asking && size) putInBag(size);
+              }}
+            />
+          )}
+        </div>
+
+        {/* Add to bag (never opens a window) + quick view */}
         <div className="mt-auto flex gap-1.5 pt-3">
           {soldOut ? (
             <Link
@@ -232,15 +261,17 @@ export default function ProductCard({
             <button
               type="button"
               onClick={addToBag}
-              aria-haspopup={directAdd ? undefined : "dialog"}
-              aria-label={directAdd ? `Add ${product.name} to bag` : `Add to bag: choose a size for ${product.name}`}
-              className="flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-[2px] bg-ink text-[10px] font-medium uppercase tracking-[0.14em] text-cream transition hover:bg-wine active:scale-[0.98] sm:text-[11px] sm:tracking-[0.2em]"
+              disabled={thisColorOut}
+              aria-label={thisColorOut ? `${product.name} is sold out in ${color.name}` : `Add ${product.name} to bag`}
+              className="flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-[2px] bg-ink px-1 text-[10px] font-medium uppercase tracking-[0.14em] text-cream transition enabled:hover:bg-wine enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-ink/25 sm:text-[11px] sm:tracking-[0.2em]"
             >
               <svg className="hidden shrink-0 sm:block" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
                 <path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8L5 8z" />
                 <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
               </svg>
-              <span className="truncate">Add to bag</span>
+              <span className="truncate" aria-live="polite">
+                {thisColorOut ? "Sold out" : added ? "Added ✓" : asking && !v.sizeReady ? "Choose a size" : "Add to bag"}
+              </span>
             </button>
           )}
           <button

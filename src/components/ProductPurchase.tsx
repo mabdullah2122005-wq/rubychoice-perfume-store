@@ -10,6 +10,7 @@ import { trackShopEvent } from "@/lib/track";
 import FavouriteButton from "./FavouriteButton";
 import BackInStockForm from "./BackInStockForm";
 import SizeGuideDialog from "./SizeGuideDialog";
+import SoldOutTag from "./SoldOutTag";
 import ProductGallery from "./ProductGallery";
 import DeliveryEstimate from "./DeliveryEstimate";
 import { ColorPicker, SizePicker, useVariantPicker } from "./VariantPicker";
@@ -127,7 +128,9 @@ export default function ProductPurchase({
           colorIdx={v.colorIdx}
           preload
           badge={
-            discount > 0 && !soldOut ? (
+            soldOut || thisColorOut ? (
+              <SoldOutTag variant="label" />
+            ) : discount > 0 ? (
               <span className="absolute left-4 top-4 bg-cream px-3 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-wine">
                 {discount}% off
               </span>

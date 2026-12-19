@@ -11,6 +11,7 @@ import { trackShopEvent } from "@/lib/track";
 import type { ProductCardData } from "./ProductCard";
 import ProductGallery from "./ProductGallery";
 import SizeGuideDialog from "./SizeGuideDialog";
+import SoldOutTag from "./SoldOutTag";
 import StarRating from "./StarRating";
 import { ColorPicker, SizePicker, useVariantPicker } from "./VariantPicker";
 
@@ -101,7 +102,7 @@ export default function QuickView({
       onClick={(e) => {
         if (e.target === ref.current) ref.current?.close();
       }}
-      className="mx-0 mb-0 mt-auto max-h-[92vh]w-full max-w-none overflow-y-auto rounded-t-2xl bg-cream p-0 text-ink shadow-2xl backdrop:bg-ink/55 backdrop:backdrop-blur-sm md:m-auto md:w-[min(940px,94vw)] md:rounded-[3px]"
+      className="mx-0 mb-0 mt-auto max-h-[92vh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-cream p-0 text-ink shadow-2xl backdrop:bg-ink/55 backdrop:backdrop-blur-sm md:m-auto md:w-[min(940px,94vw)] md:rounded-[3px]"
     >
       <button
         type="button"
@@ -124,10 +125,8 @@ export default function QuickView({
             colors={data.colors}
             colorIdx={v.colorIdx}
             badge={
-              v.soldOut ? (
-                <span className="absolute left-3 top-3 bg-ink px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.18em] text-cream">
-                  Sold out
-                </span>
+              v.soldOut || v.thisColorOut ? (
+                <SoldOutTag variant="label" />
               ) : discount > 0 ? (
                 <span className="absolute left-3 top-3 bg-cream px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.18em] text-wine">
                   {discount}% off

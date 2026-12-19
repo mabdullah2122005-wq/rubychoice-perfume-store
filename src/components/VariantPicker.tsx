@@ -3,8 +3,8 @@
 import { useMemo, useRef, useState } from "react";
 import { braGrid, colorSoldOut, firstAvailableColor, ONE_SIZE, sizeLabel, variantKey, type ColorOption } from "@/lib/catalog";
 
-// Colour + size choice shared by the product page (ProductPurchase) and the
-// product-card quick view (QuickView). Bras sized like "34C" get two rows,
+// Colour + size choice shared by the product page (ProductPurchase), the
+// product-card quick view (QuickView) and the cards themselves (SizeChips). Bras sized like "34C" get two rows,
 // band then cup; everything else one row. Sizes/colours staff marked sold out
 // (Product.soldOut) are crossed out and can't be picked.
 
@@ -25,8 +25,13 @@ export function useVariantPicker(product: PickerProduct, initialColor?: string) 
   const [colorIdx, setColorIdx] = useState(linkedIdx >= 0 ? linkedIdx : firstAvailableColor(colors, sizes, soldSet));
   const onlyOneSize = sizes.length === 1;
   const [flatSize, setFlatSize] = useState<string>(onlyOneSize ? sizes[0] : "");
-  const [band, setBand] = useState("");
-  const [cup, setCup] = useState("");
+  const [bandPick, setBand] = useState("");
+  const [cupPick, setCup] = useState("");
+  // A bra made in a single cup (or a single band) has nothing to choose there.
+  const onlyBand = grid?.bands.length === 1 ? grid.bands[0] : "";
+  const onlyCup = grid?.cups.length === 1 ? grid.cups[0] : "";
+  const band = onlyBand || bandPick;
+  const cup = onlyCup || cupPick;
   const [sizeError, setSizeError] = useState(false);
   const sizeRef = useRef<HTMLDivElement>(null);
 
@@ -168,7 +173,15 @@ export function SizePicker({ v, guide }: { v: VariantState; guide?: React.ReactN
         <p className="text-sm">
           <span className="text-ink-soft">Size:</span>{" "}
           <span className="font-medium">
-            {v.size ? sizeLabel(v.size) : grid ? (band ? `Band ${band}, now pick a cup` : "Pick band and cup") : "Select your size"}
+            {v.size
+              ? sizeLabel(v.size)
+              : grid
+                ? band
+                  ? `Band ${band}, now pick a cup`
+                  : cup
+                    ? `Cup ${cup}, now pick a band`
+                    : "Pick band and cup"
+                : "Select your size"}
           </span>
         </p>
         {guide}
@@ -245,7 +258,7 @@ export function SizePicker({ v, guide }: { v: VariantState; guide?: React.ReactN
                 onClick={() => v.pickFlat(s)}
                 className={sizeButtonClass(v.flatSize === s, off, v.sizeError)}
               >
-                {s}
+                {sizeLabel(s)}
               </button>
             );
           })}
@@ -263,8 +276,140 @@ export function SizePicker({ v, guide }: { v: VariantState; guide?: React.ReactN
       )}
       {v.sizeError && (
         <p className="mt-2 text-sm text-wine" role="alert">
-          {grid ? (band ? "Please pick your cup size." : "Please pick your band and cup size.") : "Please select your size."}
+          {grid
+            ? band
+              ? "Please pick your cup size."
+              : cup
+                ? "Please pick your band size."
+                : "Please pick your band and cup size."
+            : "Please select your size."}
         </p>
+      )}
+    </div>
+  );
+}
+
+/** Small size button on a product card. */
+function chipClass(selected: boolean, unavailable: boolean, asking: boolean): string {
+  const base =
+    "flex h-[30px] min-w-[30px] items-center justify-center rounded-[2px] border px-1.5 text-[11px] font-medium leading-none tabular-nums transition sm:min-w-8";
+  if (unavailable) return `${base} slash cursor-not-allowed border-parchment bg-cream-dark/50 text-ink-soft/55`;
+  if (selected) return `${base} border-ink bg-ink text-cream`;
+  return `${base} bg-surface hover:border-ink ${asking ? "border-gold/60" : "border-parchment"}`;
+}
+
+/**
+ * Sizes on a product card: one row of small buttons, or a band row and a cup
+ * row for bras (a row with a single choice is left out: the line above says
+ * it). `asking` = "Add to bag" was tapped before a size was chosen, so the
+ * line asks for it. `onPick` gets the finished size, or "" while a bra still
+ * needs its other half.
+ */
+export function SizeChips({
+  v,
+  productName,
+  asking,
+  onPick,
+}: {
+  v: VariantState;
+  productName: string;
+  asking: boolean;
+  onPick: (size: string) => void;
+}) {
+  const { grid, band, cup } = v;
+  if (v.sizes.length === 1) return <p className="text-[11px] text-ink-soft">{sizeLabel(v.sizes[0])}</p>;
+
+  const todo = !grid
+    ? asking
+      ? "Choose your size"
+      : "Size"
+    : band
+      ? `Band ${band} · ${asking ? "choose your" : "pick a"} cup`
+      : cup
+        ? `Cup ${cup} · ${asking ? "choose your" : "pick a"} band`
+        : asking
+          ? "Choose band & cup"
+          : "Size: band & cup";
+
+  const row = (label: string, options: { value: string; name: string; on: boolean; off: boolean; pick: () => void }[]) => (
+    <div className="mt-1.5 flex flex-wrap gap-1" role="radiogroup" aria-label={`${label} for ${productName}`}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={o.on}
+          aria-label={o.off ? `${o.name}, sold out` : o.name}
+          title={o.off ? `${o.name} is sold out` : undefined}
+          disabled={o.off}
+          onClick={o.pick}
+          className={chipClass(o.on, o.off, asking)}
+        >
+          {o.value}
+        </button>
+      ))}
+    </div>
+  );
+
+  return (
+    <div>
+      <p className={`text-[11px] leading-tight ${v.thisColorOut || (asking && !v.sizeReady) ? "font-medium text-wine" : "text-ink-soft"}`} aria-live="polite">
+        {v.thisColorOut ? (
+          `Sold out in ${v.colorName}`
+        ) : v.size ? (
+          <>
+            Size: <span className="font-medium text-ink">{sizeLabel(v.size)}</span>
+          </>
+        ) : (
+          todo
+        )}
+      </p>
+      {grid ? (
+        <>
+          {grid.bands.length > 1 &&
+            row(
+              "Band size",
+              grid.bands.map((b) => ({
+                value: b,
+                name: `Band ${b}`,
+                on: band === b,
+                off: !v.bandOk(b),
+                pick: () => {
+                  v.pickBand(b);
+                  const next = cup ? grid.sizeFor(b, cup) : undefined;
+                  onPick(next && !v.isOut(next) ? next : "");
+                },
+              }))
+            )}
+          {grid.cups.length > 1 &&
+            row(
+              "Cup size",
+              grid.cups.map((x) => ({
+                value: x,
+                name: `Cup ${x}`,
+                on: cup === x,
+                off: !v.cupOk(x),
+                pick: () => {
+                  v.pickCup(x);
+                  onPick((band && grid.sizeFor(band, x)) || "");
+                },
+              }))
+            )}
+        </>
+      ) : (
+        row(
+          "Size",
+          v.sizes.map((s) => ({
+            value: s,
+            name: s,
+            on: v.flatSize === s,
+            off: v.isOut(s),
+            pick: () => {
+              v.pickFlat(s);
+              onPick(s);
+            },
+          }))
+        )
       )}
     </div>
   );
