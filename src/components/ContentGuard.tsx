@@ -4,6 +4,8 @@ import { useEffect } from "react";
 
 /** How long the marks stay up after a screenshot shortcut (⌘⇧4 needs time to select). */
 const SCREENSHOT_MS = 6000;
+/** The phone takes its picture within a moment after a three-finger swipe ends. */
+const SWIPE_SHOT_MS = 2500;
 /** A finger held still this long is a long-press (Android opens its menu at about 500 ms). */
 const HOLD_MS = 300;
 
@@ -28,10 +30,11 @@ function markedSrc(img: HTMLImageElement): string | null {
  *    "Open image in new tab" all give that one. If it can't be placed, the menu
  *    is blocked instead: a clean copy is never offered. On iPhones the
  *    long-press image menu is off (`.protect-media`).
- * 2. Computer SCREENSHOTS. Win+Shift+S and ⌘+Shift+3/4/5 (seen as Meta+Shift,
- *    the last key never reaches the page) show the hidden PhotoMark tiles for a
- *    moment (`photo-marks-on` on <html>) and take them away again. Phone
- *    screenshots and the Print Screen key give a website no warning.
+ * 2. SCREENSHOTS that a page can notice: Win+Shift+S and ⌘+Shift+3/4/5 (seen as
+ *    Meta+Shift, the last key never reaches the page) and the three-finger
+ *    screenshot swipe of many Android phones. They show the hidden PhotoMark
+ *    tiles for a moment (`photo-marks-on` on <html>). Screenshots taken with a
+ *    phone's buttons, or with Print Screen, give a website no warning at all.
  * 3. Printing (the print rule for `.photo-mark` in globals.css).
  *
  * Also blocked: dragging photos out and Ctrl/⌘+S ("Save page").
@@ -50,6 +53,7 @@ export default function ContentGuard() {
     let menuAt = { x: 0, y: 0 };
     let holdTimer: number | undefined;
     let holdAt = { x: 0, y: 0 };
+    let threeFingers = false;
 
     const uncover = () => {
       cover?.remove();
@@ -94,6 +98,11 @@ export default function ContentGuard() {
     const cancelHold = () => window.clearTimeout(holdTimer);
     const onTouchStart = (e: TouchEvent) => {
       cancelHold();
+      // Nobody browses with three fingers: it is the phone's screenshot swipe.
+      if (e.touches.length >= 3) {
+        threeFingers = true;
+        marksOn();
+      }
       if (e.touches.length !== 1 || !onPhoto(e.target)) return;
       const { clientX: x, clientY: y } = e.touches[0];
       holdAt = { x, y };
@@ -103,8 +112,12 @@ export default function ContentGuard() {
       const p = e.touches[0];
       if (e.touches.length !== 1 || !p || Math.hypot(p.clientX - holdAt.x, p.clientY - holdAt.y) > 10) cancelHold();
     };
-    const onTouchEnd = () => {
+    const onTouchEnd = (e: TouchEvent) => {
       cancelHold();
+      if (threeFingers && e.touches.length === 0) {
+        threeFingers = false;
+        marksOn(SWIPE_SHOT_MS);
+      }
       if (!menuOpened) uncover();
     };
 
@@ -112,16 +125,16 @@ export default function ContentGuard() {
       if (onPhoto(e.target)) e.preventDefault();
     };
 
-    // ——— 2. Computer screenshots ———
+    // ——— 2. Screenshots ———
     let marksTimer: number | undefined;
     const marksOff = () => {
       window.clearTimeout(marksTimer);
       html.classList.remove("photo-marks-on");
     };
-    const marksOn = () => {
+    const marksOn = (ms = SCREENSHOT_MS) => {
       window.clearTimeout(marksTimer);
       html.classList.add("photo-marks-on");
-      marksTimer = window.setTimeout(marksOff, SCREENSHOT_MS);
+      marksTimer = window.setTimeout(marksOff, ms);
     };
     const onKeyDown = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
@@ -143,7 +156,7 @@ export default function ContentGuard() {
     document.addEventListener("pointermove", onPointerMove, { capture: true, passive: true });
     document.addEventListener("contextmenu", onContextMenu);
     document.addEventListener("dragstart", onDragStart);
-    document.addEventListener("touchstart", onTouchStart, { passive: true });
+    document.addEventListener("touchstart", onTouchStart, { capture: true, passive: true });
     document.addEventListener("touchmove", onTouchMove, { passive: true });
     document.addEventListener("touchend", onTouchEnd);
     document.addEventListener("touchcancel", onTouchEnd);
@@ -158,7 +171,7 @@ export default function ContentGuard() {
       document.removeEventListener("pointermove", onPointerMove, true);
       document.removeEventListener("contextmenu", onContextMenu);
       document.removeEventListener("dragstart", onDragStart);
-      document.removeEventListener("touchstart", onTouchStart);
+      document.removeEventListener("touchstart", onTouchStart, true);
       document.removeEventListener("touchmove", onTouchMove);
       document.removeEventListener("touchend", onTouchEnd);
       document.removeEventListener("touchcancel", onTouchEnd);
