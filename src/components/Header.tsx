@@ -247,10 +247,10 @@ export default function Header({
               <div key={l.label} className="group relative">
                 <Link
                   href={l.href}
-                  className="nav-link flex items-center gap-1 py-3.5 text-[11.5px] uppercase tracking-[0.2em] text-ink transition hover:text-gold"
+                  className="flex items-center gap-1 py-3.5 text-[11.5px] uppercase tracking-[0.2em] text-ink transition hover:text-gold"
                   aria-haspopup="true"
                 >
-                  {l.label}
+                  <span className="nav-word">{l.label}</span>
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                     <path d="M6 9l6 6 6-6" />
                   </svg>
@@ -272,11 +272,11 @@ export default function Header({
               <Link
                 key={l.label}
                 href={l.href}
-                className={`nav-link py-3.5 text-[11.5px] uppercase tracking-[0.2em] transition ${
+                className={`py-3.5 text-[11.5px] uppercase tracking-[0.2em] transition ${
                   l.accent ? "font-semibold text-wine hover:text-gold" : "text-ink hover:text-gold"
                 }`}
               >
-                {l.label}
+                <span className="nav-word">{l.label}</span>
               </Link>
             )
           )}

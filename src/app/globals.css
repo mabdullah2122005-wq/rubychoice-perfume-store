@@ -313,6 +313,30 @@ body {
   transform: scaleX(1);
 }
 
+/* Same line for the header menu. Those links are tall (padded to the height of
+   the bar), so the line belongs to the word inside: it sits just under the
+   letters and is as wide as them, without the menu arrow or the empty
+   letter-spacing after the last letter. */
+.nav-word {
+  position: relative;
+  display: inline-block;
+}
+.nav-word::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0.1em;
+  bottom: -2px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s ease;
+}
+a:hover > .nav-word::after {
+  transform: scaleX(1);
+}
+
 .prose-brand p + p {
   margin-top: 1em;
 }
