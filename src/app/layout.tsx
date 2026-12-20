@@ -94,7 +94,7 @@ const siteJsonLd = {
       alternateName: ["RubyChoice", "Ruby Choice Lingerie", "Ruby Choice Pakistan"],
       legalName: site.legalName,
       url: site.url,
-      logo: `${site.url}/icon.svg`,
+      logo: `${site.url}/icon-512.png`,
       image: `${site.url}/opengraph-image`,
       description: site.seo.homeDescription,
       address: { "@type": "PostalAddress", addressCountry: "PK" },
