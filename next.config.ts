@@ -32,6 +32,10 @@ const onlinePayments = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   env: { NEXT_PUBLIC_ONLINE_PAYMENTS: onlinePayments },
+  // Always compile from scratch. Next 16.3 turned this build cache on by
+  // default, and the first deploy that edited globals.css afterwards went live
+  // with the OLD globals.css (new classes missing, homepage unstyled).
+  experimental: { turbopackFileSystemCacheForBuild: false },
   // Serve smaller modern formats and cache optimized images aggressively.
   images: {
     formats: ["image/avif", "image/webp"],
