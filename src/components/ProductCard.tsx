@@ -4,13 +4,12 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatPrice } from "@/lib/format";
-import { braGrid, colorSoldOut, colorsFor, discountPercent, hoverPhoto, sizesFor, soldOutSet, tagsFor } from "@/lib/catalog";
+import { colorSoldOut, colorsFor, discountPercent, hoverPhoto, sizesFor, soldOutSet, tagsFor } from "@/lib/catalog";
 import { useCart } from "./CartProvider";
 import FavouriteButton from "./FavouriteButton";
 import PhotoMark from "./PhotoMark";
 import QuickView from "./QuickView";
 import SoldOutTag from "./SoldOutTag";
-import StarRating from "./StarRating";
 import { SizeChips, useVariantPicker } from "./VariantPicker";
 
 export type ProductCardData = {
@@ -38,14 +37,6 @@ export type ProductCardData = {
 
 const MAX_SWATCHES = 5;
 
-/** The sizes of a sold-out product in one line: "S · M · L" or "Band 32–40 · Cup B–D". */
-function sizesLine(sizes: string[]): string {
-  const grid = braGrid(sizes);
-  if (!grid) return sizes.join(" · ");
-  const range = (xs: string[]) => (xs.length > 1 ? `${xs[0]}–${xs[xs.length - 1]}` : xs[0]);
-  return `Band ${range(grid.bands)} · Cup ${range(grid.cups)}`;
-}
-
 /**
  * Shop card: photo (fades to a second photo on hover where the product has
  * one), name, price, colour swatches, sizes, then "Add to bag" + a Quick view
@@ -54,6 +45,11 @@ function sizesLine(sizes: string[]): string {
  * the card itself, and the size tapped next goes straight in the bag (we never
  * guess a size: that only means exchanges). Sold-out products show a ribbon on
  * the photo and "Notify me".
+ *
+ * Every card has the same lines (name, price, colour, size, buttons), also with
+ * one colour or "Free Size", and a long name is cut with "…", so cards side by
+ * side line up without empty gaps.
+ * Pieces left are not shown here, only on the product page and quick view.
  */
 export default function ProductCard({
   product,
@@ -88,8 +84,6 @@ export default function ProductCard({
   const image = shown.image || product.image;
   // Second photo for the hover fade (not while a swatch is being previewed).
   const altImage = previewIdx === null ? hoverPhoto(colors, colorIdx, product.image) : null;
-  const lowStock = !soldOut && product.stock <= 5;
-  const oneSize = sizes.length === 1;
   const discount = discountPercent(product.priceCents, product.compareAtCents);
   const isPack = tagsFor(product).includes("value-pack");
   const reviewCount = product.reviews?.length ?? 0;
@@ -176,17 +170,13 @@ export default function ProductCard({
           <p className="text-[9.5px] uppercase tracking-[0.22em] text-ink-soft sm:text-[10px]">{product.style}</p>
         )}
         <Link href={href} className="mt-1">
-          <h3 className="line-clamp-2 font-serif text-[15px] leading-snug transition group-hover:text-gold sm:text-[17px]">
+          <h3
+            title={product.name}
+            className="truncate font-serif text-[14px] leading-snug tracking-[-0.01em] transition group-hover:text-gold sm:text-[17px] sm:tracking-normal"
+          >
             {product.name}
           </h3>
         </Link>
-
-        {avgRating !== null && (
-          <span className="mt-1.5 flex items-center gap-1.5 text-[11px] text-ink-soft">
-            <StarRating value={avgRating} size={11} />
-            {avgRating.toFixed(1)} ({reviewCount})
-          </span>
-        )}
 
         <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
           <span className="text-[15px] tracking-wide sm:text-base">{formatPrice(product.priceCents)}</span>
@@ -195,12 +185,31 @@ export default function ProductCard({
               {formatPrice(product.compareAtCents!)}
             </span>
           )}
+          {avgRating !== null && (
+            <span
+              className="ml-auto text-[11px] text-ink-soft"
+              role="img"
+              aria-label={`Rated ${avgRating.toFixed(1)} out of 5, ${reviewCount} review${reviewCount === 1 ? "" : "s"}`}
+            >
+              <span className="text-gold">★</span> {avgRating.toFixed(1)} ({reviewCount})
+            </span>
+          )}
         </div>
 
-        {/* Colour: tap to choose (hover previews the photo) */}
+        {/* Colour: tap to choose (hover previews the photo). A single colour is named. */}
+        {colors.length === 1 && color.name && (
+          <p className="mt-2.5 flex h-[18px] items-center gap-2 text-[11px] text-ink-soft">
+            <span
+              className="h-4 w-4 shrink-0 rounded-full border border-ink/15 sm:h-[18px] sm:w-[18px]"
+              style={{ backgroundColor: color.hex }}
+              aria-hidden="true"
+            />
+            <span className="truncate">{color.name}</span>
+          </p>
+        )}
         {colors.length > 1 && (
           <div
-            className="mt-2.5 flex flex-wrap items-center gap-2"
+            className="mt-2.5 flex min-h-[18px] flex-wrap items-center gap-1.5 min-[360px]:gap-2"
             role="group"
             aria-label={`Colour: ${color.name}`}
             onMouseLeave={() => setPreviewIdx(null)}
@@ -230,23 +239,17 @@ export default function ProductCard({
             )}
           </div>
         )}
-        {lowStock && !oneSize && <p className="mt-1.5 text-xs text-wine">Only {product.stock} left</p>}
 
         {/* Sizes: tap to choose (bras: band, then cup) */}
-        <div className={`mt-2.5 ${oneSize ? "flex flex-wrap items-baseline gap-x-2" : ""}`}>
-          {soldOut ? (
-            <p className="text-[11px] text-ink-soft">{sizesLine(sizes)}</p>
-          ) : (
-            <SizeChips
-              v={v}
-              productName={product.name}
-              asking={asking}
-              onPick={(size) => {
-                if (asking && size) putInBag(size);
-              }}
-            />
-          )}
-          {lowStock && oneSize && <p className="text-xs text-wine">Only {product.stock} left</p>}
+        <div className="mt-2.5">
+          <SizeChips
+            v={v}
+            productName={product.name}
+            asking={asking}
+            onPick={(size) => {
+              if (asking && size) putInBag(size);
+            }}
+          />
         </div>
 
         {/* Add to bag (never opens a window) + quick view */}

@@ -289,21 +289,27 @@ export function SizePicker({ v, guide }: { v: VariantState; guide?: React.ReactN
   );
 }
 
-/** Small size button on a product card. */
-function chipClass(selected: boolean, unavailable: boolean, asking: boolean): string {
-  const base =
-    "flex h-[30px] min-w-[30px] items-center justify-center rounded-[2px] border px-1.5 text-[11px] font-medium leading-none tabular-nums transition sm:min-w-8";
+/**
+ * Small size button on a product card. Short sizes ("36", "XXL") share the row,
+ * so six of them still fit on one line on a phone; longer ones ("Free Size")
+ * are as wide as their text.
+ */
+function chipClass(size: string, selected: boolean, unavailable: boolean, asking: boolean): string {
+  const base = `flex h-8 items-center justify-center rounded-[2px] border text-[11px] font-medium leading-none tabular-nums transition ${
+    size.length <= 3 ? "min-w-[22px] max-w-9 flex-1" : "shrink-0 whitespace-nowrap px-2.5"
+  }`;
   if (unavailable) return `${base} slash cursor-not-allowed border-parchment bg-cream-dark/50 text-ink-soft/55`;
   if (selected) return `${base} border-ink bg-ink text-cream`;
   return `${base} bg-surface hover:border-ink ${asking ? "border-gold/60" : "border-parchment"}`;
 }
 
 /**
- * Sizes on a product card: one row of small buttons, or a band row and a cup
- * row for bras (a row with a single choice is left out: the line above says
- * it). `asking` = "Add to bag" was tapped before a size was chosen, so the
- * line asks for it. `onPick` gets the finished size, or "" while a bra still
- * needs its other half.
+ * Sizes on a product card: a line of text and one row of small buttons, or a
+ * band row and a cup row for bras (a row with a single choice is left out: the
+ * line above says it). A piece in one size, or sold out, gets the same two
+ * lines, so every card is equally tall. `asking` = "Add to bag" was tapped
+ * before a size was chosen, so the line asks for it. `onPick` gets the finished
+ * size, or "" while a bra still needs its other half.
  */
 export function SizeChips({
   v,
@@ -317,37 +323,35 @@ export function SizeChips({
   onPick: (size: string) => void;
 }) {
   const { grid, band, cup } = v;
-  if (v.sizes.length === 1) return <p className="text-xs text-ink-soft">{sizeLabel(v.sizes[0])}</p>;
+  const single = v.sizes.length === 1;
 
-  const todo = !grid
-    ? asking
-      ? "Choose your size"
-      : "Size"
-    : band
-      ? `Band ${band} · ${asking ? "choose your" : "pick a"} cup`
-      : cup
-        ? `Cup ${cup} · ${asking ? "choose your" : "pick a"} band`
-        : asking
-          ? "Choose band & cup"
-          : "Size: band & cup";
+  let todo: string;
+  if (v.soldOut) todo = cup ? `Cup ${cup}` : "Size";
+  else if (!grid) todo = asking ? "Choose your size" : "Size";
+  else if (band) todo = `Band ${band} · ${asking ? "choose your" : "pick a"} cup`;
+  else if (cup) todo = `Cup ${cup} · ${asking ? "choose your" : "pick a"} band`;
+  else todo = asking ? "Choose band & cup" : "Size: band & cup";
 
   const row = (label: string, options: { value: string; name: string; on: boolean; off: boolean; pick: () => void }[]) => (
-    <div className="mt-1.5 flex flex-wrap gap-1" role="radiogroup" aria-label={`${label} for ${productName}`}>
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={o.on}
-          aria-label={o.off ? `${o.name}, sold out` : o.name}
-          title={o.off ? `${o.name} is sold out` : undefined}
-          disabled={o.off}
-          onClick={o.pick}
-          className={chipClass(o.on, o.off, asking)}
-        >
-          {o.value}
-        </button>
-      ))}
+    <div className="mt-1.5 flex flex-wrap gap-[3px] sm:gap-1" role="radiogroup" aria-label={`${label} for ${productName}`}>
+      {options.map((o) => {
+        const off = o.off || v.soldOut;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={o.on}
+            aria-label={off ? `${o.name}, sold out` : o.name}
+            title={off ? `${o.name} is sold out` : undefined}
+            disabled={off}
+            onClick={o.pick}
+            className={chipClass(o.value, o.on, off, asking)}
+          >
+            {o.value}
+          </button>
+        );
+      })}
     </div>
   );
 
@@ -356,6 +360,8 @@ export function SizeChips({
       <p className={`text-[11px] leading-tight ${v.thisColorOut || (asking && !v.sizeReady) ? "font-medium text-wine" : "text-ink-soft"}`} aria-live="polite">
         {v.thisColorOut ? (
           `Sold out in ${v.colorName}`
+        ) : single ? (
+          "Size"
         ) : v.size ? (
           <>
             Size: <span className="font-medium text-ink">{sizeLabel(v.size)}</span>
@@ -364,7 +370,14 @@ export function SizeChips({
           todo
         )}
       </p>
-      {grid ? (
+      {single ? (
+        // Nothing to choose: shown as a plain tag.
+        <p className="mt-1.5 flex">
+          <span className={`${chipClass(sizeLabel(v.sizes[0]), false, v.soldOut || v.thisColorOut, false)} pointer-events-none`}>
+            {sizeLabel(v.sizes[0])}
+          </span>
+        </p>
+      ) : grid ? (
         <>
           {grid.bands.length > 1 &&
             row(
