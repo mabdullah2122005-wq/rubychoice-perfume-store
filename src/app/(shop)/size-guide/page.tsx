@@ -140,7 +140,7 @@ export default function SizeGuidePage() {
             <a href="#fit-check" className="text-gold underline underline-offset-2">fit check</a>
           </p>
         </div>
-        <div className="md:sticky md:top-40">
+        <div className="below-nav md:sticky">
           <BraSizeCalculator />
         </div>
       </div>

@@ -138,7 +138,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
           </div>
         </div>
 
-        <aside className="space-y-6 lg:sticky lg:top-40 lg:self-start">
+        <aside className="below-nav space-y-6 lg:sticky lg:self-start">
           {related.length > 0 && (
             <div className="card-panel p-5">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Shop the guide</p>

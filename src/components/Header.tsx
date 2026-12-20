@@ -55,7 +55,23 @@ const allNavLinks: NavLink[] = [
   { href: "/size-guide", label: "Size guide" },
 ];
 
-const iconBtn = "relative p-1.5 text-ink transition hover:text-gold";
+// Text takes the bar's own colour, which changes over a dark slide; so does the hover colour.
+const hover = "transition hover:text-[var(--nav-hover)]";
+const iconBtn = `relative p-1.5 ${hover}`;
+
+/**
+ * How the bar looks:
+ * - "clear": at the top of a page that starts with a full-width photo
+ *   ([data-hero], the homepage slider). Clear glass, the photo runs behind it.
+ * - "frosted": back on screen further down that photo.
+ * - "solid": over the rest of the page.
+ */
+type Look = "clear" | "frosted" | "solid";
+const lookClass: Record<Look, string> = {
+  clear: "backdrop-blur-[3px]",
+  frosted: "border-white/25 bg-cream/60 backdrop-blur-xl backdrop-saturate-150",
+  solid: "border-parchment bg-cream/85 backdrop-blur-xl backdrop-saturate-150",
+};
 
 export default function Header({
   announcement,
@@ -77,56 +93,114 @@ export default function Header({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const headerRef = useRef<HTMLElement>(null);
-  // True while a full-width hero ([data-hero], the homepage slider) is still
-  // visible under or below the header: the header then turns to see-through
-  // frosted glass so the photo shows through it as the page scrolls.
-  const [overHero, setOverHero] = useState(pathname === "/");
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const [look, setLook] = useState<Look>(pathname === "/" ? "clear" : "solid");
+  const [darkPhoto, setDarkPhoto] = useState(false);
+  // Scrolling down slides the bar up out of the way; scrolling back up a little
+  // brings it back. It stays while the menu or the search box is open.
+  const [away, setAway] = useState(false);
+  const pinned = open || searchOpen;
 
   useEffect(() => {
+    const notice = noticeRef.current;
+    const bar = barRef.current;
+    if (!notice || !bar) return;
     let raf = 0;
+    let isAway = false;
+    let mark = window.scrollY; // furthest point reached since the bar last moved
     const check = () => {
       raf = 0;
-      const hero = document.querySelector("[data-hero]");
-      const headerBottom = headerRef.current?.getBoundingClientRect().bottom ?? 0;
-      setOverHero(!!hero && hero.getBoundingClientRect().bottom > headerBottom + 1);
+      const atTop = notice.getBoundingClientRect().bottom > -12;
+      // Phones bounce past the end of the page: that is not scrolling back up.
+      const y = Math.min(window.scrollY, document.documentElement.scrollHeight - window.innerHeight);
+      const before = isAway;
+      if (atTop || pinned) {
+        isAway = false;
+        mark = y;
+      } else if (isAway) {
+        mark = Math.max(mark, y);
+        if (y < mark - 24) {
+          isAway = false;
+          mark = y;
+        }
+      } else {
+        mark = Math.min(mark, y);
+        if (y > mark + 6 && !bar.querySelector(":focus-visible")) {
+          isAway = true;
+          mark = y;
+        }
+      }
+      // A clicked menu link keeps the focus, which would hold its dropdown open.
+      if (isAway && !before && bar.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+      setAway(isAway);
+
+      const hero = document.querySelector<HTMLElement>("[data-hero]");
+      setDarkPhoto(hero?.dataset.tone === "cream");
+      setLook(
+        !hero ? "solid" : atTop ? "clear" : hero.getBoundingClientRect().bottom > bar.offsetHeight ? "frosted" : "solid"
+      );
     };
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(check);
     };
+    // Someone moving through the page with the Tab key must see where they are.
+    const onFocus = () => {
+      if (!isAway || !bar.querySelector(":focus-visible")) return;
+      isAway = false;
+      mark = window.scrollY;
+      setAway(false);
+    };
     check();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
-    window.addEventListener("hero-change", schedule); // the hero can mount after the header (streaming)
+    window.addEventListener("hero-change", schedule); // the hero mounted, left or changed slide
+    bar.addEventListener("focusin", onFocus);
     return () => {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       window.removeEventListener("hero-change", schedule);
+      bar.removeEventListener("focusin", onFocus);
       cancelAnimationFrame(raf);
     };
-  }, [pathname]);
+  }, [pathname, pinned]);
 
-  const glass = overHero && !open && !searchOpen;
+  // Sticky columns (product photos, guide sidebars) move up with the bar: --nav-gap in globals.css.
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-nav-away", away);
+    return () => document.documentElement.removeAttribute("data-nav-away");
+  }, [away]);
+
+  const shown: Look = pinned ? "solid" : look;
+  const clear = shown === "clear";
+  const light = clear && darkPhoto;
 
   return (
-    <header ref={headerRef} className="sticky top-0 z-50">
+    // "contents": the black notice scrolls away with the page, only the bar sticks.
+    <header className="contents">
       {/* Announcement bar */}
-      <div className="bg-ink text-center text-[10px] font-medium uppercase tracking-[0.2em] text-cream/90 sm:text-[11px] sm:tracking-[0.24em]">
+      <div
+        ref={noticeRef}
+        className="bg-ink text-center text-[10px] font-medium uppercase tracking-[0.2em] text-cream/90 sm:text-[11px] sm:tracking-[0.24em]"
+      >
         <p className="px-4 py-2">
           {announcement ||
             `Cash on Delivery · Free delivery over ${formatPrice(site.freeShippingThresholdCents)}`}
         </p>
       </div>
 
-      {/* Frosted glass: clear over the hero photo, a little more solid over the rest of the page */}
+      {/* The bar. Its height is --nav-h in globals.css (the slider starts that far behind it): change both together. */}
       <div
-        className={`border-b backdrop-blur-xl backdrop-saturate-150 transition-[background-color,border-color] duration-500 ${
-          glass ? "border-white/25 bg-cream/45" : "border-parchment bg-cream/85"
-        }`}
+        ref={barRef}
+        className={`sticky top-0 z-50 border-b transition-[translate,color,background-color,border-color,backdrop-filter] duration-300 ease-out motion-reduce:transition-none ${
+          lookClass[shown]
+        } ${clear ? (light ? "border-white/25 bg-ink/10" : "border-white/45 bg-cream/15") : ""} ${
+          light ? "text-cream [--nav-hover:var(--color-champagne-soft)]" : "text-ink [--nav-hover:var(--color-gold)]"
+        } ${away ? "pointer-events-none -translate-y-full [transition-delay:0ms,300ms,300ms,300ms,300ms]" : ""}`}
       >
         {/* Main row: tools · centred logo · bag */}
-        <div className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:h-[84px] sm:px-6">
-          <div className="flex items-center gap-1 sm:gap-3">
+        <div className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-1 px-2 min-[360px]:gap-2 min-[360px]:px-3 sm:h-[84px] sm:px-6">
+          <div className="flex items-center min-[360px]:gap-1 sm:gap-3">
             <button
               type="button"
               className={`${iconBtn} lg:hidden`}
@@ -153,30 +227,26 @@ export default function Header({
             </button>
             <Link
               href="/track"
-              className="ml-3 hidden text-[11px] uppercase tracking-[0.2em] text-ink transition hover:text-gold xl:block"
+              className={`ml-3 hidden text-[11px] uppercase tracking-[0.2em] xl:block ${hover}`}
             >
               Track order
             </Link>
           </div>
 
           <Link href="/" className="text-center leading-none" aria-label={`${site.name} home`}>
-            <span className="block whitespace-nowrap font-logo text-[1.3rem] font-medium tracking-[0.18em] text-ink min-[400px]:text-[1.45rem] sm:text-[2rem] sm:tracking-[0.24em]">
+            <span className="block whitespace-nowrap font-logo text-[1.1rem] font-medium tracking-[0.14em] min-[360px]:text-[1.3rem] min-[360px]:tracking-[0.18em] min-[400px]:text-[1.45rem] sm:text-[2rem] sm:tracking-[0.24em]">
               {site.name.toUpperCase()}
             </span>
-            <span
-              className={`mt-1 block text-[8.5px] uppercase tracking-[0.42em] transition-colors duration-500 sm:mt-1.5 sm:text-[10px] sm:tracking-[0.5em] ${
-                glass ? "text-ink/85" : "text-ink-soft"
-              }`}
-            >
+            <span className="mt-1 block text-[7.5px] uppercase tracking-[0.3em] opacity-85 min-[360px]:text-[8.5px] min-[360px]:tracking-[0.42em] sm:mt-1.5 sm:text-[10px] sm:tracking-[0.5em]">
               Lingerie &amp; Nightwear
             </span>
           </Link>
 
-          <div className="flex items-center justify-end gap-1 sm:gap-3">
+          <div className="flex items-center justify-end min-[360px]:gap-1 sm:gap-3">
             {staff && (
               <Link
                 href="/admin"
-                className="hidden border border-ink/30 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] text-ink transition hover:bg-ink hover:text-cream sm:block"
+                className="hidden border border-current/30 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] transition hover:bg-ink hover:text-cream sm:block"
               >
                 Admin
               </Link>
@@ -237,8 +307,8 @@ export default function Header({
 
         {/* Desktop category nav */}
         <nav
-          className={`hidden justify-center gap-7 border-t transition-colors duration-500 lg:flex xl:gap-10 ${
-            glass ? "border-white/25" : "border-parchment/70"
+          className={`hidden h-[47px] justify-center gap-7 border-t transition-colors duration-300 lg:flex xl:gap-10 ${
+            shown === "solid" ? "border-parchment/70" : "border-white/25"
           }`}
           aria-label="Main"
         >
@@ -247,7 +317,7 @@ export default function Header({
               <div key={l.label} className="group relative">
                 <Link
                   href={l.href}
-                  className="flex items-center gap-1 py-3.5 text-[11.5px] uppercase tracking-[0.2em] text-ink transition hover:text-gold"
+                  className={`flex items-center gap-1 py-3.5 text-[11.5px] uppercase tracking-[0.2em] ${hover}`}
                   aria-haspopup="true"
                 >
                   <span className="nav-word">{l.label}</span>
@@ -255,7 +325,9 @@ export default function Header({
                     <path d="M6 9l6 6 6-6" />
                   </svg>
                 </Link>
-                <div className={`invisible absolute top-full z-50 ${l.children.length > 8 ? "-left-5 grid w-[27rem] grid-cols-2" : "left-1/2 w-60 -translate-x-1/2"} translate-y-1 border border-parchment bg-surface py-3 opacity-0 shadow-xl shadow-ink/5 transition group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100`}>
+                <div className={`invisible absolute top-full z-50 ${l.children.length > 8 ? "-left-5 grid w-[27rem] grid-cols-2" : "left-1/2 w-60 -translate-x-1/2"} translate-y-1 border border-parchment bg-surface py-3 opacity-0 shadow-xl shadow-ink/5 transition ${
+                  away ? "" : "group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100"
+                }`}>
                   {l.children.map((c) => (
                     <Link
                       key={c.href}
@@ -272,8 +344,8 @@ export default function Header({
               <Link
                 key={l.label}
                 href={l.href}
-                className={`py-3.5 text-[11.5px] uppercase tracking-[0.2em] transition ${
-                  l.accent ? "font-semibold text-wine hover:text-gold" : "text-ink hover:text-gold"
+                className={`py-3.5 text-[11.5px] uppercase tracking-[0.2em] ${hover} ${
+                  l.accent ? `font-semibold ${light ? "" : "text-wine"}` : ""
                 }`}
               >
                 <span className="nav-word">{l.label}</span>

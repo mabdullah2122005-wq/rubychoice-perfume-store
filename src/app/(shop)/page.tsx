@@ -105,7 +105,7 @@ const tile = (name: string) => `/home/category-${name}.jpg`;
 // -phone.jpg) with real text on top. No prices, so nothing goes stale.
 const heroSlides: Campaign[] = [
   {
-    photo: "/hero/lace-cotton",
+    photo: "/hero/red-lace",
     alt: "Woman in our red cotton bra with a lace front",
     eyebrow: "Everyday bras",
     title: "Soft cotton,",
@@ -115,7 +115,7 @@ const heroSlides: Campaign[] = [
     tone: "ink",
   },
   {
-    photo: "/hero/satin-slip",
+    photo: "/hero/black-satin",
     alt: "Woman in our long black satin nightie with a lace neckline",
     eyebrow: "Satin nightwear",
     title: "Slip into",
@@ -125,7 +125,7 @@ const heroSlides: Campaign[] = [
     tone: "ink",
   },
   {
-    photo: "/hero/leopard",
+    photo: "/hero/leopard-mesh",
     alt: "Woman in our leopard print bra with sheer mesh at the top",
     eyebrow: "Bra & panty sets",
     title: "Made to match,",
@@ -135,7 +135,7 @@ const heroSlides: Campaign[] = [
     tone: "cream",
   },
   {
-    photo: "/hero/comfort",
+    photo: "/hero/ivory-comfort",
     alt: "Woman in our ivory seamless bralette with a cardigan and loose trousers",
     eyebrow: "Bralettes",
     title: "Comfort",

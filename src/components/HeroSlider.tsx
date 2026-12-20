@@ -18,6 +18,8 @@ function relative(i: number, index: number, count: number) {
  * focus, or with the pause button; off for reduced-motion users), loop
  * seamlessly, and can be swiped or dragged. Each slide is a campaign photo with
  * its words on top (Campaign.tsx); the whole photo opens the slide's page.
+ * The slider starts right under the black notice: its top --nav-h runs behind
+ * the see-through navigation bar, so it must be the first thing on its page.
  * `heading` is the page's H1, for screen readers and search engines.
  */
 export default function HeroSlider({ slides, heading }: { slides: Campaign[]; heading: string }) {
@@ -39,12 +41,16 @@ export default function HeroSlider({ slides, heading }: { slides: Campaign[]; he
   useEffect(() => {
     setReady(true); // load the other slides' photos only after the first one
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setStopped(true);
-    // The header turns to frosted glass over the hero; tell it the hero appeared/left.
-    window.dispatchEvent(new Event("hero-change"));
     return () => {
       window.dispatchEvent(new Event("hero-change"));
     };
   }, []);
+
+  // The navigation bar is clear glass over the slider, with light text on a
+  // dark photo (data-tone): tell it the slider appeared, left or changed slide.
+  useEffect(() => {
+    window.dispatchEvent(new Event("hero-change"));
+  }, [index]);
 
   // Autoplay is driven by the active progress bar's CSS animation: it advances
   // the slide when it ends, and pausing it (hover, focus, drag) pauses both.
@@ -110,9 +116,10 @@ export default function HeroSlider({ slides, heading }: { slides: Campaign[]; he
     <section
       ref={frame}
       data-hero
+      data-tone={slides[index].tone}
       aria-roledescription="carousel"
       aria-label="Featured collections"
-      className={`relative aspect-[1080/1800] w-full sm:aspect-[2400/1100] sm:max-h-[1000px] touch-pan-y select-none overflow-hidden bg-cream-dark ${
+      className={`relative -mt-[var(--nav-h)] box-content aspect-[1080/1800] w-full pt-[var(--nav-h)] [--behind-nav:var(--nav-h)] sm:aspect-[2400/1100] sm:max-h-[1000px] touch-pan-y select-none overflow-hidden bg-cream-dark ${
         dragX !== null ? "cursor-grabbing" : "cursor-grab"
       }`}
       onMouseEnter={() => setHovered(true)}
@@ -188,7 +195,7 @@ export default function HeroSlider({ slides, heading }: { slides: Campaign[]; he
               type="button"
               onClick={() => go(index + a.dir)}
               aria-label={a.label}
-              className={`absolute top-1/2 z-10 hidden h-12 w-12 -translate-y-1/2 items-center justify-center border border-ink/10 bg-cream/80 text-ink transition hover:bg-ink hover:text-cream lg:flex ${a.side}`}
+              className={`absolute top-[calc(50%+var(--nav-h)/2)] z-10 hidden h-12 w-12 -translate-y-1/2 items-center justify-center border border-ink/10 bg-cream/80 text-ink transition hover:bg-ink hover:text-cream lg:flex ${a.side}`}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
                 <path d={a.path} />

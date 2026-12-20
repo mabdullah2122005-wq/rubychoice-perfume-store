@@ -26,6 +26,27 @@
   --color-wine: #a3243f; /* sale badges / errors */
 }
 
+/* --nav-h: height of the navigation bar (Header.tsx); the homepage slider starts
+   that far behind it. --nav-gap: what the bar covers right now, 0 while it is
+   slid away; sticky columns use it so they never sit under the bar. */
+:root {
+  --nav-h: calc(4rem + 1px);
+  --nav-gap: var(--nav-h);
+}
+@media (width >= 40rem) {
+  :root {
+    --nav-h: 85px;
+  }
+}
+@media (width >= 64rem) {
+  :root {
+    --nav-h: 132px;
+  }
+}
+[data-nav-away] {
+  --nav-gap: 0px;
+}
+
 @theme inline {
   /* font-logo = the RUBY CHOICE wordmark (Bodoni Moda) only. font-serif is the
      heading class name, kept so existing markup works, but it is Jost (a simple
@@ -99,6 +120,12 @@ body {
   }
   .section-title {
     @apply mt-2.5 font-serif text-[1.75rem] leading-[1.12] tracking-[-0.01em] sm:text-[2.25rem];
+  }
+  /* For a sticky column: stays just below the navigation bar and follows it
+     when it slides away. */
+  .below-nav {
+    top: calc(var(--nav-gap) + 1.25rem);
+    transition: top 0.3s ease-out;
   }
   .card-panel {
     @apply rounded-[3px] border border-parchment bg-surface;
