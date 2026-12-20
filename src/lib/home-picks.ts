@@ -2,9 +2,11 @@
 // shared by the homepage and the admin product form (so the form can say why a
 // ticked piece is missing).
 //
-// Four rows: pyjama sets, the lingerie edit (everything except nightwear), the
-// other nightwear, and new arrivals. In-stock pieces only, so a piece that sells
-// out gives its place to the next one by itself; and no piece shows twice.
+// Five rows: pyjama sets, the lingerie edit (everything except nightwear), the
+// other nightwear, new arrivals, and first layers (first bras and camisoles).
+// In-stock pieces only, so a piece that sells out gives its place to the next
+// one by itself; and no piece shows twice.
+import { parseStringList } from "./catalog";
 
 /**
  * Left off the homepage whatever else is ticked: their photos show a name that
@@ -35,11 +37,14 @@ export const HOME_ROW_SIZE = 8;
 const BEST_SELLERS_NEEDED = 8;
 const SALES_EACH = 3;
 
+export const CAMISOLES = "Camisoles & Slips";
+
 type Pick = {
   id: string;
   slug: string;
   category: string;
   style: string;
+  tags: unknown;
   stock: number;
   priceCents: number;
   featured: boolean;
@@ -55,9 +60,14 @@ type Pick = {
  *   then the dearest. Once enough pieces have sold, the best sellers lead, and
  *   then a new best seller stays here instead of in new arrivals.
  * - Pyjama sets and the other nightwear: ticked first, then the dearest.
+ * - First layers: every first bra (tag "teen") and camisole or slip. They show
+ *   only here. A sold-out camisole stays, last, with its "Notify me": there are
+ *   so few that the row would otherwise lose camisoles altogether.
  */
 export function homeRows<T extends Pick>(products: T[], unitsSold: Record<string, number>) {
-  const shown = products.filter((p) => p.stock > 0 && !(p.slug in KEPT_OFF_HOMEPAGE));
+  const allowed = products.filter((p) => !(p.slug in KEPT_OFF_HOMEPAGE));
+  const isFirstLayer = (p: T) => p.category === CAMISOLES || parseStringList(p.tags).includes("teen");
+  const shown = allowed.filter((p) => p.stock > 0 && !isFirstLayer(p));
   const pickRank = (p: T) => {
     const i = LINGERIE_PICKS.indexOf(p.slug);
     return i === -1 ? LINGERIE_PICKS.length : i;
@@ -85,5 +95,18 @@ export function homeRows<T extends Pick>(products: T[], unitsSold: Record<string
       newArrivals
     );
 
-  return { newArrivals, lingerie, bestSellers, pyjamas: nightwearRow(true), nightwear: nightwearRow(false) };
+  const inStock = (p: T) => Number(p.stock > 0);
+  const layers = row(
+    allowed.filter((p) => isFirstLayer(p) && (p.stock > 0 || p.category === CAMISOLES)),
+    (a, b) => inStock(b) - inStock(a) || ticked(a, b) || dearest(a, b)
+  );
+
+  return {
+    newArrivals,
+    lingerie,
+    bestSellers,
+    pyjamas: nightwearRow(true),
+    nightwear: nightwearRow(false),
+    firstLayers: layers.some(inStock) ? layers : [],
+  };
 }

@@ -8,7 +8,7 @@ import { formatPrice } from "@/lib/format";
 import { cardSelect } from "@/lib/product-query";
 import { collectionsFor } from "@/lib/collections";
 import { parseStringList } from "@/lib/catalog";
-import { homeRows } from "@/lib/home-picks";
+import { CAMISOLES, homeRows } from "@/lib/home-picks";
 import { emptyCollectionSlugs } from "@/lib/catalog-cache";
 import { showStoreScore, storeRating, verifiedReviewIds } from "@/lib/reviews";
 import VerifiedBadge from "@/components/VerifiedBadge";
@@ -187,7 +187,8 @@ const besideItem = "w-[41vw] sm:w-[30vw] md:w-[calc((100%-32px)/3)] lg:w-[calc((
 const getHomeData = unstable_cache(
   async () => {
     const [products, sales, testimonials, rating] = await Promise.all([
-      db.product.findMany({ where: { published: true, stock: { gt: 0 } }, select: cardSelect }),
+      // Sold-out pieces only for the first layers row (see homeRows).
+      db.product.findMany({ where: { published: true, OR: [{ stock: { gt: 0 } }, { category: CAMISOLES }] }, select: cardSelect }),
       db.orderItem.groupBy({
         by: ["productId"],
         where: { productId: { not: null }, order: { status: { not: "CANCELLED" } } },
@@ -206,14 +207,14 @@ const getHomeData = unstable_cache(
     const unitsSold = Object.fromEntries(sales.map((s) => [s.productId!, s._sum.quantity ?? 0]));
     const inStockPages = [
       ...new Set(
-        products.flatMap((p) =>
+        products.filter((p) => p.stock > 0).flatMap((p) =>
           collectionsFor({ category: p.category, style: p.style, tags: parseStringList(p.tags), onSale: p.compareAtCents != null }).map((c) => c.slug)
         )
       ),
     ];
     return { ...homeRows(products, unitsSold), inStockPages, testimonials, rating, verifiedIds };
   },
-  ["home-data-v9"],
+  ["home-data-v10"],
   { revalidate: 3600, tags: ["catalog"] }
 );
 
@@ -266,8 +267,10 @@ function PictureRow({
   accent,
   text,
   cta,
+  secondLink,
   image,
   imageTall,
+  imageWide,
   alt,
   position,
   sizes,
@@ -280,9 +283,13 @@ function PictureRow({
   accent: string;
   text: string;
   cta: { href: string; label: string };
+  /** A quieter text link under the words, for a row that covers two collections. */
+  secondLink?: { href: string; label: string };
   image: string;
   /** For small laptops (1024-1279px), where the picture beside the row is narrow and tall. */
   imageTall?: string;
+  /** For tablets (640-1023px), where the picture is wide and low. */
+  imageWide?: string;
   alt: string;
   /** Tailwind object-position classes; `beside` is for the desktop picture next to the row. */
   position: { base: string; beside: string };
@@ -310,7 +317,9 @@ function PictureRow({
               alt={alt}
               fill
               sizes={row ? sizes : "(max-width: 640px) 180vw, (max-width: 1280px) 100vw, 1232px"}
-              className={`object-cover ${position.base} transition duration-[1.2s] ease-out group-hover:scale-[1.02] ${row ? position.beside : ""} ${row && imageTall ? "lg:max-xl:hidden" : ""}`}
+              className={`object-cover ${position.base} transition duration-[1.2s] ease-out group-hover:scale-[1.02] ${row ? position.beside : ""} ${
+                row && imageTall ? "lg:max-xl:hidden" : ""
+              } ${imageWide ? (row ? "sm:max-lg:hidden" : "sm:hidden") : ""}`}
             />
             {row && imageTall && (
               <Image
@@ -319,6 +328,15 @@ function PictureRow({
                 fill
                 sizes="500px"
                 className="hidden object-cover object-bottom transition duration-[1.2s] ease-out group-hover:scale-[1.02] lg:max-xl:block"
+              />
+            )}
+            {imageWide && (
+              <Image
+                src={imageWide}
+                alt={alt}
+                fill
+                sizes="100vw"
+                className={`hidden object-cover transition duration-[1.2s] ease-out group-hover:scale-[1.02] ${row ? "sm:max-lg:block" : "sm:block"}`}
               />
             )}
             <PhotoMark />
@@ -330,6 +348,11 @@ function PictureRow({
                 <em className="font-normal text-gold">{accent}</em>
               </h2>
               <p className="mt-3 max-w-[9.5rem] text-[15px] leading-relaxed text-ink/80 sm:text-base">{text}</p>
+              {secondLink && (
+                <Link href={secondLink.href} className="link-caps z-10 mt-4">
+                  {secondLink.label}
+                </Link>
+              )}
               {/* The button's ::after covers the picture, so all of it opens the collection. */}
               <Link
                 href={cta.href}
@@ -355,7 +378,7 @@ function PictureRow({
 }
 
 export default async function HomePage() {
-  const [{ newArrivals, pyjamas, lingerie, nightwear, bestSellers, inStockPages, testimonials, rating, verifiedIds }, empty] = await Promise.all([
+  const [{ newArrivals, pyjamas, lingerie, nightwear, firstLayers, bestSellers, inStockPages, testimonials, rating, verifiedIds }, empty] = await Promise.all([
     getHomeData(),
     emptyCollectionSlugs(),
   ]);
@@ -475,6 +498,25 @@ export default async function HomePage() {
           <CampaignText campaign={sportsBanner} />
         </section>
       )}
+
+      {/* ————— First layers: first bras for teens, camisoles and slips. Pictures of
+          the pieces only, never a model, as some of these are made for girls ————— */}
+      <PictureRow
+        eyebrow="First layers"
+        title="Gentle"
+        accent="basics"
+        text="Cotton first bras for teens, and camisoles to layer."
+        cta={{ href: "/shop/beginner-bras", label: "Shop first bras" }}
+        secondLink={{ href: "/shop/camisoles-slips", label: "Camisoles" }}
+        image="/editorial/first-layers.jpg"
+        imageTall="/editorial/first-layers-tall.jpg"
+        imageWide="/editorial/first-layers-wide.jpg"
+        alt="Our white cotton camisole, pink cotton crop bra and grey beginner bra with lilac trim"
+        position={{ base: "object-[100%_50%]", beside: "lg:object-[100%_50%]" }}
+        sizes="(max-width: 1024px) 100vw, 520px"
+        products={firstLayers}
+        pictureRight
+      />
 
       {/* ————— In their words (only once real reviews exist) ————— */}
       {testimonials.length > 0 && (
