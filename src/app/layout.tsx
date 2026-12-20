@@ -58,10 +58,12 @@ export const metadata: Metadata = {
     twitter: {
       card: "summary_large_image",
     },
-    // Paste the token from Google Search Console / Bing Webmaster Tools into
-    // these env vars (HTML-tag verification method) to prove ownership.
+    // Proves to Google Search Console / Bing Webmaster Tools that the owner
+    // controls this site (HTML-tag method). The Google token is public, not a
+    // secret. Keep it: Google checks again now and then, and removing it ends
+    // the owner's access to Search Console.
     verification: {
-      google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+      google: process.env.GOOGLE_SITE_VERIFICATION || "9Ujfn-rqqkPDHlCb1vxm_X5huyuvnmeGtTdnw_LTP30",
       other: process.env.BING_SITE_VERIFICATION
         ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION }
         : undefined,

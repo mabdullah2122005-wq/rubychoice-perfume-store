@@ -5,8 +5,7 @@ Nobody can promise place 1 on Google. These steps are what moves a new shop up.
 
 ## This week (about an hour)
 
-1. **Google Search Console.** Go to search.google.com/search-console, add `https://rubychoice.com` as a "URL prefix", choose "HTML tag" and send me the code it shows. I'll add it to the site.
-   Then open Sitemaps and submit `sitemap.xml`. Until this is done we can't see what Google thinks of the site.
+1. **Google Search Console.** The code from Google is on the site (added 2026-12-20). Press "Verify" in Search Console, then open Sitemaps and submit `sitemap.xml`. Until this is done we can't see what Google thinks of the site.
 2. **Ask Google to look at the main pages.** In Search Console, paste each address into the top bar and press "Request indexing":
    `/`, `/shop`, `/shop/bras`, `/shop/nighties`, `/shop/pyjama-sets`, `/shop/panties`, `/shop/satin-nightwear`, `/shop/winter-night-suits`, `/guides/ladies-undergarments-guide`.
 3. **Bing Webmaster Tools** (bing.com/webmasters). It can copy everything from Search Console. Bing also feeds several AI assistants.
