@@ -214,7 +214,7 @@ const getHomeData = unstable_cache(
     ];
     return { ...homeRows(products, unitsSold), inStockPages, testimonials, rating, verifiedIds };
   },
-  ["home-data-v10"],
+  ["home-data-v11"],
   { revalidate: 3600, tags: ["catalog"] }
 );
 
@@ -277,6 +277,7 @@ function PictureRow({
   products,
   pictureRight = false,
   claretButton = false,
+  onWhite = false,
 }: {
   eyebrow: string;
   title: string;
@@ -299,11 +300,13 @@ function PictureRow({
   pictureRight?: boolean;
   /** Claret instead of black, for a picture with black clothes. */
   claretButton?: boolean;
+  /** White page behind it, so two of these in a row don't run into each other. */
+  onWhite?: boolean;
 }) {
   if (products.length === 0) return null;
   const row = products.length >= 3;
   return (
-    <section className="bg-cream-dark">
+    <section className={onWhite ? "bg-surface" : "bg-cream-dark"}>
       <div className="home-section">
         <div className={row ? "grid gap-5 lg:grid-cols-12 lg:gap-6" : ""}>
           <div
@@ -378,7 +381,7 @@ function PictureRow({
 }
 
 export default async function HomePage() {
-  const [{ newArrivals, pyjamas, lingerie, nightwear, firstLayers, bestSellers, inStockPages, testimonials, rating, verifiedIds }, empty] = await Promise.all([
+  const [{ newArrivals, pyjamas, lingerie, nightwear, fancyBras, firstLayers, bestSellers, inStockPages, testimonials, rating, verifiedIds }, empty] = await Promise.all([
     getHomeData(),
     emptyCollectionSlugs(),
   ]);
@@ -498,6 +501,24 @@ export default async function HomePage() {
           <CampaignText campaign={sportsBanner} />
         </section>
       )}
+
+      {/* ————— Fancy bras: lace and mesh (lib/home-picks.ts) ————— */}
+      <PictureRow
+        eyebrow="Fancy bras"
+        title="Pretty"
+        accent="in lace"
+        text="Lace, sheer mesh and little bows."
+        cta={{ href: "/shop/lace-bras", label: "Shop lace bras" }}
+        secondLink={{ href: "/shop/bra-panty-sets", label: "Matching sets" }}
+        image="/editorial/lace-edit.jpg"
+        imageTall="/editorial/lace-edit-tall.jpg"
+        imageWide="/editorial/lace-edit-wide.jpg"
+        alt="Our lace bras in black, red and pink"
+        position={{ base: "object-[100%_50%]", beside: "lg:object-[100%_50%]" }}
+        sizes="(max-width: 1024px) 100vw, 520px"
+        products={fancyBras}
+        onWhite
+      />
 
       {/* ————— First layers: first bras for teens, camisoles and slips. Pictures of
           the pieces only, never a model, as some of these are made for girls ————— */}

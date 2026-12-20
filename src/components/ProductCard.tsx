@@ -196,9 +196,10 @@ export default function ProductCard({
           )}
         </div>
 
-        {/* Colour: tap to choose (hover previews the photo). A single colour is named. */}
+        {/* Colour: tap to choose (hover previews the photo). A single colour is named.
+            The 3px on the left is room for the ring, which a Carousel would cut off. */}
         {colors.length === 1 && color.name && (
-          <p className="mt-2.5 flex h-[18px] items-center gap-2 text-[11px] text-ink-soft">
+          <p className="mt-2.5 flex h-[18px] items-center gap-2 pl-[3px] text-[11px] text-ink-soft">
             <span
               className="h-4 w-4 shrink-0 rounded-full border border-ink/15 sm:h-[18px] sm:w-[18px]"
               style={{ backgroundColor: color.hex }}
@@ -209,7 +210,7 @@ export default function ProductCard({
         )}
         {colors.length > 1 && (
           <div
-            className="mt-2.5 flex min-h-[18px] flex-wrap items-center gap-1.5 min-[360px]:gap-2"
+            className="mt-2.5 flex min-h-[18px] flex-wrap items-center gap-1.5 pl-[3px] min-[360px]:gap-2"
             role="group"
             aria-label={`Colour: ${color.name}`}
             onMouseLeave={() => setPreviewIdx(null)}

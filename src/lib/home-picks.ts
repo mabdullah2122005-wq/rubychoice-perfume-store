@@ -2,8 +2,9 @@
 // shared by the homepage and the admin product form (so the form can say why a
 // ticked piece is missing).
 //
-// Five rows: pyjama sets, the lingerie edit (everything except nightwear), the
-// other nightwear, new arrivals, and first layers (first bras and camisoles).
+// Six rows: pyjama sets, the lingerie edit (everything except nightwear), the
+// other nightwear, new arrivals, fancy bras, and first layers (first bras and
+// camisoles).
 // In-stock pieces only, so a piece that sells out gives its place to the next
 // one by itself; and no piece shows twice.
 import { parseStringList } from "./catalog";
@@ -20,15 +21,22 @@ export const KEPT_OFF_HOMEPAGE: Record<string, string> = {
 
 /** The store's strongest lingerie photos, best first: the order within the ticked pieces and within the rest. */
 const LINGERIE_PICKS = [
-  "lace-balconette-bra",
-  "mesh-keyhole-bra-and-panty-set",
   "plunge-push-up-bra",
   "high-waist-lace-side-brief",
-  "geometric-lace-bra",
   "everyday-moulded-bra",
   "full-support-minimiser-bra",
-  "lace-front-cotton-bra",
   "front-button-cotton-bra",
+];
+
+/**
+ * The fancy bras row, in this order. Any other bra or set tagged "Lace" in
+ * admin joins after these by itself.
+ */
+const FANCY_PICKS = [
+  "lace-balconette-bra",
+  "mesh-keyhole-bra-and-panty-set",
+  "geometric-lace-bra",
+  "lace-front-cotton-bra",
 ];
 
 export const HOME_ROW_SIZE = 8;
@@ -60,6 +68,8 @@ type Pick = {
  *   then the dearest. Once enough pieces have sold, the best sellers lead, and
  *   then a new best seller stays here instead of in new arrivals.
  * - Pyjama sets and the other nightwear: ticked first, then the dearest.
+ * - Fancy bras: FANCY_PICKS, then every other bra or set tagged "lace". They
+ *   show only here.
  * - First layers: every first bra (tag "teen") and camisole or slip. They show
  *   only here. A sold-out camisole stays, last, with its "Notify me": there are
  *   so few that the row would otherwise lose camisoles altogether.
@@ -67,10 +77,15 @@ type Pick = {
 export function homeRows<T extends Pick>(products: T[], unitsSold: Record<string, number>) {
   const allowed = products.filter((p) => !(p.slug in KEPT_OFF_HOMEPAGE));
   const isFirstLayer = (p: T) => p.category === CAMISOLES || parseStringList(p.tags).includes("teen");
-  const shown = allowed.filter((p) => p.stock > 0 && !isFirstLayer(p));
-  const pickRank = (p: T) => {
-    const i = LINGERIE_PICKS.indexOf(p.slug);
-    return i === -1 ? LINGERIE_PICKS.length : i;
+  const isFancy = (p: T) =>
+    !isFirstLayer(p) &&
+    (FANCY_PICKS.includes(p.slug) ||
+      ((p.category === "Bras" || p.category === "Bra & Panty Sets") && parseStringList(p.tags).includes("lace")));
+  const inStockOnly = allowed.filter((p) => p.stock > 0);
+  const shown = inStockOnly.filter((p) => !isFirstLayer(p) && !isFancy(p));
+  const rankIn = (picks: string[], p: T) => {
+    const i = picks.indexOf(p.slug);
+    return i === -1 ? picks.length : i;
   };
   // A newly ticked piece that isn't in the list comes right after the listed ticked ones.
   const ticked = (a: T, b: T) => Number(b.featured) - Number(a.featured);
@@ -87,7 +102,7 @@ export function homeRows<T extends Pick>(products: T[], unitsSold: Record<string
   const newArrivals = row(shown, newest, mostSold);
   const lingerie = bestSellers
     ? mostSold
-    : row(lingerieAll, (a, b) => ticked(a, b) || pickRank(a) - pickRank(b) || dearest(a, b), newArrivals);
+    : row(lingerieAll, (a, b) => ticked(a, b) || rankIn(LINGERIE_PICKS, a) - rankIn(LINGERIE_PICKS, b) || dearest(a, b), newArrivals);
   const nightwearRow = (pyjamas: boolean) =>
     row(
       shown.filter((p) => p.category === "Nightwear" && (p.style === "Pyjama Set") === pyjamas),
@@ -107,6 +122,7 @@ export function homeRows<T extends Pick>(products: T[], unitsSold: Record<string
     bestSellers,
     pyjamas: nightwearRow(true),
     nightwear: nightwearRow(false),
+    fancyBras: row(inStockOnly.filter(isFancy), (a, b) => rankIn(FANCY_PICKS, a) - rankIn(FANCY_PICKS, b) || newest(a, b)),
     firstLayers: layers.some(inStock) ? layers : [],
   };
 }
