@@ -11,9 +11,9 @@ export const site = {
   // shoppers actually type; they're woven into visible copy too (Google
   // ignores the keywords meta tag — the on-page text is what ranks).
   seo: {
-    homeTitle: "Ruby Choice — Bras, Lingerie & Nightwear Online in Pakistan",
+    homeTitle: "Ruby Choice: Bras, Nighties & Undergarments in Pakistan",
     homeDescription:
-      "Shop bras, panties, nighties, pyjama sets & shapewear online in Pakistan. Cash on Delivery nationwide and an easy 7-day size exchange.",
+      "Ladies undergarments online in Pakistan: bras, panties, nighties, night suits and body shapers. Cash on Delivery nationwide, 7-day size exchange.",
     // Only real, natural variants: misspellings and keyword stuffing are
     // ignored or penalised by Google (it already maps typos to these).
     keywords: [
@@ -189,6 +189,28 @@ export const site = {
   ] as const,
   paymentMethods: ["COD", "BANK", "CARD", "PAYFAST"] as const,
 };
+
+/**
+ * A page's <title>. Google cuts titles at about 60 characters, so the brand is
+ * added only when the whole title still fits: the words people search for come
+ * first and are never cut off.
+ */
+export function seoTitle(title: string): { absolute: string } {
+  const full = `${title} | ${site.name}`;
+  return { absolute: full.length <= 60 ? full : title };
+}
+
+/** The exchange policy (app/(shop)/returns) as schema.org markup, for the organisation and every offer. */
+export const returnPolicyJsonLd = {
+  "@type": "MerchantReturnPolicy",
+  applicableCountry: "PK",
+  returnPolicyCountry: "PK",
+  returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+  merchantReturnDays: site.exchangeDays,
+  returnMethod: "https://schema.org/ReturnByMail",
+  returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
+  refundType: "https://schema.org/ExchangeRefund",
+} as const;
 
 // Bank transfer is only offered once a real IBAN replaces the placeholder
 // (all-zero account digits) — customers must never see fake details.

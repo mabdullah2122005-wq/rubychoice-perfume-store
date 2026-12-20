@@ -6,8 +6,7 @@ import { db } from "@/lib/db";
 import { site } from "@/lib/site";
 import { formatPrice } from "@/lib/format";
 import { cardSelect } from "@/lib/product-query";
-import { collectionsFor } from "@/lib/collections";
-import { parseStringList } from "@/lib/catalog";
+import { collectionsFor, pageFacts, pageFactsSelect } from "@/lib/collections";
 import { CAMISOLES, homeRows } from "@/lib/home-picks";
 import { emptyCollectionSlugs } from "@/lib/catalog-cache";
 import { showStoreScore, storeRating, verifiedReviewIds } from "@/lib/reviews";
@@ -44,8 +43,8 @@ export const metadata: Metadata = {
 // the page and mirrored as FAQPage markup.
 const homeFaqs: { q: string; a: string; link?: { href: string; label: string } }[] = [
   {
-    q: "Where can I buy bras and lingerie online in Pakistan?",
-    a: `${site.name} delivers bras, panties, nightwear and shapewear to every city in Pakistan, with Cash on Delivery and free delivery over ${formatPrice(site.freeShippingThresholdCents)}.`,
+    q: "Where can I buy ladies undergarments online in Pakistan?",
+    a: `Right here. ${site.name} delivers bras, panties, nightwear and body shapers to every city in Pakistan, with Cash on Delivery and free delivery over ${formatPrice(site.freeShippingThresholdCents)}.`,
   },
   {
     q: "How do I find my bra size?",
@@ -69,18 +68,23 @@ const homeFaqs: { q: string; a: string; link?: { href: string; label: string } }
 // The collection pages shoppers search for most, linked below the fold.
 const popularPages = [
   { href: "/shop/padded-bras", label: "Padded bras" },
-  { href: "/shop/non-padded-bras", label: "Non-padded cotton bras" },
+  { href: "/shop/non-padded-bras", label: "Non-padded bras" },
+  { href: "/shop/cotton-bras", label: "Cotton bras" },
   { href: "/shop/wire-free-bras", label: "Wire-free bras" },
   { href: "/shop/push-up-bras", label: "Push-up bras" },
   { href: "/shop/t-shirt-bras", label: "T-shirt bras" },
-  { href: "/shop/lace-bras", label: "Lace bras" },
+  { href: "/shop/lace-bras", label: "Fancy & lace bras" },
   { href: "/shop/bralettes", label: "Bralettes" },
   { href: "/shop/sports-bras", label: "Sports bras" },
+  { href: "/shop/front-open-bras", label: "Front-open bras" },
+  { href: "/shop/plus-size-lingerie", label: "Big size bras" },
   { href: "/shop/beginner-bras", label: "First bras for girls" },
   { href: "/shop/panties", label: "Panties" },
   { href: "/shop/seamless-lingerie", label: "Seamless underwear" },
   { href: "/shop/nighties", label: "Nighties & gown sets" },
-  { href: "/shop/pyjama-sets", label: "Pyjama sets & night suits" },
+  { href: "/shop/pyjama-sets", label: "Night suits & pyjama sets" },
+  { href: "/shop/satin-nightwear", label: "Silk & satin nightwear" },
+  { href: "/shop/winter-night-suits", label: "Winter night suits" },
   { href: "/shop/shapewear", label: "Body shapers" },
   { href: "/shop/camisoles-slips", label: "Camisoles" },
   { href: "/shop/bridal-lingerie", label: "Bridal lingerie" },
@@ -199,9 +203,10 @@ const besideItem = "w-[41vw] sm:w-[30vw] md:w-[calc((100%-32px)/3)] lg:w-[calc((
 // refresh it in the background (see src/lib/catalog-cache.ts).
 const getHomeData = unstable_cache(
   async () => {
-    const [products, sales, testimonials, rating] = await Promise.all([
+    const [products, inStock, sales, testimonials, rating] = await Promise.all([
       // Sold-out pieces only for the first layers row (see homeRows).
       db.product.findMany({ where: { published: true, OR: [{ stock: { gt: 0 } }, { category: CAMISOLES }] }, select: cardSelect }),
+      db.product.findMany({ where: { published: true, stock: { gt: 0 } }, select: pageFactsSelect }),
       db.orderItem.groupBy({
         by: ["productId"],
         where: { productId: { not: null }, order: { status: { not: "CANCELLED" } } },
@@ -218,16 +223,10 @@ const getHomeData = unstable_cache(
     // Plain objects and arrays (the cache serialises its result as JSON).
     const verifiedIds = [...(await verifiedReviewIds(testimonials))];
     const unitsSold = Object.fromEntries(sales.map((s) => [s.productId!, s._sum.quantity ?? 0]));
-    const inStockPages = [
-      ...new Set(
-        products.filter((p) => p.stock > 0).flatMap((p) =>
-          collectionsFor({ category: p.category, style: p.style, tags: parseStringList(p.tags), onSale: p.compareAtCents != null }).map((c) => c.slug)
-        )
-      ),
-    ];
+    const inStockPages = [...new Set(inStock.flatMap((p) => collectionsFor(pageFacts(p)).map((c) => c.slug)))];
     return { ...homeRows(products, unitsSold), inStockPages, testimonials, rating, verifiedIds };
   },
-  ["home-data-v13"],
+  ["home-data-v14"],
   { revalidate: 3600, tags: ["catalog"] }
 );
 
@@ -635,12 +634,12 @@ export default async function HomePage() {
           <div>
             <p className="eyebrow">{site.name}</p>
             <h2 className="section-title">
-              Buy bras &amp; lingerie online <em className="font-normal text-gold">in Pakistan</em>
+              Undergarments &amp; nightwear online <em className="font-normal text-gold">in Pakistan</em>
             </h2>
             <p className="mt-4 text-base leading-relaxed text-ink-soft">
-              {site.name} is an online lingerie store for women in Pakistan who want underwear that fits
-              properly, without the awkwardness of a crowded bazaar. Every bra is listed with its band and
-              cup sizes. We deliver to Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar,
+              {site.name} is an online store for ladies undergarments, inner wear and nightwear, for women in
+              Pakistan who want pieces that fit properly without the awkwardness of a crowded bazaar. Every bra
+              is listed with its band and cup sizes. We deliver to Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar,
               Quetta and every other city.
             </p>
             <p className="mt-5 text-[11px] font-medium uppercase tracking-[0.22em]">Popular in the shop</p>

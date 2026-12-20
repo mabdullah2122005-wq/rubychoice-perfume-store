@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { site } from "@/lib/site";
+import { seoTitle, site } from "@/lib/site";
 import { guides } from "@/lib/guides";
 
-const title = "Bra Fit & Lingerie Guides — Sizing, Styles & Care";
+const title = "Bra Size, Inner Wear & Nightwear Guides";
 const description =
-  "Simple guides to bra sizing, choosing between padded and non-padded bras, bridal lingerie, bra types and lingerie care, written for women in Pakistan.";
+  "Simple guides for women in Pakistan: bra sizes and types with pictures, inner wear names in Urdu, what to wear under white, nightwear fabrics and care.";
 
 export const metadata: Metadata = {
-  title,
+  title: seoTitle(title),
   description,
   alternates: { canonical: "/guides" },
   openGraph: { siteName: site.name, type: "website", locale: "en_PK", url: "/guides", title, description },
@@ -55,6 +55,7 @@ export default function GuidesPage() {
         {guides.map((g) => (
           <Link
             key={g.slug}
+            lang={g.lang}
             href={`/guides/${g.slug}`}
             className="group flex flex-col overflow-hidden rounded-2xl border border-parchment bg-surface transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-ink/10"
           >

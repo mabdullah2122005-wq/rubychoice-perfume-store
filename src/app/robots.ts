@@ -20,7 +20,9 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   return {
     rules: {
       userAgent: "*",
-      allow: "/",
+      // /api/media/ serves the photos uploaded in the admin: Google Images and
+      // the product results need them (the longer rule wins over "/api").
+      allow: ["/", "/api/media/"],
       disallow,
     },
     sitemap: `${site.url}/sitemap.xml`,

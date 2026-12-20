@@ -431,7 +431,15 @@ function Form({ productId, initial, canSeeCost }: ProductFormProps) {
   const showsOn = form.published
     ? [
         { label: "All products", href: "/shop" },
-        ...collectionsFor({ category: form.category, style: form.style, tags: form.tags, onSale: sale.on }).map((c) => ({
+        ...collectionsFor({
+          category: form.category,
+          style: form.style,
+          tags: form.tags,
+          onSale: sale.on,
+          fabric: form.fabric,
+          description: form.description,
+          sizes,
+        }).map((c) => ({
           label: c.label,
           href: `/shop/${c.slug}`,
         })),

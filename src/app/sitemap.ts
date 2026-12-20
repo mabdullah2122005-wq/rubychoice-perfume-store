@@ -1,10 +1,9 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
 import { site } from "@/lib/site";
-import { collections } from "@/lib/collections";
-import { guides } from "@/lib/guides";
+import { collections, collectionsFor, pageFacts, pageFactsSelect } from "@/lib/collections";
+import { guideImages, guides } from "@/lib/guides";
 import { colorsFor } from "@/lib/catalog";
-import { emptyCollectionSlugs } from "@/lib/catalog-cache";
 import { getStorefrontSettings, storefrontClosed } from "@/lib/settings";
 
 // Rebuilt at most hourly, and whenever the catalog or settings change
@@ -20,28 +19,41 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return [{ url: site.url, changeFrequency: "weekly", priority: 1 }];
   }
 
-  const empty = await emptyCollectionSlugs();
-  const now = new Date();
+  const products = await db.product.findMany({
+    where: { published: true },
+    select: { slug: true, updatedAt: true, image: true, colors: true, images: true, ...pageFactsSelect },
+    orderBy: { updatedAt: "desc" },
+  });
+  // Dates are only given where they are true (Google ignores them otherwise):
+  // a shop page changed when one of its products last did.
+  const shown = new Map<string, { updated: Date; images: string[] }>();
+  for (const p of products) {
+    for (const c of collectionsFor(pageFacts(p))) {
+      const entry = shown.get(c.slug) ?? { updated: p.updatedAt, images: [] };
+      if (p.image && entry.images.length < 5) entry.images.push(`${site.url}${p.image}`);
+      shown.set(c.slug, entry);
+    }
+  }
+  const newest = products[0]?.updatedAt;
   const page = (
     path: string,
     priority: number,
     changeFrequency: "daily" | "weekly" | "monthly" = "weekly"
   ): MetadataRoute.Sitemap[number] => ({
     url: `${site.url}${path}`,
-    lastModified: now,
     changeFrequency,
     priority,
   });
 
   const staticRoutes: MetadataRoute.Sitemap = [
-    page("", 1, "daily"),
-    page("/shop", 0.9, "daily"),
+    { ...page("", 1, "daily"), lastModified: newest },
+    { ...page("/shop", 0.9, "daily"), lastModified: newest },
     // Collection landing pages (/shop/bras, /shop/padded-bras…) that have
     // products; empty ones are noindex until something is added.
-    ...collections.filter((c) => !empty.includes(c.slug)).map((c) => ({
-      ...page(`/shop/${c.slug}`, 0.85, "daily"),
-      images: [`${site.url}${c.image}`],
-    })),
+    ...collections.flatMap((c) => {
+      const entry = shown.get(c.slug);
+      return entry ? [{ ...page(`/shop/${c.slug}`, 0.85, "daily"), lastModified: entry.updated, images: entry.images }] : [];
+    }),
     page("/size-guide", 0.8, "monthly"),
     page("/guides", 0.6, "weekly"),
     ...guides.map((g) => ({
@@ -49,6 +61,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(g.updated),
       changeFrequency: "monthly" as const,
       priority: 0.6,
+      images: guideImages(g).map((src) => `${site.url}${src}`),
     })),
     page("/about", 0.5, "monthly"),
     page("/faq", 0.6, "monthly"),
@@ -59,11 +72,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/privacy", 0.2, "monthly"),
     page("/terms", 0.2, "monthly"),
   ];
-
-  const products = await db.product.findMany({
-    where: { published: true },
-    select: { slug: true, updatedAt: true, image: true, colors: true, images: true },
-  });
 
   return [
     ...staticRoutes,

@@ -1,24 +1,23 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { site } from "@/lib/site";
+import { seoTitle, site } from "@/lib/site";
 import { formatPrice } from "@/lib/format";
-import { collections, describeSizes, fillFacts, type Collection, type CollectionFacts } from "@/lib/collections";
-import { guides } from "@/lib/guides";
+import { collections, describeSizes, fillFacts, isNarrow, shopAll, type Collection, type CollectionFacts } from "@/lib/collections";
+import { getGuide, guides } from "@/lib/guides";
 import { emptyCollectionSlugs, getShopPage } from "@/lib/catalog-cache";
 import ShopFilters, { ShopFiltersPlaceholder } from "./ShopFilters";
 import ShopResults from "./ShopResults";
+import PriceList from "./PriceList";
 
-const allTitle = "Ladies Undergarments & Lingerie Online in Pakistan";
-const allDescription =
-  "Shop ladies' undergarments online in Pakistan: bras, panties, nighties, pyjama sets, shapewear and camisoles. Cash on Delivery, 7-day size exchange.";
-const allH1 = "Lingerie & ladies' undergarments";
+/** Guides linked from /shop itself; a collection page links the ones about it. */
+const SHOP_GUIDES = ["ladies-undergarments-guide", "types-of-bras", "bra-price-in-pakistan", "how-to-measure-bra-size"];
 
 /** Live facts for a page's copy: lowest price and the sizes it stocks. */
-function factsFor(page: { priceFrom: number | null; sizes: string[] }): CollectionFacts {
+function factsFor(page: { priceFrom: number | null; copySizes: string[] }): CollectionFacts {
   return {
     from: page.priceFrom != null ? formatPrice(page.priceFrom) : null,
-    sizes: page.sizes.length ? describeSizes(page.sizes) : null,
+    sizes: page.copySizes.length ? describeSizes(page.copySizes) : null,
   };
 }
 
@@ -30,15 +29,15 @@ function factsFor(page: { priceFrom: number | null; sizes: string[] }): Collecti
  */
 export async function shopMetadata(collection: Collection | undefined): Promise<Metadata> {
   const path = collection ? `/shop/${collection.slug}` : "/shop";
-  const title = collection?.title ?? allTitle;
+  const { title, description: text } = collection ?? shopAll;
   const page = await getShopPage(collection?.slug ?? null);
-  let description = collection?.description ?? allDescription;
+  let description = text;
   // "From Rs 790." is what shoppers compare on in the results page.
   const from = factsFor(page).from;
   if (from && description.length + from.length + 7 <= 160) description += ` From ${from}.`;
   const image = page.products[0]?.image;
   return {
-    title,
+    title: seoTitle(title),
     description,
     alternates: { canonical: path },
     ...(page.total === 0 ? { robots: { index: false, follow: true } } : {}),
@@ -60,36 +59,33 @@ export default async function ShopView({ collection }: { collection?: Collection
   const facts = factsFor(page);
   const empty = new Set(emptySlugs);
   const path = collection ? `/shop/${collection.slug}` : "/shop";
-  const h1 = collection?.h1 ?? allH1;
+  // /shop has its own copy, like every collection page.
+  const copy = collection ?? shopAll;
+  const h1 = copy.h1;
 
   const fill = (texts: string[]) => texts.map((t) => fillFacts(t, facts)).filter((t): t is string => t !== null);
-  const body = collection ? fill(collection.body) : [];
-  const faqs = collection
-    ? collection.faqs.flatMap((f) => {
-        const a = fillFacts(f.a, facts);
-        return a ? [{ q: f.q, a }] : [];
-      })
-    : [];
+  const body = fill(copy.body);
+  const faqs = copy.faqs.flatMap((f) => {
+    const a = fillFacts(f.a, facts);
+    return a ? [{ ...f, a }] : [];
+  });
 
-  const categoryLinks = collections.filter(
-    (c) =>
-      c.filter.category &&
-      !c.filter.tag &&
-      !c.filter.style &&
-      !c.filter.sale &&
-      (!empty.has(c.slug) || c.slug === collection?.slug)
-  );
+  const categoryLinks = collections.filter((c) => !isNarrow(c) && (!empty.has(c.slug) || c.slug === collection?.slug));
   // Narrower pages: on a category page the ones inside that category plus
   // the cross-category ones (bridal, seamless, plus size…); on /shop all of
-  // them. Empty pages are left out (they're noindex).
+  // them. Empty pages are left out (they're noindex). The first-bra page is
+  // for girls, so it doesn't point to bridal, push-up or fancy pieces.
   const category = collection?.filter.category;
   const moreLinks = collections.filter(
     (c) =>
-      (c.filter.tag || c.filter.style || c.filter.sale) &&
+      isNarrow(c) &&
       !empty.has(c.slug) &&
+      !(collection?.filter.tag === "teen" && (c.filter.tag === "bridal" || c.filter.tag === "lace" || c.filter.style === "Push-Up Bra")) &&
       (!category || !c.filter.category || c.filter.category === category)
   );
-  const relatedGuides = collection ? guides.filter((g) => g.related.includes(collection.slug)).slice(0, 4) : [];
+  const relatedGuides = collection
+    ? guides.filter((g) => g.related.includes(collection.slug)).slice(0, 5)
+    : SHOP_GUIDES.flatMap((slug) => getGuide(slug) ?? []);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -108,7 +104,7 @@ export default async function ShopView({ collection }: { collection?: Collection
         "@type": "CollectionPage",
         name: h1,
         url: `${site.url}${path}`,
-        description: collection?.description ?? allDescription,
+        description: copy.description,
         mainEntity: {
           "@type": "ItemList",
           numberOfItems: total,
@@ -162,9 +158,7 @@ export default async function ShopView({ collection }: { collection?: Collection
 
       <header className="mt-3 mb-5">
         <h1 className="font-serif text-3xl sm:text-4xl">{h1}</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
-          {collection?.intro ?? "Bras, panties, nighties, pyjama sets, shapewear and camisoles, delivered all over Pakistan."}
-        </p>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">{copy.intro}</p>
         {total > 0 && facts.from && (
           <p className="mt-2 text-xs uppercase tracking-[0.14em] text-ink-soft">
             {total} {total === 1 ? "style" : "styles"} <span aria-hidden="true">·</span> from {facts.from}{" "}
@@ -208,54 +202,58 @@ export default async function ShopView({ collection }: { collection?: Collection
         <ShopResults initial={products} total={total} preset={collection?.filter} path={path} />
       </div>
 
+      <PriceList rows={page.priceList} label={collection ? `${collection.label}: price list` : "Price list of all undergarments and nightwear"} />
+
       {/* Long-form copy + FAQ: the text this landing page ranks on */}
-      {collection && (
-        <section className="mt-16 grid gap-10 border-t border-parchment pt-10 md:grid-cols-2">
-          <div>
-            <h2 className="font-serif text-2xl sm:text-3xl">{collection.bodyTitle}</h2>
-            <div className="mt-4 space-y-3 text-sm leading-relaxed text-ink-soft">
-              {body.map((p) => (
-                <p key={p}>{p}</p>
-              ))}
-              <p>
-                Not sure of your size? Use our{" "}
-                <Link href="/size-guide" className="text-gold-dark underline">bra size calculator and size charts</Link>.
-              </p>
-            </div>
-            {relatedGuides.length > 0 && (
-              <div className="mt-6">
-                <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Helpful guides</h3>
-                <ul className="mt-2 space-y-1.5 text-sm">
-                  {relatedGuides.map((g) => (
-                    <li key={g.slug}>
-                      <Link href={`/guides/${g.slug}`} className="text-ink underline decoration-parchment underline-offset-4 hover:text-gold-dark">
-                        {g.title}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+      <section className="mt-12 grid gap-10 md:grid-cols-2">
+        <div>
+          <h2 className="font-serif text-2xl sm:text-3xl">{copy.bodyTitle}</h2>
+          <div className="mt-4 space-y-3 text-sm leading-relaxed text-ink-soft">
+            {body.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+            <p>
+              Not sure of your size? Use our{" "}
+              <Link href="/size-guide" className="text-gold-dark underline">bra size calculator and size charts</Link>.
+            </p>
           </div>
-          {faqs.length > 0 && (
-            <div>
-              <h2 className="font-serif text-2xl sm:text-3xl">
-                Questions about {/^[A-Z][a-z]/.test(h1) ? h1[0].toLowerCase() + h1.slice(1) : h1}
-              </h2>
-              <div className="mt-4 divide-y divide-parchment border-y border-parchment">
-                {faqs.map((f) => (
-                  <details key={f.q} className="group py-3">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium">
-                      {f.q} <span className="text-ink-soft transition group-open:rotate-45">+</span>
-                    </summary>
-                    <p className="mt-2 text-sm leading-relaxed text-ink-soft">{f.a}</p>
-                  </details>
+          {relatedGuides.length > 0 && (
+            <div className="mt-6">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Helpful guides</h3>
+              <ul className="mt-2 space-y-1.5 text-sm">
+                {relatedGuides.map((g) => (
+                  <li key={g.slug}>
+                    <Link
+                      href={`/guides/${g.slug}`}
+                      lang={g.lang}
+                      className="text-ink underline decoration-parchment underline-offset-4 hover:text-gold-dark"
+                    >
+                      {g.title}
+                    </Link>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           )}
-        </section>
-      )}
+        </div>
+        {faqs.length > 0 && (
+          <div>
+            <h2 className="font-serif text-2xl sm:text-3xl">
+              Questions about {/^[A-Z][a-z]/.test(h1) ? h1[0].toLowerCase() + h1.slice(1) : h1}
+            </h2>
+            <div className="mt-4 divide-y divide-parchment border-y border-parchment">
+              {faqs.map((f) => (
+                <details key={f.q} className="group py-3" lang={f.roman ? "ur-Latn" : undefined}>
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium">
+                    {f.q} <span className="text-ink-soft transition group-open:rotate-45">+</span>
+                  </summary>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-soft">{f.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

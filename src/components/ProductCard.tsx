@@ -89,7 +89,11 @@ export default function ProductCard({
   const reviewCount = product.reviews?.length ?? 0;
   const avgRating =
     reviewCount > 0 ? product.reviews!.reduce((s, r) => s + r.rating, 0) / reviewCount : null;
-  const href = `/product/${product.slug}${color.name ? `?color=${encodeURIComponent(color.name)}` : ""}`;
+  // The plain address, which the product page opens in this same first colour;
+  // ?color= only once the shopper picks another one. Search engines should meet
+  // one address per product, the one in the sitemap.
+  const [firstIdx] = useState(colorIdx);
+  const href = `/product/${product.slug}${color.name && colorIdx !== firstIdx ? `?color=${encodeURIComponent(color.name)}` : ""}`;
 
   function putInBag(size: string) {
     addItem({

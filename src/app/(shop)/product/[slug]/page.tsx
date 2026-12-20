@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { prepaidLabels, site } from "@/lib/site";
+import { prepaidLabels, returnPolicyJsonLd, seoTitle, site } from "@/lib/site";
 import { formatPrice, formatDate } from "@/lib/format";
 import { colorSoldOut, colorsFor, featureList, sizesFor, soldOutSet, tagLabel, tagsFor } from "@/lib/catalog";
 import { chartKind } from "@/lib/size-charts";
-import { collectionForCategory, collectionsFor, describeSizes } from "@/lib/collections";
+import { collectionForCategory, collectionsFor, describeSizes, pageFacts } from "@/lib/collections";
 import { getProductPage, getPublishedSlugs } from "@/lib/catalog-cache";
 import ProductPurchase from "@/components/ProductPurchase";
 import ProductCard from "@/components/ProductCard";
@@ -29,14 +29,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!data) return { title: "Not found", robots: { index: false } };
   const { product } = data;
 
-  // "Plunge Push-Up Bra — Price in Pakistan" matches how shoppers search.
-  const title = `${product.name} — Price in Pakistan`;
+  // "Plunge Push-Up Bra Price in Pakistan" is how shoppers search.
+  const title = `${product.name} Price in Pakistan`;
   const sizes = sizesFor(product);
   const colors = colorsFor(product).filter((c) => c.name);
-  // "In bands 34–38 (cup B)." / "In S–XL."
-  const sizeText = sizes.length > 1 || sizes[0] === "Free Size" ? ` In ${describeSizes(sizes)}.` : "";
-  const colorText = colors.length > 1 ? ` ${colors.length} colours.` : "";
-  const description = `${product.tagline.replace(/[.!\s]+$/, "")}. ${formatPrice(product.priceCents)}.${sizeText}${colorText} Cash on Delivery in Pakistan, ${site.exchangeDays}-day size exchange.`.slice(0, 300);
+  // Google shows about 158 characters: what it is, the price and how to pay
+  // always, then sizes ("In bands 34–38 (cup B).") and colours while they fit.
+  const closing = ` Cash on Delivery, ${site.exchangeDays}-day size exchange.`;
+  let description = `${product.tagline.replace(/[.!\s]+$/, "")}. ${formatPrice(product.priceCents)}.`;
+  for (const extra of [
+    sizes.length > 1 || sizes[0] === "Free Size" ? ` In ${describeSizes(sizes)}.` : "",
+    colors.length > 1 ? ` ${colors.length} colours.` : "",
+  ]) {
+    if (description.length + extra.length + closing.length <= 158) description += extra;
+  }
+  description += closing;
   const url = `/product/${slug}`;
   // Share preview: the product's own photos (4:5, 1200×1500).
   const images = (colors.length ? colors.map((c) => c.image) : [product.image])
@@ -45,7 +52,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     .map((src) => ({ url: src, width: 1200, height: 1500, alt: product.name }));
 
   return {
-    title,
+    title: seoTitle(title),
     description,
     keywords: [
       product.name,
@@ -85,12 +92,7 @@ export default async function ProductPage({ params }: Props) {
   const care = featureList(product.care);
   const categoryPage = collectionForCategory(product.category);
   // The narrower landing pages this product is on (wire-free bras, bridal…).
-  const moreIn = collectionsFor({
-    category: product.category,
-    style: product.style,
-    tags,
-    onSale: product.compareAtCents != null,
-  }).filter((c) => c.slug !== categoryPage?.slug && !c.filter.sale);
+  const moreIn = collectionsFor(pageFacts(product)).filter((c) => c.slug !== categoryPage?.slug && !c.filter.sale);
 
   const avgRating =
     product.reviews.length > 0
@@ -137,16 +139,11 @@ export default async function ProductPage({ params }: Props) {
             shippingDestination: { "@type": "DefinedRegion", addressCountry: "PK" },
             deliveryTime: {
               "@type": "ShippingDeliveryTime",
-              handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
+              handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 2, unitCode: "DAY" },
               transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 4, unitCode: "DAY" },
             },
           },
-          hasMerchantReturnPolicy: {
-            "@type": "MerchantReturnPolicy",
-            applicableCountry: "PK",
-            returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
-            merchantReturnDays: site.exchangeDays,
-          },
+          hasMerchantReturnPolicy: returnPolicyJsonLd,
         },
         ...(avgRating !== null
           ? {

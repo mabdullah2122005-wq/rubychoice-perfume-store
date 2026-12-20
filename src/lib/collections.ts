@@ -1,8 +1,15 @@
 // Collection landing pages (/shop/<slug>). Each one targets the phrases
-// Pakistani shoppers search for ("padded bra price in Pakistan", "nighty for
-// women", "night suit"…) with its own title, intro, long-form copy and FAQ:
-// the visible text is what ranks. app/sitemap.ts, the shop chips and the
-// admin all read this list; the header/footer menus link a hand-picked set.
+// Pakistani shoppers really type (Google's suggestions for Pakistan, checked
+// December 2026: "foam bra", "net bra", "fancy bra", "brazier", "night dress",
+// "silk nighty", "shameez"…) with its own title, intro, long-form copy and
+// FAQ: the visible text is what ranks. One page per meaning: a local word goes
+// on the page it already belongs to ("foam bra" = padded bras), never on a
+// second page with the same products. Which page owns which phrase is in
+// seo/keyword-map.csv. app/sitemap.ts, the shop chips and the admin all read
+// this list; the header/footer menus link a hand-picked set.
+//
+// Titles: the phrase first, no brand (seoTitle() adds it when there is room).
+// FAQ entries with `roman: true` are Roman Urdu.
 //
 // Copy must stay true for the real catalogue. Don't hard-code sizes or
 // prices: body paragraphs and FAQ answers may use {from} (lowest price on
@@ -11,19 +18,26 @@
 // page) is left out.
 import { site, type Category, type TagSlug } from "./site";
 import { formatPrice } from "./format";
+import { GROUPS, type GroupKey, type PageFacts } from "./product-groups";
+import { parseStringList } from "./catalog";
 
 export type CollectionFilter = {
   category?: Category;
   style?: string;
   tag?: TagSlug;
   sale?: boolean;
+  /** Fabric, season or size pages: see product-groups.ts. */
+  group?: GroupKey;
 };
+
+/** `roman`: the question and answer are in Roman Urdu. */
+export type Faq = { q: string; a: string; roman?: boolean };
 
 export type Collection = {
   slug: string;
   /** Short label for nav/chips. */
   label: string;
-  /** <title> (brand is appended by the layout template). */
+  /** <title> (seoTitle() appends the brand when it fits). */
   title: string;
   h1: string;
   /** Meta description, ≤145 chars (ShopView may append the "from" price). */
@@ -34,30 +48,55 @@ export type Collection = {
   bodyTitle: string;
   /** Long-form copy shown below the grid. */
   body: string[];
-  faqs: { q: string; a: string }[];
+  faqs: Faq[];
   filter: CollectionFilter;
-  image: string;
 };
-
-// Collection tile photos (placeholder Unsplash photos, see
-// scripts/download-lingerie-photos.mjs).
-const categoryPhotos = {
-  bras: "bra-blue-lace-hanger",
-  panties: "briefs-pastel",
-  sets: "cami-set-black-satin",
-  nightwear: "satin-pj-ivory",
-  shapewear: "brief-nude-lace",
-  camisoles: "camisoles-stack",
-  bridal: "bridal-robe",
-} as const;
-const art = (name: keyof typeof categoryPhotos) => `/products/lingerie-photos/${categoryPhotos[name]}.jpg`;
 
 const freeOver = formatPrice(site.freeShippingThresholdCents);
 const DELIVERY = `We deliver to Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar and every other city in Pakistan, usually in 2–4 working days. Pay in cash on delivery; delivery is free on orders over ${freeOver}.`;
 const EXCHANGE = `If the size isn't right, you can exchange it within ${site.exchangeDays} days, as long as it's unworn with its tags and packaging.`;
-const COD_FAQ = {
+const COD_FAQ: Faq = {
   q: "Can I pay cash on delivery?",
   a: `Yes. Cash on Delivery is available all over Pakistan. Delivery is free on orders over ${freeOver}.`,
+};
+
+/**
+ * The copy of /shop itself, the page for the widest words: "ladies
+ * undergarments", "inner wear", "ladies garments". It says plainly what we
+ * don't sell, so people looking for dresses aren't misled.
+ */
+export const shopAll: Pick<Collection, "title" | "h1" | "description" | "intro" | "bodyTitle" | "body" | "faqs"> = {
+  title: "Ladies Undergarments Price in Pakistan",
+  h1: "Ladies undergarments & inner wear",
+  description:
+    "Ladies undergarments and inner wear online in Pakistan, with prices: bras, panties, sets, nighties, night suits and shapers. Cash on Delivery.",
+  intro: "Bras, panties, sets, nighties, night suits, shapewear and camisoles, with the price on every piece.",
+  bodyTitle: "Buying ladies undergarments online in Pakistan",
+  body: [
+    "Undergarments, under garments, inner wear, innerwear, lingerie, ladies garments: shops in Pakistan use all of these words. On this page they mean one thing, the pieces you wear underneath your clothes and to sleep in. We don't sell dresses or shalwar kameez, only what goes under them.",
+    "Every piece shows its price, fabric and sizes before you order, so there's no guessing at a counter and no bargaining. Start with the basics you wear every day: two or three bras that really fit, comfortable panties and a skin-tone camisole for sheer lawn. Then add nightwear, a shaper for formal outfits or something special for a wedding.",
+    `${DELIVERY} ${EXCHANGE}`,
+  ],
+  faqs: [
+    {
+      q: "Are ladies garments and undergarments the same thing?",
+      a: "Not quite. Ladies garments can mean any women's clothing. Undergarments, also called inner wear or innerwear, are the pieces worn underneath: bras, panties, camisoles and shapers. Ruby Choice sells undergarments and nightwear.",
+    },
+    {
+      q: "What is the price of ladies undergarments in Pakistan?",
+      a: "At Ruby Choice, pieces start from {from}. The price list on this page shows every product we sell with its price today.",
+    },
+    {
+      q: "What are undergarments called in Urdu?",
+      a: "The Urdu word is zer-jama (زیر جامہ). In shops most people simply say undergarments, inner wear or ladies inner.",
+    },
+    COD_FAQ,
+    {
+      q: "Ladies undergarments online kaise order karein?",
+      a: "Apni pasand ka rang aur size chunein, Add to bag dabayein, phir naam, mobile number aur address likh kar order kar dein. Paise parcel milne par cash mein dene hote hain.",
+      roman: true,
+    },
+  ],
 };
 
 export const collections: Collection[] = [
@@ -65,15 +104,15 @@ export const collections: Collection[] = [
   {
     slug: "bras",
     label: "Bras",
-    title: "Bras Online in Pakistan — Padded, Non-Padded & Push-Up",
+    title: "Bra Price in Pakistan – Buy Bras Online",
     h1: "Bras for women",
     description:
-      "Buy bras online in Pakistan: padded, non-padded, wire-free, lace, cotton, T-shirt, sports and first bras. Cash on Delivery, 7-day size exchange.",
+      "Buy bras online in Pakistan: padded, cotton, net, sports and first bras in real band and cup sizes. Cash on Delivery, 7-day size exchange.",
     intro:
       "Everyday T-shirt and cotton bras, wire-free and underwired styles, lace bras, bralettes, sports bras and first bras for girls, with band and cup sizes on every product.",
     bodyTitle: "Buying bras online in Pakistan",
     body: [
-      "Finding a bra that fits shouldn't mean guessing in a crowded bazaar. Every Ruby Choice bra lists its band and cup sizes, fabric, padding and wire type, so you know exactly what you're getting before you order.",
+      "Bra, brassiere, brazier: whatever word you use, finding one that fits shouldn't mean guessing in a crowded bazaar. Every Ruby Choice bra lists its band and cup sizes, fabric, padding and wire type, so you know exactly what you're getting before you order.",
       "Choose a padded or T-shirt bra for a smooth shape under fitted kameez, a non-padded cotton bra to stay cool in Pakistani summers, a wire-free bra or bralette for comfort at home, and an underwired or push-up bra for more lift at weddings and events.",
       "Our bras come in {sizes}. The size buttons on each product show exactly what's in stock in each colour.",
       `${DELIVERY} ${EXCHANGE}`,
@@ -88,18 +127,26 @@ export const collections: Collection[] = [
         q: "How do I find my bra size?",
         a: "Measure snugly under your bust, then loosely around the fullest part, and enter both numbers in our bra size calculator. It takes about a minute.",
       },
+      {
+        q: "Is a brazier the same as a bra?",
+        a: "Yes. Brazier and brazer are local spellings of brassiere, the full word for a bra. Shops use all of these names for the same thing.",
+      },
       COD_FAQ,
+      {
+        q: "Pakistan mein bra ki price kitni hai?",
+        a: "Hamari bra {from} se shuru hoti hai. Cotton aur beginner bra sab se sasti hain; lace, push-up aur sports bra thori mehngi hoti hain. Paise parcel milne par dene hote hain.",
+        roman: true,
+      },
     ],
     filter: { category: "Bras" },
-    image: art("bras"),
   },
   {
     slug: "padded-bras",
     label: "Padded bras",
-    title: "Padded Bras in Pakistan — Smooth, Seamless Shape",
-    h1: "Padded bras",
+    title: "Padded & Foam Bra Price in Pakistan",
+    h1: "Padded & foam bras",
     description:
-      "Padded bras for a smooth shape under fitted kurtas and T-shirts: moulded, lightly padded and push-up cups. Cash on Delivery, 7-day size exchange.",
+      "Padded (foam) bras for a smooth shape under fitted kurtas and T-shirts: light, moulded and push-up cups. Cash on Delivery, 7-day size exchange.",
     intro: "Moulded and lightly lined cups that give a smooth, natural shape and stay invisible under fitted clothes.",
     bodyTitle: "How to choose a padded bra",
     body: [
@@ -109,19 +156,27 @@ export const collections: Collection[] = [
     ],
     faqs: [
       { q: "What is the price of a padded bra?", a: "Our padded bras start from {from}." },
+      {
+        q: "What is a foam bra?",
+        a: "Foam bra is the everyday name for a padded bra: the cups are lined with foam. In shops, single foam means light padding and double foam means thicker padding, like a push-up bra.",
+      },
       { q: "Do padded bras make you look bigger?", a: "Lightly padded bras mostly add smoothness and coverage. Push-up bras are the ones designed to add visible lift and fullness." },
       {
         q: "Are padded bras comfortable in summer?",
         a: "Thin moulded cups are light enough for most days. On the hottest days many women switch to a non-padded cotton bra.",
       },
+      {
+        q: "Foam wali bra aur baghair foam wali bra mein kya farq hai?",
+        a: "Foam wali bra kapron ke neeche smooth shape deti hai aur kuch nazar nahi aata. Baghair foam wali cotton bra halki aur hawadar hoti hai, is liye garmi mein zyada aaram deti hai.",
+        roman: true,
+      },
     ],
     filter: { category: "Bras", tag: "padded" },
-    image: art("bras"),
   },
   {
     slug: "non-padded-bras",
     label: "Non-padded bras",
-    title: "Non-Padded Bras in Pakistan — Breathable Everyday Comfort",
+    title: "Non-Padded Bra Price in Pakistan",
     h1: "Non-padded bras",
     description:
       "Non-padded bras in soft cotton and lace: unlined, breathable and comfortable for Pakistani summers. Cash on Delivery, 7-day size exchange.",
@@ -138,12 +193,11 @@ export const collections: Collection[] = [
       { q: "How much does a non-padded bra cost?", a: "Our non-padded bras start from {from}." },
     ],
     filter: { category: "Bras", tag: "non-padded" },
-    image: art("bras"),
   },
   {
     slug: "wire-free-bras",
     label: "Wire-free bras",
-    title: "Wire-Free Bras in Pakistan — Non-Wired Comfort Bras",
+    title: "Wire-Free Bras in Pakistan – Non-Wired Comfort",
     h1: "Wire-free bras",
     description:
       "Wire-free (non-wired) bras for all-day comfort: soft cotton, padded, minimiser and first bras with no underwire. Cash on Delivery in Pakistan.",
@@ -160,12 +214,11 @@ export const collections: Collection[] = [
       { q: "How much does a wire-free bra cost?", a: "Our wire-free bras start from {from}." },
     ],
     filter: { category: "Bras", tag: "wire-free" },
-    image: art("bras"),
   },
   {
     slug: "underwired-bras",
     label: "Underwired bras",
-    title: "Underwired Bras in Pakistan — Lift, Shape & Support",
+    title: "Underwired Bras in Pakistan – Lift & Support",
     h1: "Underwired bras",
     description:
       "Underwired bras for lift, shape and support: lace, lined and push-up styles with a gentle wire. Cash on Delivery in Pakistan.",
@@ -181,12 +234,11 @@ export const collections: Collection[] = [
       { q: "How much does an underwired bra cost?", a: "Our underwired bras start from {from}." },
     ],
     filter: { category: "Bras", tag: "underwired" },
-    image: art("bras"),
   },
   {
     slug: "push-up-bras",
     label: "Push-up bras",
-    title: "Push-Up Bras in Pakistan — Lift for Every Occasion",
+    title: "Push-Up Bra Price in Pakistan",
     h1: "Push-up bras",
     description:
       "Push-up bras that lift and shape for weddings, parties and events. Graduated moulded padding, Cash on Delivery in Pakistan.",
@@ -202,12 +254,11 @@ export const collections: Collection[] = [
       { q: "What is the price of a push-up bra?", a: "Our push-up bras start from {from}." },
     ],
     filter: { category: "Bras", style: "Push-Up Bra" },
-    image: art("bras"),
   },
   {
     slug: "t-shirt-bras",
     label: "T-shirt bras",
-    title: "T-Shirt Bras in Pakistan — Smooth Everyday Bras",
+    title: "T-Shirt Bras in Pakistan – Smooth & Seam-Free",
     h1: "T-shirt bras",
     description:
       "T-shirt bras with smooth moulded cups that don't show under T-shirts, fitted kurtas and light lawn. Everyday padded bras, Cash on Delivery.",
@@ -223,12 +274,11 @@ export const collections: Collection[] = [
       { q: "How much does a T-shirt bra cost?", a: "Our T-shirt bras start from {from}." },
     ],
     filter: { category: "Bras", style: "T-Shirt Bra" },
-    image: art("bras"),
   },
   {
     slug: "full-coverage-bras",
     label: "Full-coverage bras",
-    title: "Full-Coverage Bras in Pakistan — Comfort & Support",
+    title: "Full-Coverage Bras in Pakistan – Daily Support",
     h1: "Full-coverage bras",
     description:
       "Full-coverage bras that cover the whole bust: cotton, embroidered and lace, with wide straps for daily support. Cash on Delivery in Pakistan.",
@@ -244,12 +294,11 @@ export const collections: Collection[] = [
       { q: "How much does a full-coverage bra cost?", a: "Our full-coverage bras start from {from}." },
     ],
     filter: { category: "Bras", style: "Full-Coverage Bra" },
-    image: art("bras"),
   },
   {
     slug: "cotton-bras",
     label: "Cotton bras",
-    title: "Cotton Bras in Pakistan — Soft, Breathable, Everyday",
+    title: "Cotton Bra Price in Pakistan",
     h1: "Cotton bras",
     description:
       "Soft cotton bras for Pakistani weather: breathable, skin-friendly and comfortable all day. Unlined and wire-free styles, Cash on Delivery.",
@@ -263,20 +312,25 @@ export const collections: Collection[] = [
     faqs: [
       { q: "How do I keep cotton bras in shape?", a: "Hand wash in cool water, hook the clasps before washing and dry flat in the shade. Avoid wringing." },
       { q: "How much does a cotton bra cost?", a: "Our cotton bras start from {from}." },
+      {
+        q: "Garmiyon ke liye kaunsi bra behtar hai?",
+        a: "Garmi mein baghair foam wali cotton bra sab se behtar hai. Cotton paseena jazb karta hai aur hawa guzarne deta hai, is liye kharish aur daane kam hote hain.",
+        roman: true,
+      },
     ],
     filter: { category: "Bras", tag: "cotton" },
-    image: art("bras"),
   },
   {
     slug: "lace-bras",
-    label: "Lace bras",
-    title: "Lace Bras in Pakistan — Floral & Geometric Lace",
-    h1: "Lace bras",
+    label: "Fancy & lace bras",
+    title: "Fancy & Net Bra Price in Pakistan – Lace Bras",
+    h1: "Fancy lace & net bras",
     description:
-      "Lace bras in Pakistan: floral lace, geometric lace and lace bralettes, lined and unlined, for every day and for brides. Cash on Delivery.",
+      "Fancy bras in Pakistan: floral lace, sheer net-style lace and lace bralettes, lined and unlined, in lovely colours. Cash on Delivery.",
     intro: "Floral and geometric lace, lined and unlined, pretty enough for a wedding and soft enough for every day.",
-    bodyTitle: "Choosing a lace bra",
+    bodyTitle: "Choosing a fancy bra",
     body: [
+      "In Pakistan a 'fancy bra' is usually a lace one, and a 'net bra' is sheer lace or mesh with little or no lining. This page has both kinds, plus lace bralettes with no wire.",
       "Lace over a smooth lined cup gives you the look of lace with a clean shape under clothes. Unlined lace is lighter and more natural, and a lace bralette is the softest of all.",
       "Lace is delicate: hand wash it in cool water, fasten the hooks first and dry it flat. It will keep its shape and colour for much longer.",
       DELIVERY,
@@ -284,15 +338,23 @@ export const collections: Collection[] = [
     faqs: [
       { q: "Is a lace bra comfortable for everyday wear?", a: "Yes. Soft stretch lace with a lining is comfortable all day. Unlined lace is lighter still." },
       { q: "Will lace show through my kurta?", a: "Lace texture can show through very thin, fitted fabric. Wear a camisole on top, or keep lace for thicker fabrics and occasions." },
-      { q: "How much does a lace bra cost?", a: "Our lace bras start from {from}." },
+      {
+        q: "What is a net bra?",
+        a: "A bra with sheer, see-through cups in lace or mesh and no foam. It's light and cool to wear. If you'd like the same look with more coverage, choose lace over a lined cup.",
+      },
+      { q: "What is the price of a fancy bra in Pakistan?", a: "Our fancy lace bras start from {from}." },
+      {
+        q: "Fancy bra roz pehen sakte hain?",
+        a: "Ji haan, agar lace naram ho aur size sahi ho. Roz ke liye lined lace bra lein; baghair lining wali net bra halki hoti hai aur garmi mein achi rehti hai.",
+        roman: true,
+      },
     ],
     filter: { category: "Bras", tag: "lace" },
-    image: art("bras"),
   },
   {
     slug: "bralettes",
     label: "Bralettes",
-    title: "Bralettes in Pakistan — Soft Lace & Seamless Bralettes",
+    title: "Bralettes in Pakistan – Soft, Pull-On & Wire-Free",
     h1: "Bralettes",
     description:
       "Bralettes in Pakistan: soft, wire-free lace and seamless stretch bralettes that pull on easily, for home, outings and sleep. Cash on Delivery.",
@@ -305,15 +367,18 @@ export const collections: Collection[] = [
     ],
     faqs: [
       { q: "Do bralettes give support?", a: "Light support. They're ideal for smaller busts, lounging and sleeping. For more support, choose a full-coverage or underwired bra." },
+      {
+        q: "What is a blouse bra?",
+        a: "Shops use the name for a bra cut like a short top: wide straps, a deep band and no hooks, so it pulls on over your head. A bralette or a pull-on crop bra is the same idea.",
+      },
       { q: "How much does a bralette cost?", a: "Our bralettes start from {from}." },
     ],
     filter: { category: "Bras", style: "Bralette" },
-    image: art("bras"),
   },
   {
     slug: "sports-bras",
     label: "Sports bras",
-    title: "Sports Bras in Pakistan — Support for Gym, Yoga & Walks",
+    title: "Sports Bra Price in Pakistan",
     h1: "Sports bras",
     description:
       "Sports bras with firm support for the gym, yoga, walks and busy days. Wire-free, breathable, plus sizes too. Cash on Delivery in Pakistan.",
@@ -326,15 +391,18 @@ export const collections: Collection[] = [
     ],
     faqs: [
       { q: "What size sports bra should I buy?", a: "Sports bras use letter sizes ({sizes}). Check the size chart on the product page against your usual bra size." },
+      {
+        q: "Which sports bra is best for a heavy bust?",
+        a: "One with a wide, firm band, broad straps and a cross or racer back, in your true size. Most of the support comes from the band, so it should feel snug but still let you breathe deeply.",
+      },
       { q: "How much does a sports bra cost?", a: "Our sports bras start from {from}." },
     ],
     filter: { category: "Bras", style: "Sports Bra" },
-    image: art("bras"),
   },
   {
     slug: "beginner-bras",
     label: "First bras",
-    title: "First Bras for Girls in Pakistan — Beginner & Training Bras",
+    title: "First Bra for Girls in Pakistan – Teen & Beginner",
     h1: "First bras for girls",
     description:
       "Soft first bras for girls: beginner, training and crop bras in breathable cotton, wire-free and easy to wear to school. Cash on Delivery.",
@@ -351,15 +419,18 @@ export const collections: Collection[] = [
         a: "When she starts to develop or would like more coverage, often somewhere between 9 and 14 years old. Every girl is different, so let comfort lead.",
       },
       { q: "Which size should she get?", a: "A free-size crop bra fits most girls at first. For banded styles, measure under the bust and use our bra size calculator." },
+      {
+        q: "What is a good bra for a 12-year-old girl?",
+        a: "A soft cotton crop bra or beginner bra with no wire and no heavy foam. It should feel like a light vest: snug enough to stay in place and loose enough to play in.",
+      },
       { q: "How much does a first bra cost?", a: "Our first bras start from {from}." },
     ],
     filter: { category: "Bras", tag: "teen" },
-    image: art("bras"),
   },
   {
     slug: "minimiser-bras",
     label: "Minimiser bras",
-    title: "Minimiser Bras in Pakistan — Minimizer Bras for Fuller Busts",
+    title: "Minimizer Bra Price in Pakistan",
     h1: "Minimiser bras",
     description:
       "Minimiser (minimizer) bras that spread and smooth a fuller bust so shirts and kurtas sit neatly. Full cups, wide straps. Cash on Delivery.",
@@ -375,12 +446,11 @@ export const collections: Collection[] = [
       { q: "How much does a minimiser bra cost?", a: "Our minimiser bras start from {from}." },
     ],
     filter: { category: "Bras", style: "Minimiser Bra" },
-    image: art("bras"),
   },
   {
     slug: "front-open-bras",
     label: "Front-open bras",
-    title: "Front-Open Bras in Pakistan — Easy Front-Fastening Bras",
+    title: "Front Open Bra Price in Pakistan",
     h1: "Front-open bras",
     description:
       "Front-open bras that fasten at the front, so there's no reaching behind your back. Ideal for older women and stiff shoulders. Cash on Delivery.",
@@ -394,19 +464,23 @@ export const collections: Collection[] = [
     faqs: [
       { q: "Is a front-open bra good for elderly women?", a: "Yes. It's the easiest kind of bra to put on and take off, because nothing needs to be fastened behind the back." },
       { q: "How much does a front-open bra cost?", a: "Our front-open bras start from {from}." },
+      {
+        q: "Front open bra kis ke liye behtar hai?",
+        a: "Un khawateen ke liye jin ke kandhon mein dard ho ya jinhein peeche hook lagana mushkil lagta ho. Button ya zip aage hoti hai, is liye pehenna aur utaarna asaan hai.",
+        roman: true,
+      },
     ],
     filter: { category: "Bras", style: "Front-Open Bra" },
-    image: art("bras"),
   },
 
   // ─── Other categories ─────────────────────────────────────────────────
   {
     slug: "panties",
     label: "Panties",
-    title: "Panties for Women in Pakistan — Briefs, Seamless & Period Panties",
-    h1: "Panties for women",
+    title: "Panties & Ladies Underwear Price in Pakistan",
+    h1: "Panties & underwear for women",
     description:
-      "Shop women's panties online in Pakistan: everyday briefs, seamless no-show and high-waist styles and period panties. Cash on Delivery.",
+      "Ladies panties and underwear online in Pakistan: everyday briefs, seamless no-show and high-waist styles and period panties. Cash on Delivery.",
     intro: "Everyday briefs, smooth seamless styles and period panties with a wide, layered gusset.",
     bodyTitle: "Comfortable everyday underwear",
     body: [
@@ -421,14 +495,22 @@ export const collections: Collection[] = [
         a: `For hygiene reasons panties can only be exchanged unopened, in their original sealed packaging, within ${site.exchangeDays} days.`,
       },
       { q: "How much do panties cost?", a: "Our panties start from {from}." },
+      {
+        q: "Is a period panty reusable?",
+        a: "Yes. It's a washable panty with a wide, layered gusset. Wear it alone on light days or with a pad on heavy days, rinse it in cold water and then wash it as usual.",
+      },
+      {
+        q: "Panty ka sahi size kaise chunein?",
+        a: "Hips ke sab se chaure hisse ka naap lein aur product ke size chart se milaein. Agar naap do sizes ke darmiyan ho to bara size lein.",
+        roman: true,
+      },
     ],
     filter: { category: "Panties" },
-    image: art("panties"),
   },
   {
     slug: "bra-panty-sets",
     label: "Bra & panty sets",
-    title: "Bra Panty Sets in Pakistan — Matching Lingerie Sets",
+    title: "Bra & Panty Set Price in Pakistan",
     h1: "Bra & panty sets",
     description:
       "Matching bra and panty sets for every day, gifting and the bridal trousseau. Cash on Delivery in Pakistan.",
@@ -443,15 +525,14 @@ export const collections: Collection[] = [
       { q: "How much does a bra and panty set cost?", a: "Our sets start from {from}." },
     ],
     filter: { category: "Bra & Panty Sets" },
-    image: art("sets"),
   },
   {
     slug: "nightwear",
     label: "Nightwear",
-    title: "Nightwear for Women in Pakistan — Nighties, Night Suits & Pyjamas",
-    h1: "Nightwear for women",
+    title: "Night Dress for Women – Price in Pakistan",
+    h1: "Night dresses & nightwear for women",
     description:
-      "Nighties, satin gown sets, night suits and pyjama sets for women in Pakistan, plus bridal nightwear. Cash on Delivery, 7-day size exchange.",
+      "Night dresses for women in Pakistan: nighties, satin gown sets, night suits, pyjamas and bridal sets. Cash on Delivery, 7-day size exchange.",
     intro: "Satin nighties and robe sets, soft pyjama sets and night suits, and bridal nightwear for your trousseau.",
     bodyTitle: "Choosing nightwear",
     body: [
@@ -461,19 +542,22 @@ export const collections: Collection[] = [
     ],
     faqs: [
       { q: "Is satin or cotton nightwear better?", a: "Cotton breathes best on hot nights; satin feels smooth and looks elegant, which is why it's popular for bridal nightwear." },
-      { q: "What is the price of nightwear at Ruby Choice?", a: "Our nightwear starts from {from}. Three- and four-piece sets with a robe cost more." },
+      { q: "What is the price of a night dress in Pakistan?", a: "Our night dresses and night suits start from {from}. Three- and four-piece sets with a robe cost more." },
+      {
+        q: "Night dress, nighty, night suit or gown: what's the difference?",
+        a: "A nighty (or night dress) is one piece. A night suit, also called a sleeping suit or pyjama set, is a top and trousers. A gown is the robe worn over either of them.",
+      },
       COD_FAQ,
     ],
     filter: { category: "Nightwear" },
-    image: art("nightwear"),
   },
   {
     slug: "nighties",
     label: "Nighties",
-    title: "Nighty for Women in Pakistan — Satin Nighties & Gown Sets",
+    title: "Nighty Price in Pakistan – Nighties & Gown Sets",
     h1: "Nighties & gown sets",
     description:
-      "Satin nighties, long night dresses and nighty-and-robe gown sets for women in Pakistan, many lace-trimmed. Cash on Delivery, 7-day size exchange.",
+      "Nighties for women in Pakistan: long and short satin nighties and 2, 3 and 4-piece sets with a gown. Cash on Delivery, 7-day size exchange.",
     intro: "Satin nighties, long night dresses and matching nighty-and-robe gown sets.",
     bodyTitle: "Nighty or gown set?",
     body: [
@@ -484,18 +568,22 @@ export const collections: Collection[] = [
     faqs: [
       { q: "What is a gown set?", a: "A nighty with a matching robe (gown) worn over it. Some sets also include a cami and shorts." },
       { q: "What is the price of a nighty in Pakistan?", a: "Our nighties and gown sets start from {from}. Three- and four-piece sets cost more because they include a robe, cami and shorts." },
+      {
+        q: "Nighty ki price kitni hai?",
+        a: "Hamari nighty aur gown set {from} se shuru hote hain. 3 ya 4 piece set mein gown, nighty, cami aur shorts shamil hote hain, is liye un ki price zyada hoti hai.",
+        roman: true,
+      },
       { q: "Is a satin nighty hot in summer?", a: "Satin feels cool against the skin but doesn't absorb sweat like cotton. For the hottest nights a cotton-blend pyjama set is cooler." },
     ],
     filter: { category: "Nightwear", style: "Gown Set" },
-    image: art("bridal"),
   },
   {
     slug: "pyjama-sets",
     label: "Pyjama sets",
-    title: "Pyjama Sets & Night Suits for Women in Pakistan",
-    h1: "Pyjama sets & night suits",
+    title: "Night Suit for Women – Price in Pakistan",
+    h1: "Night suits & pyjama sets for women",
     description:
-      "Women's pyjama sets and night suits in Pakistan: soft jersey, piped satin pyjamas and cosy lounge sets. Cash on Delivery, 7-day size exchange.",
+      "Ladies night suits and pyjama sets in Pakistan: soft jersey, piped satin and cosy lounge sets, top and trousers. Cash on Delivery, size exchange.",
     intro: "Satin shirt-and-trouser pyjamas, soft jersey night suits and cosy lounge sets for sleeping and relaxing at home.",
     bodyTitle: "Pyjamas for every season",
     body: [
@@ -506,15 +594,19 @@ export const collections: Collection[] = [
     faqs: [
       { q: "What is the difference between a night suit and a pyjama set?", a: "There's no real difference: both are a matching top and trousers for sleeping. Lounge sets are similar, cut for relaxing at home." },
       { q: "Which pyjama fabric is best for summer?", a: "Cotton-blend jersey. It's soft and absorbs sweat. Satin is better for cooler nights and special occasions." },
-      { q: "How much does a pyjama set cost?", a: "Our pyjama sets start from {from}." },
+      { q: "What is the price of a ladies night suit?", a: "Our night suits and pyjama sets start from {from}, top and trousers included." },
+      {
+        q: "Ladies night suit kaunsa lein, cotton ya satin?",
+        a: "Roz ke liye naram jersey ya cotton night suit behtar hai. Satin night suit mulayam aur chamakdar hota hai, is liye mehmanon, safar aur khaas mauqon ke liye acha lagta hai.",
+        roman: true,
+      },
     ],
     filter: { category: "Nightwear", style: "Pyjama Set" },
-    image: art("nightwear"),
   },
   {
     slug: "bridal-nightwear",
     label: "Bridal nightwear",
-    title: "Bridal Nightwear in Pakistan — Bridal Nighty & Honeymoon Sets",
+    title: "Bridal Nighty Set Price in Pakistan",
     h1: "Bridal nightwear",
     description:
       "Bridal nighties, satin robe sets and honeymoon nightwear for your trousseau, lace-trimmed in rich colours. Cash on Delivery, 7-day size exchange.",
@@ -527,17 +619,73 @@ export const collections: Collection[] = [
     ],
     faqs: [
       { q: "How many nightwear sets does a bride need?", a: "Most brides pack two to four: a special set for the wedding night, one or two satin sets for the honeymoon and a comfortable pyjama set." },
-      { q: "What is the price of bridal nightwear?", a: "Our bridal nightwear sets start from {from}." },
+      { q: "What is the price of a bridal nighty set?", a: "Our bridal nighty sets start from {from}." },
       { q: "When should I order bridal nightwear?", a: "Three to four weeks before the wedding, so there's time for an exchange if the size isn't right." },
+      {
+        q: "Shaadi ke liye nighty set mein kya kya hona chahiye?",
+        a: "Aik lambi ya choti nighty aur us ke saath matching gown kaafi hota hai. 3 ya 4 piece set mein cami aur shorts bhi hote hain, jo baad mein alag alag bhi pehne ja sakte hain.",
+        roman: true,
+      },
     ],
     filter: { category: "Nightwear", tag: "bridal" },
-    image: art("bridal"),
+  },
+  {
+    slug: "satin-nightwear",
+    label: "Silk & satin nightwear",
+    title: "Silk Nighty & Satin Night Suit Price in Pakistan",
+    h1: "Silk & satin nightwear",
+    description:
+      "Smooth satin nighties, gown sets and night suits with the look and feel of silk, for women in Pakistan. Cash on Delivery, 7-day size exchange.",
+    intro: "Glossy satin nighties, gown sets and night suits, with the look and feel of silk at an easier price.",
+    bodyTitle: "Silk or satin: what are you buying?",
+    body: [
+      "Silk is a natural fibre. Satin is a way of weaving that gives a fabric one smooth, shiny side. Most nightwear sold as 'silk' in Pakistan is really satin, and ours is satin too: we'd rather say so plainly. You get the same shine and soft drape, at a lower price, in a fabric that's easier to wash.",
+      "Satin glides over the skin instead of clinging, which is why it's the favourite for weddings, gifts and cooler evenings. On the hottest nights a cotton-blend pyjama set is cooler. Sizes here: {sizes}.",
+      "To keep the shine, wash satin inside out in cool water, by hand or in a mesh bag, and dry it in the shade.",
+      DELIVERY,
+    ],
+    faqs: [
+      { q: "Is your silk nightwear real silk?", a: "No, it's satin with a silky finish. Pure silk costs many times more and needs very gentle washing. Each product page names its fabric." },
+      { q: "What is the price of a silk nighty in Pakistan?", a: "Our satin nighties, gown sets and night suits start from {from}." },
+      { q: "Does satin shrink in the wash?", a: "Not in cool water. Heat is what spoils it, so skip hot water and the dryer, and iron on the inside at a low setting." },
+      {
+        q: "Silk aur satin nighty mein kya farq hai?",
+        a: "Silk asli resham hota hai aur kaafi mehnga hota hai. Satin chamakdar, mulayam kapra hai jo silk jaisa lagta hai, magar sasta hai aur dhona asaan hai. Hamari nighties satin ki hain.",
+        roman: true,
+      },
+    ],
+    filter: { category: "Nightwear", group: "satin" },
+  },
+  {
+    slug: "winter-night-suits",
+    label: "Winter night suits",
+    title: "Winter Night Suits for Women in Pakistan",
+    h1: "Winter night suits",
+    description:
+      "Long-sleeve night suits for cold nights: soft jersey pyjamas and plush velvet for women in Pakistan. Cash on Delivery, 7-day size exchange.",
+    intro: "Long sleeves, full-length trousers and soft, warm fabrics for cold nights and slow mornings.",
+    bodyTitle: "Choosing a winter night suit",
+    body: [
+      "For winter, look for long sleeves, full-length trousers and an elastic waist that stays put while you sleep. Velvet is the warmest and looks smart enough for guests. Jersey is lighter and softer, and better if you get warm under a razai.",
+      "If your house is very cold in the morning, choose a set that comes with a robe, or wear a camisole underneath: two thin layers keep you warmer than one thick one. Sizes here: {sizes}.",
+      DELIVERY,
+    ],
+    faqs: [
+      { q: "Which night suit is warmest for winter?", a: "Velvet, especially a set with a long robe. Long-sleeve jersey is a good everyday choice for milder nights." },
+      { q: "What is the price of a winter night suit?", a: "Our winter night suits start from {from}." },
+      {
+        q: "Sardiyon ke liye kaunsa night suit behtar hai?",
+        a: "Velvet sab se garam hota hai. Roz ke liye poori aasteen wala jersey night suit aaram deh rehta hai, aur zyada sardi ho to us ke upar gown pehen lein.",
+        roman: true,
+      },
+    ],
+    filter: { category: "Nightwear", group: "winter" },
   },
   {
     slug: "shapewear",
     label: "Shapewear",
-    title: "Shapewear in Pakistan — Body Shapers & Tummy Control",
-    h1: "Shapewear",
+    title: "Body Shaper Price in Pakistan",
+    h1: "Body shapers & shapewear",
     description:
       "Body shapers that smooth the tummy, waist and thighs under fitted outfits, lehengas and formal wear. Firm stretch fabric, Cash on Delivery.",
     intro: "Body shapers that smooth your tummy, waist and thighs for a clean line under fitted and formal outfits.",
@@ -550,18 +698,26 @@ export const collections: Collection[] = [
     faqs: [
       { q: "Should I size down in shapewear?", a: "No. Wear your true size. Sizing down doesn't add shaping; it only adds discomfort and rolling at the edges." },
       { q: "How much does a body shaper cost?", a: "Our shapewear starts from {from}." },
+      {
+        q: "Does a body shaper reduce belly fat?",
+        a: "No. A shaper smooths and supports your shape while you're wearing it. It doesn't burn fat, and nobody should promise you that it does.",
+      },
+      {
+        q: "Body shaper kis kapre ke neeche pehen sakte hain?",
+        a: "Saree, lehnga, maxi aur fitted kameez ke neeche. Skin colour ka shaper halke rang ke kapron mein bhi nazar nahi aata.",
+        roman: true,
+      },
     ],
     filter: { category: "Shapewear" },
-    image: art("shapewear"),
   },
   {
     slug: "camisoles-slips",
     label: "Camisoles & slips",
-    title: "Camisoles & Slips for Women in Pakistan",
+    title: "Ladies Camisole & Inner Shameez Price in Pakistan",
     h1: "Camisoles & slips",
     description:
-      "Cotton camisoles and slips to wear under sheer kurtas, lawn and chiffon, in skin tones, black and white. Cash on Delivery, 7-day size exchange.",
-    intro: "Soft camisoles and slips to wear under sheer lawn, chiffon and net.",
+      "Cotton camisoles to wear as an inner shameez under sheer kurtas, lawn and chiffon, in skin tones, black and white. Cash on Delivery.",
+    intro: "Soft camisoles and slips to wear as an inner under sheer lawn, chiffon and net.",
     bodyTitle: "The camisole: a wardrobe essential",
     body: [
       "A camisole or slip is a wardrobe essential in Pakistan, for wearing under sheer lawn shirts, net and chiffon outfits. Ours come in skin tones, black and white, so they work under almost anything.",
@@ -569,17 +725,25 @@ export const collections: Collection[] = [
     ],
     faqs: [
       { q: "What colour slip should I wear under white lawn?", a: "Choose one close to your skin tone. It shows through less than white." },
+      {
+        q: "What is the difference between a camisole and a shameez?",
+        a: "Both are worn under your clothes so nothing shows through. A shameez is usually a longer, looser cotton slip for under kameez. A camisole is shorter and fitted, with thin straps that adjust or stretch.",
+      },
       { q: "How much does a camisole cost?", a: "Our camisoles start from {from}." },
+      {
+        q: "White ya lawn ke kapron ke neeche kaunsa rang pehnein?",
+        a: "Apni skin ke rang jaisi camisole ya shameez pehnein. White rang halke kapron ke neeche zyada nazar aata hai.",
+        roman: true,
+      },
     ],
     filter: { category: "Camisoles & Slips" },
-    image: art("camisoles"),
   },
 
   // ─── Across categories ─────────────────────────────────────────────────
   {
     slug: "bridal-lingerie",
     label: "Bridal",
-    title: "Bridal Lingerie in Pakistan — Trousseau Bras & Nighties",
+    title: "Bridal Lingerie in Pakistan – Bras & Nighty Sets",
     h1: "Bridal lingerie",
     description:
       "Bridal lingerie for your trousseau: lace bras, satin nighties and robe sets in rich bridal colours. Cash on Delivery, 7-day size exchange.",
@@ -598,12 +762,11 @@ export const collections: Collection[] = [
       { q: "What is the price of bridal lingerie?", a: "Our bridal pieces start from {from}." },
     ],
     filter: { tag: "bridal" },
-    image: art("bridal"),
   },
   {
     slug: "seamless-lingerie",
     label: "Seamless",
-    title: "Seamless Lingerie in Pakistan — No-Show Bras, Panties & Shapers",
+    title: "Seamless Bras, Panties & Shapers in Pakistan",
     h1: "Seamless lingerie",
     description:
       "Seamless bras, no-show panties and body shapers with smooth edges that stay invisible under fitted clothes. Stretch fabric, Cash on Delivery.",
@@ -619,33 +782,36 @@ export const collections: Collection[] = [
       { q: "How much does seamless lingerie cost?", a: "Our seamless pieces start from {from}." },
     ],
     filter: { tag: "seamless" },
-    image: art("panties"),
   },
   {
     slug: "plus-size-lingerie",
     label: "Plus size",
-    title: "Plus Size Bras & Lingerie in Pakistan",
-    h1: "Plus size lingerie",
+    title: "Big Size & Plus Size Bra Price in Pakistan",
+    h1: "Plus size & big size bras",
     description:
-      "Plus size bras with wide straps, firm bands and full cups for real support, and comfortable larger-size lingerie. Cash on Delivery in Pakistan.",
-    intro: "Supportive bras with wide straps, firm bands and full cups, designed for comfort in larger sizes.",
+      "Big size bras for women in Pakistan: bands from 40 up and XXL or larger, with wide straps and full cups for support. Cash on Delivery.",
+    intro: "Every piece we stock in bands from 40 up and in XXL or larger, all on one page.",
     bodyTitle: "Support for fuller figures",
     body: [
-      "Fuller busts need real support: wider bands, broader straps and full-coverage cups. Our plus size styles are built around those details rather than simply scaled up.",
-      "This page currently has {sizes}. Use the bra size calculator if you've been wearing the same size for years; many women find a smaller band and a larger cup fit far better.",
+      "Fuller busts need real support: a wide, firm band, broad straps and cups that cover the whole bust. Non-padded full cups are often more comfortable than foam, because they hold the shape without adding bulk.",
+      "The bigger sizes on this page right now: {sizes}. Use the bra size calculator if you've been wearing the same size for years; many women find a smaller band and a larger cup fit far better.",
       DELIVERY,
     ],
     faqs: [
-      { q: "What sizes do you have in plus size?", a: "This page currently has {sizes}. The size buttons on each product show what's in stock." },
+      { q: "Which big sizes do you have?", a: "Right now: {sizes}. The size buttons on each product show what's in stock." },
+      {
+        q: "Bara size kaise pata chalega, 40 ya 42?",
+        a: "Chhati ke bilkul neeche naap lein. 39 ya 40 inch ho to band 40, aur 41 ya 42 inch ho to band 42. Phir size calculator se cup maloom karein.",
+        roman: true,
+      },
       { q: "How much do plus size bras cost?", a: "Our plus size styles start from {from}." },
     ],
-    filter: { tag: "plus-size" },
-    image: art("bras"),
+    filter: { group: "big-size" },
   },
   {
     slug: "maternity-nursing-bras",
     label: "Maternity",
-    title: "Maternity & Nursing Bras in Pakistan",
+    title: "Nursing & Maternity Bra Price in Pakistan",
     h1: "Maternity & nursing bras",
     description:
       "Wire-free maternity and nursing bras with easy drop-down clips, soft cotton and stretch for changing sizes. Cash on Delivery in Pakistan.",
@@ -659,12 +825,11 @@ export const collections: Collection[] = [
       { q: "When should I buy a nursing bra?", a: "Around 36 weeks of pregnancy is ideal. Your size will be close to what you'll wear while breastfeeding." },
     ],
     filter: { tag: "maternity" },
-    image: art("bras"),
   },
   {
     slug: "sale",
     label: "Sale",
-    title: "Lingerie Sale in Pakistan — Bras, Panties & Nightwear Deals",
+    title: "Ladies Undergarments Sale in Pakistan",
     h1: "Sale",
     description:
       "Lingerie on sale: discounted bras, panties, sets and nightwear while stocks last. Cash on Delivery across Pakistan.",
@@ -673,7 +838,6 @@ export const collections: Collection[] = [
     body: ["Sale prices apply while stock lasts. Popular sizes go first, so if you see your size, don't wait too long."],
     faqs: [],
     filter: { sale: true },
-    image: art("sets"),
   },
 ];
 
@@ -681,24 +845,61 @@ export function getCollection(slug: string): Collection | undefined {
   return collections.find((c) => c.slug === slug);
 }
 
+/** The product columns that decide which pages it is on (Prisma select), and how to read them. */
+export const pageFactsSelect = {
+  category: true,
+  style: true,
+  tags: true,
+  compareAtCents: true,
+  fabric: true,
+  description: true,
+  sizeOptions: true,
+} as const;
+
+export function pageFacts(p: {
+  category: string;
+  style: string;
+  tags: unknown;
+  compareAtCents: number | null;
+  fabric: string;
+  description: string;
+  sizeOptions: unknown;
+}): PageFacts {
+  return {
+    category: p.category,
+    style: p.style,
+    tags: parseStringList(p.tags),
+    onSale: p.compareAtCents != null,
+    fabric: p.fabric,
+    description: p.description,
+    sizes: parseStringList(p.sizeOptions),
+  };
+}
+
 /**
  * Collection pages a product appears on (same rules as the shop filters in
  * src/lib/product-query.ts) — shown in the admin product form.
  */
-export function collectionsFor(p: { category: string; style: string; tags: readonly string[]; onSale: boolean }): Collection[] {
+export function collectionsFor(p: PageFacts): Collection[] {
   return collections.filter(({ filter: f }) => {
     if (f.category && f.category !== p.category) return false;
     if (f.style && f.style !== p.style.trim()) return false;
     if (f.tag && !p.tags.includes(f.tag)) return false;
     if (f.sale && !p.onSale) return false;
+    if (f.group && !GROUPS[f.group].test(p)) return false;
     return true;
   });
+}
+
+/** True for a page that shows part of a category, or pieces from several. */
+export function isNarrow({ filter: f }: Collection): boolean {
+  return Boolean(f.tag || f.style || f.sale || f.group);
 }
 
 /** The collection page that is just this category (for breadcrumbs/links). */
 export function collectionForCategory(category: string): Collection | undefined {
   return collections.find(
-    (c) => c.filter.category === category && !c.filter.tag && !c.filter.style && !c.filter.sale
+    (c) => c.filter.category === category && !isNarrow(c)
   );
 }
 

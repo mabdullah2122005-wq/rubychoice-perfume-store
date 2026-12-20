@@ -4,8 +4,8 @@ import { formatPrice } from "@/lib/format";
 import PolicyLayout from "@/components/PolicyLayout";
 
 export const metadata = {
-  title: "Shipping & Delivery",
-  description: `How ${site.name} ships lingerie across Pakistan: delivery times, charges and Cash on Delivery.`,
+  title: "Delivery All Over Pakistan: Time & Charges",
+  description: `How ${site.name} delivers across Pakistan: ${formatPrice(site.shippingFlatCents)} flat, free over ${formatPrice(site.freeShippingThresholdCents)}, usually 2–4 working days after dispatch, with Cash on Delivery.`,
   alternates: { canonical: "/shipping" },
 };
 

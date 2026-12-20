@@ -3,7 +3,7 @@ import { bankEnabled, listWords, prepaidLabels, site } from "@/lib/site";
 import { formatPrice } from "@/lib/format";
 
 export const metadata = {
-  title: "FAQ — Sizing, Delivery, Cash on Delivery & Exchanges",
+  title: "FAQ: Sizes, Delivery & Cash on Delivery",
   description:
     "Ordering lingerie online in Pakistan from Ruby Choice: bra sizing, Cash on Delivery, delivery times, size exchanges and care.",
   alternates: { canonical: "/faq" },

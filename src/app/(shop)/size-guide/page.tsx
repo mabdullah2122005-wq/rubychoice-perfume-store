@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { site } from "@/lib/site";
+import { seoTitle, site } from "@/lib/site";
 import BraSizeCalculator from "@/components/BraSizeCalculator";
 import { BraChart, LetterChart } from "@/components/SizeCharts";
 
-const title = "Bra Size Calculator & Size Chart (Pakistan) — Find Your Size";
+const title = "Bra Size Calculator & Size Chart for Pakistan";
 const description =
-  "Find your bra size in a minute: free bra size calculator, how to measure at home, an easy bra size chart (30A–44DD), sister sizes, and the S–4XL panty & nightwear chart.";
+  "Find your bra size in a minute: free calculator, how to measure at home, an easy bra size chart, sister sizes, and panty and nightwear sizes.";
 
 export const metadata: Metadata = {
-  title,
+  title: seoTitle(title),
   description,
   alternates: { canonical: "/size-guide" },
   openGraph: { siteName: site.name, type: "website", locale: "en_PK", url: "/size-guide", title, description },

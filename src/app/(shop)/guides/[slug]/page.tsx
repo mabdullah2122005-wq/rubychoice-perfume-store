@@ -2,20 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { site } from "@/lib/site";
-import { guides, getGuide } from "@/lib/guides";
+import { seoTitle, site } from "@/lib/site";
+import { formatPrice } from "@/lib/format";
+import { guides, getGuide, type GuideItem } from "@/lib/guides";
 import { getCollection } from "@/lib/collections";
-import { emptyCollectionSlugs } from "@/lib/catalog-cache";
+import { emptyCollectionSlugs, getShopPage } from "@/lib/catalog-cache";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const g = getGuide(slug);
-  // The root loading.tsx streams the response, so a missing guide can't send
-  // a 404 status — mark it noindex instead (same as /shop/[collection]).
   if (!g) return { title: "Not found", robots: { index: false } };
   const path = `/guides/${g.slug}`;
   return {
-    title: g.metaTitle,
+    title: seoTitle(g.metaTitle),
     description: g.description,
     alternates: { canonical: path },
     openGraph: {
@@ -42,6 +41,73 @@ function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 
+const cell = "border-b border-parchment py-2.5 pr-4 align-top last:pr-0";
+
+/** Pictures with names: two across on phones, three from tablets up. */
+function Pictures({ items, empty }: { items: GuideItem[]; empty: Set<string> }) {
+  return (
+    <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3">
+      {items.map((i) => {
+        const inside = (
+          <>
+            <span data-photo className="relative block aspect-[4/5] overflow-hidden border border-parchment bg-surface">
+              <Image src={i.img} alt={i.alt} fill sizes="(max-width: 640px) 45vw, 210px" className="object-cover" />
+            </span>
+            <span className="mt-3 flex flex-wrap items-baseline justify-between gap-x-2">
+              <span className="text-base font-medium group-hover:text-gold-dark">{i.name}</span>
+              {i.urdu && (
+                <span lang="ur" dir="rtl" className="leading-loose text-ink-soft">
+                  {i.urdu}
+                </span>
+              )}
+            </span>
+          </>
+        );
+        return (
+          <li key={i.name}>
+            {empty.has(i.href.replace("/shop/", "")) ? inside : <Link href={i.href} className="group block">{inside}</Link>}
+            {i.note && <span className="block text-xs text-ink-soft">{i.note}</span>}
+            <span className="mt-1 block text-sm leading-relaxed text-ink-soft">{i.text}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The lowest price today of each shop page, cheapest first, with a link to it. */
+async function Prices({ slugs, empty }: { slugs: string[]; empty: Set<string> }) {
+  const rows = (
+    await Promise.all(slugs.filter((s) => !empty.has(s)).map(async (slug) => ({ c: getCollection(slug), from: (await getShopPage(slug)).priceFrom })))
+  ).sort((a, b) => (a.from ?? 0) - (b.from ?? 0));
+  return (
+    <table className="mt-4 w-full text-left text-[15px]">
+      <thead className="sr-only">
+        <tr>
+          <th scope="col">Kind</th>
+          <th scope="col">Price from</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(
+          ({ c, from }) =>
+            c &&
+            from !== null && (
+              <tr key={c.slug}>
+                <td className={cell}>
+                  <Link href={`/shop/${c.slug}`} className="underline decoration-parchment underline-offset-4 hover:text-gold-dark">
+                    {c.label}
+                  </Link>
+                </td>
+                <td className={`${cell} whitespace-nowrap text-right`}>from {formatPrice(from)}</td>
+              </tr>
+            )
+        )}
+      </tbody>
+    </table>
+  );
+}
+
 export default async function GuidePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const g = getGuide(slug);
@@ -59,7 +125,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
     .filter((x) => x.slug !== g.slug)
     .map((x, i) => ({ x, i, n: overlap(x) }))
     .sort((a, b) => b.n - a.n || a.i - b.i)
-    .slice(0, 3)
+    .slice(0, 4)
     .map(({ x }) => x);
   const url = `${site.url}/guides/${g.slug}`;
 
@@ -73,6 +139,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
         image: `${site.url}${g.image}`,
         datePublished: g.published,
         dateModified: g.updated,
+        inLanguage: g.lang ?? "en-PK",
         mainEntityOfPage: url,
         author: { "@type": "Organization", name: site.name, url: site.url },
         publisher: { "@type": "Organization", name: site.name, url: site.url },
@@ -97,10 +164,10 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
       </nav>
 
       <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="max-w-2xl">
+        <div className="max-w-2xl" lang={g.lang}>
           <h1 className="font-serif text-3xl leading-tight sm:text-5xl">{g.title}</h1>
           <p className="mt-3 text-xs text-ink-soft">
-            Updated {formatDate(g.updated)} · {g.readMins} min read · by the {site.name} fit team
+            Updated {formatDate(g.updated)} · {g.readMins} min read · by {site.name}
           </p>
           <p className="mt-5 text-lg leading-relaxed text-ink-soft">{g.excerpt}</p>
 
@@ -113,7 +180,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
               <section key={s.h}>
                 <h2 className="font-serif text-2xl">{s.h}</h2>
                 {s.p?.map((para) => (
-                  <p key={para.slice(0, 40)} className="mt-3 leading-relaxed text-ink-soft">{para}</p>
+                  <p key={para} className="mt-3 leading-relaxed text-ink-soft">{para}</p>
                 ))}
                 {s.list && (
                   <ul className="mt-3 space-y-2">
@@ -125,11 +192,33 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
                     ))}
                   </ul>
                 )}
+                {s.table && (
+                  <table className="mt-4 w-full text-left text-[15px]">
+                    <thead>
+                      <tr>
+                        {s.table.head.map((h) => (
+                          <th key={h} scope="col" className={`${cell} font-medium`}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="text-ink-soft">
+                      {s.table.rows.map((r) => (
+                        <tr key={r[0]}>
+                          {r.map((v) => (
+                            <td key={v} className={cell}>{v}</td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+                {s.prices && <Prices slugs={s.prices} empty={empty} />}
+                {s.items && <Pictures items={s.items} empty={empty} />}
               </section>
             ))}
           </div>
 
-          <div className="mt-10 rounded-2xl bg-cream-dark p-6">
+          <div className="mt-10 rounded-2xl bg-cream-dark p-6" lang="en">
             <p className="font-serif text-xl">Find your size in a minute</p>
             <p className="mt-1 text-sm text-ink-soft">
               Use our free bra size calculator, then shop knowing you can exchange the size within {site.exchangeDays} days.
@@ -158,7 +247,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
             <ul className="mt-3 space-y-3">
               {others.map((o) => (
                 <li key={o.slug}>
-                  <Link href={`/guides/${o.slug}`} className="text-sm leading-snug hover:text-gold-dark">
+                  <Link href={`/guides/${o.slug}`} lang={o.lang} className="text-sm leading-snug hover:text-gold-dark">
                     {o.title}
                   </Link>
                 </li>

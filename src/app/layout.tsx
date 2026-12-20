@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bodoni_Moda, Jost } from "next/font/google";
 import "./globals.css";
-import { site, socialProfiles } from "@/lib/site";
+import { returnPolicyJsonLd, site, socialProfiles } from "@/lib/site";
 import { CartProvider } from "@/components/CartProvider";
 import { FavouritesProvider } from "@/components/FavouritesProvider";
 import { ToastProvider } from "@/components/ToastProvider";
@@ -99,6 +99,7 @@ const siteJsonLd = {
       areaServed: { "@type": "Country", name: "Pakistan" },
       currenciesAccepted: "PKR",
       paymentAccepted: "Cash on Delivery",
+      hasMerchantReturnPolicy: { ...returnPolicyJsonLd, merchantReturnLink: `${site.url}/returns` },
       contactPoint: {
         "@type": "ContactPoint",
         contactType: "customer service",

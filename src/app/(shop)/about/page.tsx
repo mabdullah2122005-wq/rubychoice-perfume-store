@@ -3,7 +3,7 @@ import { site } from "@/lib/site";
 import { formatPrice } from "@/lib/format";
 
 export const metadata = {
-  title: { absolute: "About Ruby Choice — Online Lingerie Store in Pakistan" },
+  title: { absolute: "About Ruby Choice, Online Lingerie Store in Pakistan" },
   description: `Why we started ${site.name}: comfortable, well-fitting bras, panties and nightwear for women in Pakistan, with Cash on Delivery nationwide.`,
   alternates: { canonical: "/about" },
 };

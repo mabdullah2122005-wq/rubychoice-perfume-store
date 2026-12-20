@@ -84,7 +84,7 @@ export default function ReviewForm({ slug }: { slug: string }) {
       {!loggedIn && (
         <p className="text-xs text-ink-soft">
           No account needed — just add your name. Have one?{" "}
-          <a href={`/login?next=/product/${slug}`} className="text-gold-dark underline">
+          <a href={`/login?next=/product/${slug}`} rel="nofollow" className="text-gold-dark underline">
             Sign in
           </a>{" "}
           to keep all your reviews together.

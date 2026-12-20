@@ -2,7 +2,7 @@ import ContactForm from "@/components/ContactForm";
 import { site } from "@/lib/site";
 
 export const metadata = {
-  title: { absolute: "Contact Ruby Choice — WhatsApp & Email Support" },
+  title: { absolute: "Contact Ruby Choice on WhatsApp or Email" },
   description:
     "Questions about an order, sizing or an exchange? Message Ruby Choice on WhatsApp or send us a note. We reply within one working day.",
   alternates: { canonical: "/contact" },
