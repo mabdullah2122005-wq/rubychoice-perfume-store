@@ -214,7 +214,7 @@ const getHomeData = unstable_cache(
     ];
     return { ...homeRows(products, unitsSold), inStockPages, testimonials, rating, verifiedIds };
   },
-  ["home-data-v11"],
+  ["home-data-v12"],
   { revalidate: 3600, tags: ["catalog"] }
 );
 
@@ -510,10 +510,10 @@ export default async function HomePage() {
         text="Lace, sheer mesh and little bows."
         cta={{ href: "/shop/lace-bras", label: "Shop lace bras" }}
         secondLink={{ href: "/shop/bra-panty-sets", label: "Matching sets" }}
-        image="/editorial/lace-edit.jpg"
-        imageTall="/editorial/lace-edit-tall.jpg"
-        imageWide="/editorial/lace-edit-wide.jpg"
-        alt="Our lace bras in black, red and pink"
+        image="/editorial/lace-bras.jpg"
+        imageTall="/editorial/lace-bras-tall.jpg"
+        imageWide="/editorial/lace-bras-wide.jpg"
+        alt="Our lace bras: the red longline bralette with sparkly straps, with a black and a pink lace bra"
         position={{ base: "object-[100%_50%]", beside: "lg:object-[100%_50%]" }}
         sizes="(max-width: 1024px) 100vw, 520px"
         products={fancyBras}

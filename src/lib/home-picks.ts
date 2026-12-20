@@ -16,7 +16,6 @@ import { parseStringList } from "./catalog";
  */
 export const KEPT_OFF_HOMEPAGE: Record<string, string> = {
   "seamless-mid-rise-brief": "its photos show a Chanel name",
-  "longline-lace-bralette": "its straps show a Victoria's Secret name",
 };
 
 /** The store's strongest lingerie photos, best first: the order within the ticked pieces and within the rest. */
@@ -34,6 +33,7 @@ const LINGERIE_PICKS = [
  */
 const FANCY_PICKS = [
   "lace-balconette-bra",
+  "longline-lace-bralette",
   "mesh-keyhole-bra-and-panty-set",
   "geometric-lace-bra",
   "lace-front-cotton-bra",
