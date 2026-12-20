@@ -6,16 +6,20 @@ import { db } from "@/lib/db";
 import { site } from "@/lib/site";
 import { formatPrice } from "@/lib/format";
 import { cardSelect } from "@/lib/product-query";
+import { collectionsFor } from "@/lib/collections";
+import { parseStringList } from "@/lib/catalog";
+import { homeRows } from "@/lib/home-picks";
+import { emptyCollectionSlugs } from "@/lib/catalog-cache";
 import { showStoreScore, storeRating, verifiedReviewIds } from "@/lib/reviews";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import ProductCard, { type ProductCardData } from "@/components/ProductCard";
+import ProductCard from "@/components/ProductCard";
 import StarRating from "@/components/StarRating";
 import Carousel from "@/components/Carousel";
 import PhotoMark from "@/components/PhotoMark";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import FavouritesReminder from "@/components/FavouritesReminder";
 import HeroSlider, { type HeroSlide } from "@/components/HeroSlider";
-import { emptyCollectionSlugs } from "@/lib/catalog-cache";
+
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
   // Stays findable even while the store is closed (the (shop) layout keeps
@@ -37,7 +41,7 @@ export const metadata: Metadata = {
 
 // Plain-language answers to what shoppers search for. Rendered visibly on
 // the page and mirrored as FAQPage markup.
-const homeFaqs = [
+const homeFaqs: { q: string; a: string; link?: { href: string; label: string } }[] = [
   {
     q: "Where can I buy bras and lingerie online in Pakistan?",
     a: `${site.name} delivers bras, panties, nightwear and shapewear to every city in Pakistan, with Cash on Delivery and free delivery over ${formatPrice(site.freeShippingThresholdCents)}.`,
@@ -45,11 +49,41 @@ const homeFaqs = [
   {
     q: "How do I find my bra size?",
     a: "Measure snugly under your bust and loosely across the fullest part, then enter both into our bra size calculator. It suggests your size and two sister sizes to try.",
+    link: { href: "/size-guide", label: "Open the size calculator" },
+  },
+  {
+    q: "Do I pay when the parcel arrives?",
+    a: "Yes. Choose Cash on Delivery at checkout and pay the rider in cash when your parcel arrives. It is available in every city in Pakistan.",
+  },
+  {
+    q: "How long does delivery take, and what does it cost?",
+    a: `${site.deliveryNote}. Delivery is a flat ${formatPrice(site.shippingFlatCents)} anywhere in Pakistan, and free on orders over ${formatPrice(site.freeShippingThresholdCents)}.`,
   },
   {
     q: "Can I exchange if the size is wrong?",
     a: `Yes. Exchange unworn items with tags attached within ${site.exchangeDays} days of delivery. For hygiene reasons, panties can only be exchanged if still sealed.`,
   },
+];
+
+// The collection pages shoppers search for most, linked below the fold.
+const popularPages = [
+  { href: "/shop/padded-bras", label: "Padded bras" },
+  { href: "/shop/non-padded-bras", label: "Non-padded cotton bras" },
+  { href: "/shop/wire-free-bras", label: "Wire-free bras" },
+  { href: "/shop/push-up-bras", label: "Push-up bras" },
+  { href: "/shop/t-shirt-bras", label: "T-shirt bras" },
+  { href: "/shop/lace-bras", label: "Lace bras" },
+  { href: "/shop/bralettes", label: "Bralettes" },
+  { href: "/shop/sports-bras", label: "Sports bras" },
+  { href: "/shop/beginner-bras", label: "First bras for girls" },
+  { href: "/shop/panties", label: "Panties" },
+  { href: "/shop/seamless-lingerie", label: "Seamless underwear" },
+  { href: "/shop/nighties", label: "Nighties & gown sets" },
+  { href: "/shop/pyjama-sets", label: "Pyjama sets & night suits" },
+  { href: "/shop/shapewear", label: "Body shapers" },
+  { href: "/shop/camisoles-slips", label: "Camisoles" },
+  { href: "/shop/bridal-lingerie", label: "Bridal lingerie" },
+  { href: "/shop/bridal-nightwear", label: "Bridal nightwear" },
 ];
 
 const homeFaqJsonLd = {
@@ -62,8 +96,9 @@ const homeFaqJsonLd = {
   })),
 };
 
-// A product photo from public/products/rc (1200x1500, the tile's 4:5 shape).
-const productPhoto = (path: string) => `/products/rc/${path}.jpg`;
+// Category tile pictures (public/home, 800x1000 like the tile): one hand-picked
+// product photo per category, whitened and set to the same scale so the row matches.
+const tile = (name: string) => `/home/category-${name}.jpg`;
 
 // Hero: finished banners (public/hero/<name>-desktop.jpg 2400×1100 and
 // <name>-phone.jpg 1080×1800) in the site's own style. The words are part of
@@ -116,96 +151,39 @@ const heroSlides: HeroSlide[] = [
 ];
 
 // "Shop by category": one centred row of tiles, in the same order as the
-// header menu. Every tile shows one hand-picked photo of a real product from
-// that category (logo-free, in stock where there was a choice), so the 4:5
-// photo fills the 4:5 tile without cropping. Empty categories are left out and
-// the rest stay centred. On smaller screens the row slides sideways (swipe, or
-// the arrows on tablets).
+// header menu. Every tile shows a real product from that category (logo-free).
+// A category with nothing in stock is left out until it is restocked,
+// and the rest stay centred. On smaller screens the row slides sideways (swipe,
+// or the arrows on tablets).
 const categories = [
-  { href: "/shop/bras", title: "Bras", image: productPhoto("lace-balconette-bra/red-1") },
-  { href: "/shop/panties", title: "Panties", image: productPhoto("period-panty/plum-1") },
-  { href: "/shop/bra-panty-sets", title: "Sets", image: productPhoto("mesh-keyhole-bra-and-panty-set/red-1") },
-  { href: "/shop/nightwear", title: "Nightwear", image: productPhoto("feather-trim-satin-pyjama-set/pink-5") },
-  { href: "/shop/shapewear", title: "Shapewear", image: productPhoto("thigh-length-body-shaper/skin-1") },
-  { href: "/shop/camisoles-slips", title: "Camisoles", image: productPhoto("cotton-camisole/black-1") },
-  { href: "/shop/bridal-lingerie", title: "Bridal", image: productPhoto("bridal-satin-robe-set-with-lace-bralette/maroon-10") },
+  { href: "/shop/bras", title: "Bras", image: tile("bras") },
+  { href: "/shop/panties", title: "Panties", image: tile("panties") },
+  { href: "/shop/bra-panty-sets", title: "Sets", image: tile("sets") },
+  { href: "/shop/nightwear", title: "Nightwear", image: tile("nightwear") },
+  { href: "/shop/shapewear", title: "Shapewear", image: tile("shapewear") },
+  { href: "/shop/camisoles-slips", title: "Camisoles", image: tile("camisoles") },
+  { href: "/shop/bridal-lingerie", title: "Bridal", image: tile("bridal") },
 ];
 
-// Category tile widths: a peek of the next tile on phones invites a swipe;
-// six fit across a tablet (5 gaps of 16px); from lg up every tile is one
-// seventh of the row (6 gaps), so the tiles keep their size whether 6 or 7
-// categories show, centred.
-const categoryItem =
-  "w-[27vw] min-[420px]:w-[24vw] sm:w-[19vw] md:w-[calc((100%-80px)/6)] lg:w-[calc((100%-96px)/7)]";
-
-// Signature-edit tile widths: five in a row from lg up (4 gaps of 16px).
-const signatureItem =
-  "w-[42vw] min-[420px]:w-[34vw] sm:w-[27vw] md:w-[22vw] lg:w-[calc((100%-64px)/5)]";
-
-// Carousel item widths: a peek of the next card on phones invites a swipe;
-// four columns on desktop.
-const productItem =
-  "w-[64vw] min-[420px]:w-[46vw] sm:w-[36vw] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]";
-
-/**
- * Best sellers ranked by units sold (cancelled orders excluded), topped up
- * with featured products while the store is young.
- */
-async function getBestSellers(count: number): Promise<ProductCardData[]> {
-  const sold = await db.orderItem.groupBy({
-    by: ["productId"],
-    where: { productId: { not: null }, order: { status: { not: "CANCELLED" } } },
-    _sum: { quantity: true },
-    orderBy: { _sum: { quantity: "desc" } },
-    take: count * 2,
-  });
-  const soldIds = sold.map((g) => g.productId).filter((id): id is string => id !== null);
-  const soldProducts = soldIds.length
-    ? await db.product.findMany({ where: { id: { in: soldIds }, published: true }, select: cardSelect })
-    : [];
-  const ranked = soldIds
-    .map((id) => soldProducts.find((p) => p.id === id))
-    .filter((p): p is (typeof soldProducts)[number] => Boolean(p))
-    .slice(0, count);
-
-  if (ranked.length < count) {
-    const fill = await db.product.findMany({
-      where: { published: true, id: { notIn: ranked.map((p) => p.id) } },
-      orderBy: [{ featured: "desc" }, { reviews: { _count: "desc" } }, { createdAt: "desc" }],
-      take: count - ranked.length,
-      select: cardSelect,
-    });
-    ranked.push(...fill);
-  }
-  return ranked;
-}
-
-/** First `count` items, preferring ones not already shown elsewhere on the page. */
-function preferUnseen<T extends { id: string }>(items: T[], seen: Set<string>, count: number): T[] {
-  const fresh = items.filter((p) => !seen.has(p.id));
-  return [...fresh, ...items.filter((p) => seen.has(p.id))].slice(0, count);
-}
+// Item widths. Phones show two and a bit, so the next one invites a swipe.
+/** Category tiles: six across from tablets up, or seven on desktop when all seven show. */
+const categoryItem = (count: number) =>
+  `w-[27vw] min-[420px]:w-[24vw] sm:w-[19vw] md:w-[calc((100%-80px)/6)] ${count > 6 ? "lg:w-[calc((100%-96px)/7)]" : ""}`;
+/** Lingerie row: four across on desktop. */
+const productItem = "w-[41vw] sm:w-[30vw] md:w-[calc((100%-32px)/3)] lg:w-[calc((100%-48px)/4)]";
+/** Nightwear row (beside the picture on desktop): two across, then three on wide screens. */
+const nightwearItem = "w-[41vw] sm:w-[30vw] md:w-[calc((100%-32px)/3)] lg:w-[calc((100%-16px)/2)] xl:w-[calc((100%-32px)/3)]";
 
 // Homepage data is cached (tag "catalog"): product saves, orders and reviews
 // refresh it in the background (see src/lib/catalog-cache.ts).
 const getHomeData = unstable_cache(
   async () => {
-    const [bestAll, signature, arrivalsAll, testimonials, rating] = await Promise.all([
-      getBestSellers(16), // extra candidates so 8 remain after skipping the signature pieces
-      // The signature edit: products ticked "Featured on homepage" in admin
-      // come first (dearest first), topped up with the dearest other pieces.
-      // Sold-out pieces are left out.
-      db.product.findMany({
-        where: { published: true, stock: { gt: 0 } },
-        orderBy: [{ featured: "desc" }, { priceCents: "desc" }],
-        take: 8,
-        select: cardSelect,
-      }),
-      db.product.findMany({
-        where: { published: true },
-        orderBy: { createdAt: "desc" },
-        take: 24,
-        select: cardSelect,
+    const [products, sales, testimonials, rating] = await Promise.all([
+      db.product.findMany({ where: { published: true, stock: { gt: 0 } }, select: cardSelect }),
+      db.orderItem.groupBy({
+        by: ["productId"],
+        where: { productId: { not: null }, order: { status: { not: "CANCELLED" } } },
+        _sum: { quantity: true },
       }),
       db.review.findMany({
         where: { rating: { gte: 4 }, product: { published: true } },
@@ -215,83 +193,32 @@ const getHomeData = unstable_cache(
       }),
       storeRating(),
     ]);
-    // Plain array (the cache serialises its result as JSON).
+    // Plain objects and arrays (the cache serialises its result as JSON).
     const verifiedIds = [...(await verifiedReviewIds(testimonials))];
-    // Keep the product rows varied: each prefers pieces not already shown
-    // elsewhere on the page. The signature pieces are chosen first, so the
-    // other rows fill in around them.
-    const seen = new Set(signature.map((p) => p.id));
-    const bestSellers = preferUnseen(bestAll, seen, 8);
-    bestSellers.forEach((p) => seen.add(p.id));
-    const arrivals = preferUnseen(arrivalsAll, seen, 8);
-    return { bestSellers, signature, arrivals, testimonials, rating, verifiedIds };
+    const unitsSold = Object.fromEntries(sales.map((s) => [s.productId!, s._sum.quantity ?? 0]));
+    const inStockPages = [
+      ...new Set(
+        products.flatMap((p) =>
+          collectionsFor({ category: p.category, style: p.style, tags: parseStringList(p.tags), onSale: p.compareAtCents != null }).map((c) => c.slug)
+        )
+      ),
+    ];
+    return { ...homeRows(products, unitsSold), inStockPages, testimonials, rating, verifiedIds };
   },
-  ["home-data-v7"],
+  ["home-data-v8"],
   { revalidate: 3600, tags: ["catalog"] }
 );
 
-/** Shared heading sizes: a large display title (Jost) with one word in claret. */
-const displayTitle = "font-serif text-[2.35rem] leading-[1.08] tracking-[-0.01em] sm:text-5xl lg:text-[3.5rem]";
-
-/**
- * Editorial section heading: hairline-led label, a large title whose
- * last word (`accent`) is in claret, and the intro + "view all" link set to
- * the right on wider screens, closed by a hairline.
- */
-function SectionHeader({
-  eyebrow,
-  title,
-  accent,
-  intro,
-  link,
-  tone = "light",
-}: {
-  eyebrow: string;
-  title: string;
-  accent?: string;
-  intro?: string;
-  link?: { href: string; label: string };
-  tone?: "light" | "dark";
-}) {
-  const dark = tone === "dark";
+function Arrow() {
   return (
-    <div className="mb-9 sm:mb-12">
-      <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between md:gap-12">
-        <div className="max-w-2xl">
-          <p className={`eyebrow ${dark ? "text-champagne" : ""}`}>{eyebrow}</p>
-          <h2 className={`mt-4 ${displayTitle} ${dark ? "text-cream" : ""}`}>
-            {title}
-            {accent && (
-              <>
-                {" "}
-                <em className={`font-normal ${dark ? "text-champagne" : "text-gold"}`}>{accent}</em>
-              </>
-            )}
-          </h2>
-        </div>
-        {(intro || link) && (
-          <div className="max-w-sm md:pb-1.5 md:text-right">
-            {intro && (
-              <p className={`text-sm leading-relaxed sm:text-[15px] ${dark ? "text-cream/70" : "text-ink-soft"}`}>{intro}</p>
-            )}
-            {link && (
-              <Link href={link.href} className={`link-caps ${intro ? "mt-4" : ""} ${dark ? "text-cream" : "text-ink"}`}>
-                {link.label}
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-                  <path d="M5 12h14M13 6l6 6-6 6" />
-                </svg>
-              </Link>
-            )}
-          </div>
-        )}
-      </div>
-      <div className={`mt-7 h-px sm:mt-9 ${dark ? "bg-cream/15" : "bg-parchment"}`} />
-    </div>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
   );
 }
 
-/** Compact section heading: label + title on the left, one link on the right. */
-function CompactHeader({
+/** Section heading: label + title (last word in claret) on the left, one link on the right. */
+function SectionHeader({
   eyebrow,
   title,
   accent,
@@ -300,301 +227,244 @@ function CompactHeader({
   eyebrow: string;
   title: string;
   accent: string;
-  link: { href: string; label: string };
+  link?: { href: string; label: string };
 }) {
   return (
     <div className="mb-6 flex items-end justify-between gap-4 sm:mb-8">
       <div>
         <p className="eyebrow">{eyebrow}</p>
-        <h2 className="mt-3 font-serif text-[1.75rem] leading-[1.1] tracking-[-0.01em] sm:text-[2.3rem]">
+        <h2 className="section-title">
           {title} <em className="font-normal text-gold">{accent}</em>
         </h2>
       </div>
-      <Link href={link.href} className="link-caps shrink-0 text-ink">
-        {link.label}
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-          <path d="M5 12h14M13 6l6 6-6 6" />
-        </svg>
-      </Link>
+      {link && (
+        <Link href={link.href} className="link-caps shrink-0 text-ink">
+          {link.label}
+          <Arrow />
+        </Link>
+      )}
     </div>
   );
 }
 
 export default async function HomePage() {
-  const slugOf = (href: string) => href.replace("/shop/", "");
-  const [{ bestSellers, signature, arrivals, testimonials, rating, verifiedIds }, empty] = await Promise.all([
+  const [{ lingerie, nightwear, bestSellers, inStockPages, testimonials, rating, verifiedIds }, empty] = await Promise.all([
     getHomeData(),
     emptyCollectionSlugs(),
   ]);
-  const shownCategories = categories.filter((c) => !empty.includes(slugOf(c.href)));
+  const shownCategories = categories.filter((c) => inStockPages.includes(c.href.replace("/shop/", "")));
+  // Beside the picture only when there are enough pieces to fill the space.
+  const nightwearRow = nightwear.length >= 3;
 
   return (
     <div>
       {/* ————— Hero: full-width photo slider (autoplay, swipe/drag, arrows) ————— */}
       <HeroSlider slides={heroSlides} heading="Ladies undergarments online in Pakistan: bras, panties & nightwear" />
 
-      {/* Saved-for-later reminder (only for returning shoppers with favourites) */}
-      <FavouritesReminder />
-
       {/* ————— Shop by category: one centred row that slides sideways on small screens ————— */}
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
-        <div className="mb-7 text-center sm:mb-9">
-          <p className="eyebrow eyebrow-center">Shop by category</p>
-          <h2 className="mt-3 font-serif text-[1.75rem] leading-[1.1] tracking-[-0.01em] sm:text-[2.3rem]">
-            The <em className="font-normal text-gold">collections</em>
-          </h2>
-        </div>
-        <Carousel label="Shop by category" itemClassName={categoryItem} centred>
-          {shownCategories.map((c) => (
-            <Link key={c.href} href={c.href} className="group block">
-              <span data-photo className="relative block aspect-[4/5] overflow-hidden bg-cream-dark">
-                <Image
-                  src={c.image}
-                  alt={`${c.title} collection`}
-                  fill
-                  sizes="(max-width: 640px) 27vw, (max-width: 1024px) 19vw, 180px"
-                  className="object-cover transition duration-700 ease-out group-hover:scale-[1.05]"
-                />
-                <PhotoMark />
-              </span>
-              <span className="mt-2.5 block text-center font-serif text-[15px] transition group-hover:text-gold sm:mt-3 sm:text-lg">
-                {c.title}
-              </span>
-            </Link>
-          ))}
-        </Carousel>
-        <div className="mt-7 text-center sm:mt-9">
-          <Link href="/shop" className="link-caps text-ink">
-            Shop all
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </Link>
-        </div>
-      </section>
-
-      {/* ————— Best sellers ————— */}
-      {bestSellers.length > 0 && (
-        <section className="border-t border-parchment bg-surface">
-          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24">
-            <SectionHeader
-              eyebrow="Most loved"
-              title="Our best"
-              accent="sellers"
-              intro="The pieces our customers come back for, again and again."
-            />
-            <Carousel label="Best sellers" itemClassName={productItem}>
-              {bestSellers.map((p, i) => (
-                <ProductCard key={p.id} product={p} priority={i < 2} />
-              ))}
-            </Carousel>
-            <div className="mt-10 text-center">
-              <Link href="/shop" className="btn-outline">
-                View all lingerie
-              </Link>
-            </div>
+      {shownCategories.length > 0 && (
+        <section className="home-section">
+          <div className="mb-6 text-center sm:mb-8">
+            <p className="eyebrow eyebrow-center">Shop by category</p>
+            <h2 className="section-title">
+              The <em className="font-normal text-gold">collections</em>
+            </h2>
           </div>
-        </section>
-      )}
-
-      {/* ————— New in ————— */}
-      {arrivals.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24">
-          <SectionHeader
-            eyebrow="Just arrived"
-            title="New"
-            accent="in"
-            intro="The latest lace, cotton and satin pieces in the store."
-            link={{ href: "/shop?sort=new", label: "View all new" }}
-          />
-          <Carousel label="New arrivals" itemClassName={productItem}>
-            {arrivals.map((p) => (
-              <ProductCard key={p.id} product={p} />
+          <Carousel label="Shop by category" itemClassName={categoryItem(shownCategories.length)} centred>
+            {shownCategories.map((c) => (
+              <Link key={c.href} href={c.href} className="group block">
+                <span data-photo className="relative block aspect-[4/5] overflow-hidden bg-cream-dark">
+                  <Image
+                    src={c.image}
+                    alt={`${c.title} collection`}
+                    fill
+                    sizes="(max-width: 640px) 27vw, (max-width: 1024px) 19vw, 200px"
+                    className="object-cover transition duration-700 ease-out group-hover:scale-[1.05]"
+                  />
+                  <PhotoMark />
+                </span>
+                <span className="mt-2.5 block text-center font-serif text-base transition group-hover:text-gold sm:mt-3 sm:text-lg">
+                  {c.title}
+                </span>
+              </Link>
             ))}
           </Carousel>
+          <div className="mt-6 flex justify-center gap-8">
+            <Link href="/shop" className="link-caps text-ink">
+              Shop all
+            </Link>
+            <Link href="/shop?sort=new" className="link-caps text-ink">
+              New in
+            </Link>
+          </div>
         </section>
       )}
 
-      {/* ————— The signature edit: a short row of quiet tiles (photo, name,
-          price) for the products ticked "Featured on homepage" in admin ————— */}
-      {signature.length > 0 && (
-        <section className="bg-cream-dark">
-          <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16">
-            <CompactHeader
-              eyebrow="Handpicked by us"
-              title="The signature"
-              accent="edit"
-              link={{ href: "/shop?sort=price-desc", label: "View all" }}
+      {/* ————— The lingerie edit: the strongest bras, sets and briefs in stock
+          (lib/home-picks.ts). Becomes "Our best sellers" once pieces really sell ————— */}
+      {lingerie.length > 0 && (
+        <section className="border-t border-parchment bg-surface">
+          <div className="home-section">
+            <SectionHeader
+              eyebrow={bestSellers ? "Most loved" : "Handpicked by us"}
+              title={bestSellers ? "Our best" : "The lingerie"}
+              accent={bestSellers ? "sellers" : "edit"}
+              link={{ href: "/shop/bras", label: "Shop bras" }}
             />
-            <Carousel label="The signature edit" itemClassName={signatureItem}>
-              {signature.map((p) => (
-                <Link key={p.id} href={`/product/${p.slug}`} className="group block">
-                  <span data-photo className="relative block aspect-[4/5] overflow-hidden bg-surface">
-                    <Image
-                      src={p.image}
-                      alt={p.name}
-                      fill
-                      sizes="(max-width: 640px) 42vw, (max-width: 1024px) 27vw, 240px"
-                      className="object-cover transition duration-700 ease-out group-hover:scale-[1.04]"
-                    />
-                    <PhotoMark />
-                  </span>
-                  {p.style && (
-                    <span className="mt-3 block text-[9.5px] uppercase tracking-[0.22em] text-ink-soft sm:text-[10px]">
-                      {p.style}
-                    </span>
-                  )}
-                  <span className="mt-1 block truncate text-[15px] transition group-hover:text-gold sm:text-base">
-                    {p.name}
-                  </span>
-                  <span className="mt-1 flex items-baseline gap-2 text-[13px] tracking-wide sm:text-sm">
-                    {formatPrice(p.priceCents)}
-                    {p.compareAtCents !== null && p.compareAtCents > p.priceCents && (
-                      <span className="text-[11px] text-ink-soft line-through sm:text-xs">
-                        {formatPrice(p.compareAtCents)}
-                      </span>
-                    )}
-                  </span>
-                </Link>
+            <Carousel label={bestSellers ? "Best sellers" : "The lingerie edit"} itemClassName={productItem}>
+              {lingerie.map((p) => (
+                <ProductCard key={p.id} product={p} />
               ))}
             </Carousel>
           </div>
         </section>
       )}
 
-      {/* ————— Nightwear band ————— */}
-      <section className="relative">
-        <div className="relative h-[70svh] min-h-[420px] max-h-[720px] overflow-hidden">
-          <Image
-            src="/editorial/robe-sky.jpg"
-            alt="Woman in a sky-blue satin robe with a white shawl collar"
-            fill
-            sizes="100vw"
-            className="object-cover object-[50%_30%]"
-          />
-          <div className="absolute inset-0 bg-ink/35" />
-          <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-cream">
-            <div className="max-w-xl">
-              <p className="eyebrow eyebrow-center text-cream/85">Nightwear</p>
-              <h2 className="mt-4 font-serif text-[2.6rem] leading-[1.02] tracking-[-0.01em] sm:text-6xl lg:text-[4.2rem]">
-                Evenings <em className="font-normal">in satin</em>
-              </h2>
-              <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-cream/90">
-                Satin pyjamas, wrap robes and nighties, soft and cool through Pakistani summers and
-                cosy through winter nights.
-              </p>
-              <Link href="/shop/nightwear" className="btn-light mt-8">
-                Shop nightwear
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ————— In their words ————— */}
-      {testimonials.length > 0 && (
+      {/* ————— Nightwear: a campaign picture of our own satin set, with the
+          pieces beside it (below it on phones and tablets) ————— */}
+      {nightwear.length > 0 && (
         <section className="bg-cream-dark">
-          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24">
-            <SectionHeader
-              eyebrow="Word of mouth"
-              title="In their"
-              accent="words"
-              intro={
-                showStoreScore(rating)
-                  ? `Rated ${rating.average.toFixed(1)} out of 5 across ${rating.count.toLocaleString("en-PK")} reviews.`
-                  : "What our customers say about the pieces they bought."
-              }
-            />
-            <div className="grid gap-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-parchment">
-              {testimonials.map((review) => (
-                <figure key={review.id} className="flex flex-col items-center px-4 text-center md:px-10">
-                  <StarRating value={review.rating} size={13} />
-                  <blockquote className="mt-4 flex-1">
-                    <p className="font-serif text-xl italic leading-snug sm:text-[1.4rem]">“{review.title}”</p>
-                    <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-ink-soft">{review.body}</p>
-                  </blockquote>
-                  <figcaption className="mt-5 text-[10.5px] uppercase tracking-[0.22em] text-ink-soft">
-                    {review.authorName}
-                    <span className="mx-2 text-champagne" aria-hidden="true">·</span>
-                    <Link href={`/product/${review.product.slug}`} className="text-gold hover:underline">
-                      {review.product.name}
-                    </Link>
-                    {verifiedIds.includes(review.id) && (
-                      <span className="mt-2 block">
-                        <VerifiedBadge />
-                      </span>
-                    )}
-                  </figcaption>
-                </figure>
-              ))}
+          <div className="home-section">
+            <div className={nightwearRow ? "grid gap-5 lg:grid-cols-12 lg:gap-6" : ""}>
+              <div
+                data-photo
+                className={`group relative overflow-hidden bg-blush ${
+                  nightwearRow ? "aspect-square sm:aspect-[16/9] lg:col-span-5 lg:mb-2 lg:aspect-auto" : "aspect-square sm:aspect-[16/7]"
+                }`}
+              >
+                <Image
+                  src="/editorial/satin-evenings.jpg"
+                  alt="Woman in our dusty pink satin pyjama set with black feather cuffs"
+                  fill
+                  sizes={nightwearRow ? "(max-width: 1024px) 100vw, 520px" : "(max-width: 1280px) 100vw, 1232px"}
+                  className={`object-cover object-[60%_14%] transition duration-[1.2s] ease-out group-hover:scale-[1.02] sm:object-[60%_5%] ${nightwearRow ? "lg:object-[60%_14%]" : ""}`}
+                />
+                <PhotoMark />
+                <div className="absolute inset-0 flex flex-col items-start p-6 sm:p-10 lg:p-8 xl:p-10">
+                  <p className="eyebrow">Nightwear</p>
+                  <h2 className="section-title">
+                    Evenings
+                    <br />
+                    <em className="font-normal text-gold">in satin</em>
+                  </h2>
+                  <p className="mt-3 max-w-[9.5rem] text-[15px] leading-relaxed text-ink-soft sm:text-base">
+                    Robes, gowns and pyjama sets.
+                  </p>
+                  {/* The button's ::after covers the picture, so all of it opens the collection. */}
+                  <Link href="/shop/nightwear" className="btn-dark mt-auto px-6 after:absolute sm:px-8 after:inset-0 after:content-['']">
+                    Shop nightwear
+                  </Link>
+                </div>
+              </div>
+              {nightwearRow && (
+                <div className="min-w-0 lg:col-span-7">
+                  <Carousel label="Nightwear" itemClassName={nightwearItem}>
+                    {nightwear.map((p) => (
+                      <ProductCard key={p.id} product={p} />
+                    ))}
+                  </Carousel>
+                </div>
+              )}
             </div>
           </div>
         </section>
       )}
 
-      {/* Only renders for shoppers who have browsed products before */}
-      <RecentlyViewed />
+      {/* ————— In their words (only once real reviews exist) ————— */}
+      {testimonials.length > 0 && (
+        <section className="home-section">
+          <SectionHeader eyebrow="Word of mouth" title="In their" accent="words" />
+          {showStoreScore(rating) && (
+            <p className="-mt-3 mb-8 text-base text-ink-soft">
+              Rated {rating.average.toFixed(1)} out of 5 across {rating.count.toLocaleString("en-PK")} reviews.
+            </p>
+          )}
+          <div className="grid gap-8 md:grid-cols-3 md:gap-0 md:divide-x md:divide-parchment">
+            {testimonials.map((review) => (
+              <figure key={review.id} className="flex flex-col items-center px-4 text-center md:px-10">
+                <StarRating value={review.rating} size={13} />
+                <blockquote className="mt-4 flex-1">
+                  <p className="font-serif text-xl leading-snug sm:text-[1.4rem]">“{review.title}”</p>
+                  <p className="mt-3 line-clamp-3 text-[15px] leading-relaxed text-ink-soft">{review.body}</p>
+                </blockquote>
+                <figcaption className="mt-5 text-[11px] uppercase tracking-[0.2em] text-ink-soft">
+                  {review.authorName}
+                  <span className="mx-2 text-champagne" aria-hidden="true">·</span>
+                  <Link href={`/product/${review.product.slug}`} className="text-gold hover:underline">
+                    {review.product.name}
+                  </Link>
+                  {verifiedIds.includes(review.id) && (
+                    <span className="mt-2 block">
+                      <VerifiedBadge />
+                    </span>
+                  )}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Only for returning shoppers: pieces they hearted or opened before. Both
+          render nothing otherwise, and then this box disappears too. */}
+      <div className="home-section space-y-10 empty:hidden sm:space-y-12">
+        <FavouritesReminder />
+        <RecentlyViewed className="" />
+      </div>
 
       {/* ————— About the store + FAQ (the descriptive text search engines rank on) ————— */}
       <section className="border-t border-parchment bg-surface">
-        <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 sm:py-20 md:grid-cols-2 md:gap-16">
+        <div className="home-section grid gap-10 md:grid-cols-2 md:gap-16">
           <div>
             <p className="eyebrow">{site.name}</p>
-            <h2 className="mt-4 font-serif text-[1.85rem] leading-[1.08] tracking-[-0.01em] sm:text-[2.4rem]">
+            <h2 className="section-title">
               Buy bras &amp; lingerie online <em className="font-normal text-gold">in Pakistan</em>
             </h2>
-            <div className="mt-5 space-y-3 text-sm leading-relaxed text-ink-soft">
-              <p>
-                {site.name} is an online lingerie store made for women in Pakistan who want
-                underwear that fits properly, without the awkwardness of buying it in a crowded
-                bazaar. Shop{" "}
-                <Link href="/shop/padded-bras" className="text-gold underline underline-offset-2">padded bras</Link>,{" "}
-                <Link href="/shop/non-padded-bras" className="text-gold underline underline-offset-2">non-padded cotton bras</Link>,{" "}
-                <Link href="/shop/wire-free-bras" className="text-gold underline underline-offset-2">wire-free bras</Link>,{" "}
-                <Link href="/shop/push-up-bras" className="text-gold underline underline-offset-2">push-up bras</Link>,{" "}
-                <Link href="/shop/t-shirt-bras" className="text-gold underline underline-offset-2">T-shirt bras</Link>,{" "}
-                <Link href="/shop/lace-bras" className="text-gold underline underline-offset-2">lace bras</Link>,{" "}
-                <Link href="/shop/bralettes" className="text-gold underline underline-offset-2">bralettes</Link>,{" "}
-                <Link href="/shop/sports-bras" className="text-gold underline underline-offset-2">sports bras</Link> and soft{" "}
-                <Link href="/shop/beginner-bras" className="text-gold underline underline-offset-2">first bras for girls</Link>,
-                each listed with its band and cup sizes.
-              </p>
-              <p>
-                Complete your drawer with{" "}
-                <Link href="/shop/panties" className="text-gold underline underline-offset-2">panties</Link>,{" "}
-                <Link href="/shop/seamless-lingerie" className="text-gold underline underline-offset-2">seamless no-show underwear</Link>,{" "}
-                <Link href="/shop/nighties" className="text-gold underline underline-offset-2">nighties and gown sets</Link>,{" "}
-                <Link href="/shop/pyjama-sets" className="text-gold underline underline-offset-2">pyjama sets and night suits</Link>,{" "}
-                <Link href="/shop/shapewear" className="text-gold underline underline-offset-2">body shapers</Link> and{" "}
-                <Link href="/shop/camisoles-slips" className="text-gold underline underline-offset-2">camisoles</Link>{" "}
-                for sheer lawn and chiffon. Getting married? Our{" "}
-                <Link href="/shop/bridal-lingerie" className="text-gold underline underline-offset-2">bridal lingerie</Link>{" "}
-                and{" "}
-                <Link href="/shop/bridal-nightwear" className="text-gold underline underline-offset-2">bridal nightwear</Link>{" "}
-                bring together lace bras and satin nighty-and-robe sets for the trousseau.
-              </p>
-              <p>
-                We deliver to Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar,
-                Quetta and every other city in Pakistan. Pay with Cash
-                on Delivery, and if the size isn&apos;t right, exchange it within {site.exchangeDays} days.
-              </p>
-            </div>
+            <p className="mt-4 text-base leading-relaxed text-ink-soft">
+              {site.name} is an online lingerie store for women in Pakistan who want underwear that fits
+              properly, without the awkwardness of a crowded bazaar. Every bra is listed with its band and
+              cup sizes. We deliver to Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar,
+              Quetta and every other city.
+            </p>
+            <p className="mt-5 text-[11px] font-medium uppercase tracking-[0.22em]">Popular in the shop</p>
+            <ul className="mt-2 flex flex-wrap gap-x-5">
+              {popularPages.filter((l) => !empty.includes(l.href.replace("/shop/", ""))).map((l) => (
+                <li key={l.href}>
+                  <Link
+                    href={l.href}
+                    className="inline-block py-1.5 text-[15px] text-ink-soft underline decoration-parchment underline-offset-4 transition hover:text-gold hover:decoration-gold"
+                  >
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
           <div>
             <p className="eyebrow">Good to know</p>
-            <h2 className="mt-4 font-serif text-[1.85rem] leading-[1.08] tracking-[-0.01em] sm:text-[2.4rem]">
+            <h2 className="section-title">
               Frequently <em className="font-normal text-gold">asked</em>
             </h2>
-            <div className="mt-5 divide-y divide-parchment border-y border-parchment">
+            <div className="mt-4 divide-y divide-parchment border-y border-parchment">
               {homeFaqs.map((f) => (
-                <details key={f.q} className="group py-4">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[15px]">
+                <details key={f.q} className="group">
+                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-base">
                     {f.q}
-                    <span className="text-lg font-light text-ink-soft transition group-open:rotate-45" aria-hidden="true">
+                    <span className="text-xl font-light text-ink-soft transition group-open:rotate-45" aria-hidden="true">
                       +
                     </span>
                   </summary>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-soft">{f.a}</p>
+                  <p className="pb-4 text-base leading-relaxed text-ink-soft">
+                    {f.a}
+                    {f.link && (
+                      <>
+                        {" "}
+                        <Link href={f.link.href} className="whitespace-nowrap text-gold underline underline-offset-2">
+                          {f.link.label}
+                        </Link>
+                      </>
+                    )}
+                  </p>
                 </details>
               ))}
             </div>

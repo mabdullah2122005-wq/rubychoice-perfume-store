@@ -36,7 +36,8 @@
 }
 
 /* The accent word in a heading (`<em>`) is shown in colour only, upright. */
-.font-serif em {
+.font-serif em,
+.section-title em {
   font-style: normal;
 }
 
@@ -85,9 +86,19 @@ body {
   .btn-light {
     @apply inline-flex items-center justify-center gap-2 rounded-[2px] bg-cream px-8 py-3.5 text-[11px] font-medium uppercase tracking-[0.22em] text-ink transition duration-300 hover:bg-ink hover:text-cream active:scale-[0.99];
   }
-  /* Underlined text link in small capitals ("Discover the collection"). */
+  /* Underlined text link in small capitals ("Discover the collection"). The
+     invisible ::before makes it about 44px tall to tap. */
   .link-caps {
-    @apply inline-flex items-center gap-2 border-b border-current pb-1 text-[11px] font-medium uppercase tracking-[0.22em] transition hover:text-gold;
+    @apply relative inline-flex items-center gap-2 border-b before:absolute before:-inset-x-2 before:-inset-y-[11px] before:content-[''] border-current pb-1 text-[11px] font-medium uppercase tracking-[0.22em] transition hover:text-gold;
+  }
+  /* Homepage sections share one width, one set of gaps (40 / 56 / 64px above
+     and below on phone / tablet / desktop) and one heading size. Change them
+     here, not per section. */
+  .home-section {
+    @apply mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:py-16;
+  }
+  .section-title {
+    @apply mt-2.5 font-serif text-[1.75rem] leading-[1.12] tracking-[-0.01em] sm:text-[2.25rem];
   }
   .card-panel {
     @apply rounded-[3px] border border-parchment bg-surface;

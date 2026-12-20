@@ -15,17 +15,17 @@ export default function FavouritesReminder() {
   if (count === 0) return null;
 
   return (
-    <section className="border-y border-parchment bg-cream-dark">
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+    <section>
+      <div>
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="eyebrow">Don&apos;t forget</p>
-            <h2 className="mt-3 font-serif text-[1.9rem] leading-[1.05] tracking-[-0.01em] sm:text-[2.6rem]">
+            <h2 className="section-title">
               Your <em className="font-normal text-gold">favourites</em>
             </h2>
           </div>
-          <Link href="/favourites" className="nav-link text-sm text-gold">
-            View all →
+          <Link href="/favourites" className="link-caps text-ink">
+            View all
           </Link>
         </div>
 

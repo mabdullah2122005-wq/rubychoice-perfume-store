@@ -39,7 +39,14 @@ export function RecentlyViewedTracker({ item }: { item: RecentItem }) {
 }
 
 /** Horizontal strip of the shopper's recently viewed products. */
-export default function RecentlyViewed({ excludeSlug }: { excludeSlug?: string }) {
+export default function RecentlyViewed({
+  excludeSlug,
+  className = "mx-auto max-w-7xl px-4 py-10 sm:px-6",
+}: {
+  excludeSlug?: string;
+  /** Width and spacing around the strip (the homepage sets its own). */
+  className?: string;
+}) {
   const [items, setItems] = useState<RecentItem[]>([]);
 
   useEffect(() => {
@@ -49,9 +56,9 @@ export default function RecentlyViewed({ excludeSlug }: { excludeSlug?: string }
   if (items.length === 0) return null;
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+    <section className={className}>
       <p className="eyebrow">Pick up where you left off</p>
-      <h2 className="mt-3 font-serif text-[1.75rem] leading-[1.05] tracking-[-0.01em] sm:text-[2.3rem]">
+      <h2 className="section-title">
         Recently <em className="font-normal text-gold">viewed</em>
       </h2>
       <div className="no-scrollbar -mx-4 mt-5 flex snap-x gap-3 overflow-x-auto scroll-px-4 px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0">

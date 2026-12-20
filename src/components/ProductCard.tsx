@@ -89,6 +89,7 @@ export default function ProductCard({
   // Second photo for the hover fade (not while a swatch is being previewed).
   const altImage = previewIdx === null ? hoverPhoto(colors, colorIdx, product.image) : null;
   const lowStock = !soldOut && product.stock <= 5;
+  const oneSize = sizes.length === 1;
   const discount = discountPercent(product.priceCents, product.compareAtCents);
   const isPack = tagsFor(product).includes("value-pack");
   const reviewCount = product.reviews?.length ?? 0;
@@ -188,7 +189,7 @@ export default function ProductCard({
         )}
 
         <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
-          <span className="text-[13px] tracking-wide sm:text-sm">{formatPrice(product.priceCents)}</span>
+          <span className="text-[15px] tracking-wide sm:text-base">{formatPrice(product.priceCents)}</span>
           {discount > 0 && (
             <span className="text-[11px] text-ink-soft line-through sm:text-xs">
               {formatPrice(product.compareAtCents!)}
@@ -217,7 +218,7 @@ export default function ProductCard({
                   onMouseEnter={() => setPreviewIdx(i)}
                   onFocus={() => setPreviewIdx(i)}
                   onBlur={() => setPreviewIdx(null)}
-                  className={`h-4 w-4 rounded-full border border-ink/15 transition sm:h-[18px] sm:w-[18px] ${
+                  className={`relative h-4 w-4 rounded-full border border-ink/15 transition before:absolute before:-inset-[5px] before:content-[''] sm:h-[18px] sm:w-[18px] ${
                     out ? "slash slash-swatch opacity-70" : ""
                   } ${i === colorIdx ? "ring-1 ring-ink ring-offset-2 ring-offset-cream" : "hover:scale-110"}`}
                   style={{ backgroundColor: c.hex }}
@@ -229,10 +230,10 @@ export default function ProductCard({
             )}
           </div>
         )}
-        {lowStock && <p className="mt-1.5 text-[11px] text-wine">Only {product.stock} left</p>}
+        {lowStock && !oneSize && <p className="mt-1.5 text-xs text-wine">Only {product.stock} left</p>}
 
         {/* Sizes: tap to choose (bras: band, then cup) */}
-        <div className="mt-2.5">
+        <div className={`mt-2.5 ${oneSize ? "flex flex-wrap items-baseline gap-x-2" : ""}`}>
           {soldOut ? (
             <p className="text-[11px] text-ink-soft">{sizesLine(sizes)}</p>
           ) : (
@@ -245,6 +246,7 @@ export default function ProductCard({
               }}
             />
           )}
+          {lowStock && oneSize && <p className="text-xs text-wine">Only {product.stock} left</p>}
         </div>
 
         {/* Add to bag (never opens a window) + quick view */}
@@ -253,7 +255,7 @@ export default function ProductCard({
             <Link
               href={href}
               aria-label={`${product.name} is sold out: get notified when it's back`}
-              className="flex h-10 min-w-0 flex-1 items-center justify-center rounded-[2px] border border-ink/25 text-[10px] font-medium uppercase tracking-[0.14em] text-ink-soft transition hover:border-ink hover:text-ink sm:text-[11px] sm:tracking-[0.2em]"
+              className="flex h-11 min-w-0 flex-1 items-center justify-center rounded-[2px] border border-ink/25 text-[10px] font-medium uppercase tracking-[0.14em] text-ink-soft transition hover:border-ink hover:text-ink sm:text-[11px] sm:tracking-[0.2em]"
             >
               Notify me
             </Link>
@@ -263,7 +265,7 @@ export default function ProductCard({
               onClick={addToBag}
               disabled={thisColorOut}
               aria-label={thisColorOut ? `${product.name} is sold out in ${color.name}` : `Add ${product.name} to bag`}
-              className="flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-[2px] bg-ink px-1 text-[10px] font-medium uppercase tracking-[0.14em] text-cream transition enabled:hover:bg-wine enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-ink/25 sm:text-[11px] sm:tracking-[0.2em]"
+              className="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-[2px] bg-ink px-1 text-[10px] font-medium uppercase tracking-[0.14em] text-cream transition enabled:hover:bg-wine enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-ink/25 sm:text-[11px] sm:tracking-[0.2em]"
             >
               <svg className="hidden shrink-0 sm:block" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
                 <path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8L5 8z" />
@@ -280,7 +282,7 @@ export default function ProductCard({
             aria-haspopup="dialog"
             aria-label={`Quick view: ${product.name}`}
             title="Quick view"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] border border-ink/25 text-ink transition hover:border-ink hover:bg-ink hover:text-cream active:scale-[0.98]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] border border-ink/25 text-ink transition hover:border-ink hover:bg-ink hover:text-cream active:scale-[0.98]"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
               <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />

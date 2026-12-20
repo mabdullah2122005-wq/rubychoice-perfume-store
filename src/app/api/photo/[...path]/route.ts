@@ -10,7 +10,7 @@ import { PHOTO_MARK_TILE } from "@/lib/photo-mark-tile";
 const notFound = () => new Response("Not found", { status: 404 });
 
 // Only our own picture folders and photos uploaded in admin (api/media).
-const ALLOWED = /^(?:(?:products|editorial|hero|banners)(?:\/[\w-][\w.-]*)+|api\/media\/[a-z0-9]{20,40})\.(?:jpe?g|png|webp)$/i;
+const ALLOWED = /^(?:(?:products|editorial|hero|home|banners)(?:\/[\w-][\w.-]*)+|api\/media\/[a-z0-9]{20,40})\.(?:jpe?g|png|webp)$/i;
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const path = (await params).path.join("/");

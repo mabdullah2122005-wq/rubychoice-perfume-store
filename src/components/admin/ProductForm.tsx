@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { site, type TagSlug } from "@/lib/site";
+import { KEPT_OFF_HOMEPAGE } from "@/lib/home-picks";
 import { braGrid, cupRank, discountPercent, ONE_SIZE, sizeLabel, splitBraSize, variantKey } from "@/lib/catalog";
 import { collectionsFor } from "@/lib/collections";
 import { formatPrice } from "@/lib/format";
@@ -1075,6 +1076,11 @@ function Form({ productId, initial, canSeeCost }: ProductFormProps) {
               <input type="checkbox" checked={form.featured} onChange={(e) => set("featured", e.target.checked)} />
               Show on the homepage
             </label>
+            <p className={hintClass}>
+              {form.slug in KEPT_OFF_HOMEPAGE
+                ? `Kept off the homepage for now: ${KEPT_OFF_HOMEPAGE[form.slug]}. It stays in the shop.`
+                : "Ticked pieces come first in their homepage row while they are in stock."}
+            </p>
           </Panel>
 
           <Panel title="Product organization">

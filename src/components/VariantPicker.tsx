@@ -317,7 +317,7 @@ export function SizeChips({
   onPick: (size: string) => void;
 }) {
   const { grid, band, cup } = v;
-  if (v.sizes.length === 1) return <p className="text-[11px] text-ink-soft">{sizeLabel(v.sizes[0])}</p>;
+  if (v.sizes.length === 1) return <p className="text-xs text-ink-soft">{sizeLabel(v.sizes[0])}</p>;
 
   const todo = !grid
     ? asking
