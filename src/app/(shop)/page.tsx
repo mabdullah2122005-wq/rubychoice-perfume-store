@@ -12,13 +12,14 @@ import { homeRows } from "@/lib/home-picks";
 import { emptyCollectionSlugs } from "@/lib/catalog-cache";
 import { showStoreScore, storeRating, verifiedReviewIds } from "@/lib/reviews";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import ProductCard from "@/components/ProductCard";
+import ProductCard, { type ProductCardData } from "@/components/ProductCard";
 import StarRating from "@/components/StarRating";
 import Carousel from "@/components/Carousel";
 import PhotoMark from "@/components/PhotoMark";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import FavouritesReminder from "@/components/FavouritesReminder";
-import HeroSlider, { type HeroSlide } from "@/components/HeroSlider";
+import HeroSlider from "@/components/HeroSlider";
+import { BANNER_SHAPE, CampaignPhoto, CampaignText, type Campaign } from "@/components/Campaign";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -100,55 +101,62 @@ const homeFaqJsonLd = {
 // product photo per category, whitened and set to the same scale so the row matches.
 const tile = (name: string) => `/home/category-${name}.jpg`;
 
-// Hero: finished banners (public/hero/<name>-desktop.jpg 2400×1100 and
-// <name>-phone.jpg 1080×1800) in the site's own style. The words are part of
-// the pictures (no prices, so nothing goes stale); `alt` repeats them. The
-// button is a real link: the pictures leave a gap for it, and `cta` gives its
-// spot in % of each picture (measured by the banner generator, see PROJECT_MAP).
-const heroSlides: HeroSlide[] = [
+// Hero slider: the owner's campaign photos (public/hero/<name>-desktop.jpg and
+// -phone.jpg) with real text on top. No prices, so nothing goes stale.
+const heroSlides: Campaign[] = [
   {
-    kind: "banner",
-    image: "/hero/nightwear-desktop.jpg",
-    mobileImage: "/hero/nightwear-phone.jpg",
-    alt: "Nightwear: cosy nights, pretty mornings. Pyjama sets, robes and nighties in soft cotton, satin and velvet.",
-    href: "/shop/nightwear",
-    label: "Nightwear",
-    cta: {
-      label: "Shop nightwear",
-      style: "dark",
-      desktop: { x: 8.33, y: 72.28, align: "left" },
-      phone: { x: 7.78, y: 88.02, align: "left" },
-    },
+    photo: "/hero/lace-cotton",
+    alt: "Woman in our red cotton bra with a lace front",
+    eyebrow: "Everyday bras",
+    title: "Soft cotton,",
+    accent: "pretty lace.",
+    text: "Cool, wire-free comfort for every day.",
+    cta: { href: "/shop/bras", label: "Shop bras" },
+    tone: "ink",
   },
   {
-    kind: "banner",
-    image: "/hero/bridal-desktop.jpg",
-    mobileImage: "/hero/bridal-phone.jpg",
-    alt: "The Bridal Edit: for your new beginning. Satin robe sets and delicate lace, made for the trousseau.",
-    href: "/shop/bridal-lingerie",
-    label: "Bridal",
-    cta: {
-      label: "Shop bridal",
-      style: "claret",
-      desktop: { x: 72.92, y: 73.46, align: "center" },
-      phone: { x: 50, y: 88.02, align: "center" },
-    },
+    photo: "/hero/satin-slip",
+    alt: "Woman in our long black satin nightie with a lace neckline",
+    eyebrow: "Satin nightwear",
+    title: "Slip into",
+    accent: "something softer.",
+    text: "Satin nighties, robes and matching sets.",
+    cta: { href: "/shop/nighties", label: "Shop nighties" },
+    tone: "ink",
   },
   {
-    kind: "banner",
-    image: "/hero/bras-desktop.jpg",
-    mobileImage: "/hero/bras-phone.jpg",
-    alt: "Bras: find your perfect fit. Lace, padded, push-up and everyday cotton bras in band and cup sizes.",
-    href: "/shop/bras",
-    label: "Bras",
-    cta: {
-      label: "Shop bras",
-      style: "dark",
-      desktop: { x: 50, y: 73.46, align: "center" },
-      phone: { x: 50, y: 88.02, align: "center" },
-    },
+    photo: "/hero/leopard",
+    alt: "Woman in our leopard print bra with sheer mesh at the top",
+    eyebrow: "Bra & panty sets",
+    title: "Made to match,",
+    accent: "made to be noticed.",
+    text: "Leopard and sheer mesh, panty included.",
+    cta: { href: "/shop/bra-panty-sets", label: "Shop sets" },
+    tone: "cream",
+  },
+  {
+    photo: "/hero/comfort",
+    alt: "Woman in our ivory seamless bralette with a cardigan and loose trousers",
+    eyebrow: "Bralettes",
+    title: "Comfort",
+    accent: "comes first.",
+    text: "Seamless bralettes with no wires and no hooks.",
+    cta: { href: "/shop/bralettes", label: "Shop bralettes" },
+    tone: "ink",
   },
 ];
+
+// The banner under "New arrivals" (public/editorial/sports-desktop.jpg + -phone.jpg).
+const sportsBanner: Campaign = {
+  photo: "/editorial/sports",
+  alt: "Woman in our grey front-zip sports bra in a bright room",
+  eyebrow: "Sports bras",
+  title: "Zip up,",
+  accent: "move freely.",
+  text: "Front-zip support that is easy on and easy off.",
+  cta: { href: "/shop/sports-bras", label: "Shop sports bras" },
+  tone: "ink",
+};
 
 // "Shop by category": one centred row of tiles, in the same order as the
 // header menu. Every tile shows a real product from that category (logo-free).
@@ -169,10 +177,10 @@ const categories = [
 /** Category tiles: six across from tablets up, or seven on desktop when all seven show. */
 const categoryItem = (count: number) =>
   `w-[27vw] min-[420px]:w-[24vw] sm:w-[19vw] md:w-[calc((100%-80px)/6)] ${count > 6 ? "lg:w-[calc((100%-96px)/7)]" : ""}`;
-/** Lingerie row: four across on desktop. */
+/** Lingerie and new arrivals: four across on desktop. */
 const productItem = "w-[41vw] sm:w-[30vw] md:w-[calc((100%-32px)/3)] lg:w-[calc((100%-48px)/4)]";
-/** Nightwear row (beside the picture on desktop): two across, then three on wide screens. */
-const nightwearItem = "w-[41vw] sm:w-[30vw] md:w-[calc((100%-32px)/3)] lg:w-[calc((100%-16px)/2)] xl:w-[calc((100%-32px)/3)]";
+/** Rows beside a picture (pyjama sets, nightwear): two across, then three on wide screens. */
+const besideItem = "w-[41vw] sm:w-[30vw] md:w-[calc((100%-32px)/3)] lg:w-[calc((100%-16px)/2)] xl:w-[calc((100%-32px)/3)]";
 
 // Homepage data is cached (tag "catalog"): product saves, orders and reviews
 // refresh it in the background (see src/lib/catalog-cache.ts).
@@ -205,7 +213,7 @@ const getHomeData = unstable_cache(
     ];
     return { ...homeRows(products, unitsSold), inStockPages, testimonials, rating, verifiedIds };
   },
-  ["home-data-v8"],
+  ["home-data-v9"],
   { revalidate: 3600, tags: ["catalog"] }
 );
 
@@ -247,14 +255,93 @@ function SectionHeader({
   );
 }
 
+/**
+ * A campaign picture with its heading and button, and the pieces beside it
+ * (below it on phones and tablets). With fewer than three pieces there is not
+ * enough to fill the space, so the picture stands alone across the page.
+ */
+function PictureRow({
+  eyebrow,
+  title,
+  accent,
+  text,
+  cta,
+  image,
+  alt,
+  position,
+  sizes,
+  products,
+  pictureRight = false,
+}: {
+  eyebrow: string;
+  title: string;
+  accent: string;
+  text: string;
+  cta: { href: string; label: string };
+  image: string;
+  alt: string;
+  /** Tailwind object-position classes; `beside` is for the desktop picture next to the row. */
+  position: { base: string; beside: string };
+  sizes: string;
+  products: ProductCardData[];
+  /** Desktop: picture on the right, pieces on the left. */
+  pictureRight?: boolean;
+}) {
+  if (products.length === 0) return null;
+  const row = products.length >= 3;
+  return (
+    <section className="bg-cream-dark">
+      <div className="home-section">
+        <div className={row ? "grid gap-5 lg:grid-cols-12 lg:gap-6" : ""}>
+          <div
+            data-photo
+            className={`group relative overflow-hidden bg-blush ${
+              row ? "aspect-square sm:aspect-[16/9] lg:col-span-5 lg:mb-2 lg:aspect-auto" : "aspect-square sm:aspect-[16/7]"
+            } ${row && pictureRight ? "lg:order-last" : ""}`}
+          >
+            <Image
+              src={image}
+              alt={alt}
+              fill
+              sizes={row ? sizes : "(max-width: 640px) 180vw, (max-width: 1280px) 100vw, 1232px"}
+              className={`object-cover ${position.base} transition duration-[1.2s] ease-out group-hover:scale-[1.02] ${row ? position.beside : ""}`}
+            />
+            <PhotoMark />
+            <div className="absolute inset-0 flex flex-col items-start p-6 sm:p-10 lg:p-8 xl:p-10">
+              <p className="eyebrow">{eyebrow}</p>
+              <h2 className="section-title">
+                {title}
+                <br />
+                <em className="font-normal text-gold">{accent}</em>
+              </h2>
+              <p className="mt-3 max-w-[9.5rem] text-[15px] leading-relaxed text-ink/80 sm:text-base">{text}</p>
+              {/* The button's ::after covers the picture, so all of it opens the collection. */}
+              <Link href={cta.href} className="btn-dark mt-auto px-6 after:absolute after:inset-0 after:content-[''] sm:px-8">
+                {cta.label}
+              </Link>
+            </div>
+          </div>
+          {row && (
+            <div className="min-w-0 lg:col-span-7">
+              <Carousel label={eyebrow} itemClassName={besideItem}>
+                {products.map((p) => (
+                  <ProductCard key={p.id} product={p} />
+                ))}
+              </Carousel>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default async function HomePage() {
-  const [{ lingerie, nightwear, bestSellers, inStockPages, testimonials, rating, verifiedIds }, empty] = await Promise.all([
+  const [{ newArrivals, pyjamas, lingerie, nightwear, bestSellers, inStockPages, testimonials, rating, verifiedIds }, empty] = await Promise.all([
     getHomeData(),
     emptyCollectionSlugs(),
   ]);
   const shownCategories = categories.filter((c) => inStockPages.includes(c.href.replace("/shop/", "")));
-  // Beside the picture only when there are enough pieces to fill the space.
-  const nightwearRow = nightwear.length >= 3;
 
   return (
     <div>
@@ -289,16 +376,28 @@ export default async function HomePage() {
               </Link>
             ))}
           </Carousel>
-          <div className="mt-6 flex justify-center gap-8">
+          <div className="mt-6 flex justify-center">
             <Link href="/shop" className="link-caps text-ink">
               Shop all
-            </Link>
-            <Link href="/shop?sort=new" className="link-caps text-ink">
-              New in
             </Link>
           </div>
         </section>
       )}
+
+      {/* ————— Pyjama sets: picture on the right, the other way round from "Evenings in satin" ————— */}
+      <PictureRow
+        eyebrow="Pyjama sets"
+        title="Cosy"
+        accent="nights in"
+        text="Soft cotton, jersey and satin."
+        cta={{ href: "/shop/pyjama-sets", label: "Shop pyjama sets" }}
+        image="/editorial/pyjama-nights.jpg"
+        alt="Woman in our grey printed jersey pyjama set in a bedroom"
+        position={{ base: "object-[61%_50%]", beside: "lg:object-[57%_50%]" }}
+        sizes="(max-width: 640px) 180vw, (max-width: 1024px) 100vw, 900px"
+        products={pyjamas}
+        pictureRight
+      />
 
       {/* ————— The lingerie edit: the strongest bras, sets and briefs in stock
           (lib/home-picks.ts). Becomes "Our best sellers" once pieces really sell ————— */}
@@ -320,53 +419,40 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* ————— Nightwear: a campaign picture of our own satin set, with the
-          pieces beside it (below it on phones and tablets) ————— */}
-      {nightwear.length > 0 && (
-        <section className="bg-cream-dark">
-          <div className="home-section">
-            <div className={nightwearRow ? "grid gap-5 lg:grid-cols-12 lg:gap-6" : ""}>
-              <div
-                data-photo
-                className={`group relative overflow-hidden bg-blush ${
-                  nightwearRow ? "aspect-square sm:aspect-[16/9] lg:col-span-5 lg:mb-2 lg:aspect-auto" : "aspect-square sm:aspect-[16/7]"
-                }`}
-              >
-                <Image
-                  src="/editorial/satin-evenings.jpg"
-                  alt="Woman in our dusty pink satin pyjama set with black feather cuffs"
-                  fill
-                  sizes={nightwearRow ? "(max-width: 1024px) 100vw, 520px" : "(max-width: 1280px) 100vw, 1232px"}
-                  className={`object-cover object-[60%_14%] transition duration-[1.2s] ease-out group-hover:scale-[1.02] sm:object-[60%_5%] ${nightwearRow ? "lg:object-[60%_14%]" : ""}`}
-                />
-                <PhotoMark />
-                <div className="absolute inset-0 flex flex-col items-start p-6 sm:p-10 lg:p-8 xl:p-10">
-                  <p className="eyebrow">Nightwear</p>
-                  <h2 className="section-title">
-                    Evenings
-                    <br />
-                    <em className="font-normal text-gold">in satin</em>
-                  </h2>
-                  <p className="mt-3 max-w-[9.5rem] text-[15px] leading-relaxed text-ink-soft sm:text-base">
-                    Robes, gowns and pyjama sets.
-                  </p>
-                  {/* The button's ::after covers the picture, so all of it opens the collection. */}
-                  <Link href="/shop/nightwear" className="btn-dark mt-auto px-6 after:absolute sm:px-8 after:inset-0 after:content-['']">
-                    Shop nightwear
-                  </Link>
-                </div>
-              </div>
-              {nightwearRow && (
-                <div className="min-w-0 lg:col-span-7">
-                  <Carousel label="Nightwear" itemClassName={nightwearItem}>
-                    {nightwear.map((p) => (
-                      <ProductCard key={p.id} product={p} />
-                    ))}
-                  </Carousel>
-                </div>
-              )}
-            </div>
-          </div>
+      {/* ————— The other nightwear: robes, gowns and nighties ————— */}
+      <PictureRow
+        eyebrow="Nightwear"
+        title="Evenings"
+        accent="in satin"
+        text="Robes, gowns and pyjama sets."
+        cta={{ href: "/shop/nightwear", label: "Shop nightwear" }}
+        image="/editorial/satin-evenings.jpg"
+        alt="Woman in our dusty pink satin pyjama set with black feather cuffs"
+        position={{ base: "object-[60%_14%] sm:object-[60%_5%]", beside: "lg:object-[60%_14%]" }}
+        sizes="(max-width: 1024px) 100vw, 520px"
+        products={nightwear}
+      />
+
+      {/* ————— New arrivals: the newest pieces of any kind (lib/home-picks.ts) ————— */}
+      {newArrivals.length > 0 && (
+        <section className="home-section">
+          <SectionHeader eyebrow="Just in" title="New" accent="arrivals" link={{ href: "/shop?sort=new", label: "Shop new" }} />
+          <Carousel label="New arrivals" itemClassName={productItem}>
+            {newArrivals.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </Carousel>
+        </section>
+      )}
+
+      {/* ————— Sports banner, left out while no sports bra is in stock ————— */}
+      {inStockPages.includes(sportsBanner.cta.href.replace("/shop/", "")) && (
+        <section data-photo className="relative aspect-[1080/1500] w-full overflow-hidden bg-cream-dark sm:aspect-[2400/900] sm:max-h-[820px]">
+          <Link href={sportsBanner.cta.href} tabIndex={-1} className="absolute inset-0 block">
+            <CampaignPhoto photo={sportsBanner.photo} alt={sportsBanner.alt} shape={BANNER_SHAPE} />
+            <PhotoMark />
+          </Link>
+          <CampaignText campaign={sportsBanner} />
         </section>
       )}
 

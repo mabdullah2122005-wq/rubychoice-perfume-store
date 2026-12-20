@@ -2,9 +2,9 @@
 // shared by the homepage and the admin product form (so the form can say why a
 // ticked piece is missing).
 //
-// Two rows: the lingerie edit (everything except nightwear) and the nightwear
-// row beside its campaign picture. Both show in-stock pieces only, so a piece
-// that sells out gives its place to the next one by itself.
+// Four rows: pyjama sets, the lingerie edit (everything except nightwear), the
+// other nightwear, and new arrivals. In-stock pieces only, so a piece that sells
+// out gives its place to the next one by itself; and no piece shows twice.
 
 /**
  * Left off the homepage whatever else is ticked: their photos show a name that
@@ -14,7 +14,6 @@
 export const KEPT_OFF_HOMEPAGE: Record<string, string> = {
   "seamless-mid-rise-brief": "its photos show a Chanel name",
   "longline-lace-bralette": "its straps show a Victoria's Secret name",
-  "seamless-comfort-bralette": "its band says “Fashion” in large letters",
 };
 
 /** The store's strongest lingerie photos, best first: the order within the ticked pieces and within the rest. */
@@ -36,13 +35,26 @@ export const HOME_ROW_SIZE = 8;
 const BEST_SELLERS_NEEDED = 8;
 const SALES_EACH = 3;
 
-type Pick = { id: string; slug: string; category: string; stock: number; priceCents: number; featured: boolean };
+type Pick = {
+  id: string;
+  slug: string;
+  category: string;
+  style: string;
+  stock: number;
+  priceCents: number;
+  featured: boolean;
+  createdAt: Date;
+};
 
 /**
- * The two homepage rows. `unitsSold` = pieces sold per product id (cancelled
- * orders left out). Until enough pieces have sold, lingerie goes: ticked in
- * admin ("Show on the homepage"), then LINGERIE_PICKS, then the dearest. After
- * that the best sellers lead. Nightwear: ticked first, then the dearest.
+ * The homepage rows. `unitsSold` = pieces sold per product id (cancelled
+ * orders left out).
+ * - New arrivals: the newest pieces of any kind. They leave the other rows
+ *   until newer ones push them out.
+ * - Lingerie: ticked in admin ("Show on the homepage"), then LINGERIE_PICKS,
+ *   then the dearest. Once enough pieces have sold, the best sellers lead, and
+ *   then a new best seller stays here instead of in new arrivals.
+ * - Pyjama sets and the other nightwear: ticked first, then the dearest.
  */
 export function homeRows<T extends Pick>(products: T[], unitsSold: Record<string, number>) {
   const shown = products.filter((p) => p.stock > 0 && !(p.slug in KEPT_OFF_HOMEPAGE));
@@ -55,15 +67,23 @@ export function homeRows<T extends Pick>(products: T[], unitsSold: Record<string
   const dearest = (a: T, b: T) => b.priceCents - a.priceCents || a.id.localeCompare(b.id);
   const sold = (p: T) => unitsSold[p.id] ?? 0;
 
+  const row = (list: T[], order: (a: T, b: T) => number, not: T[] = []) =>
+    list.filter((p) => !not.includes(p)).sort(order).slice(0, HOME_ROW_SIZE);
+  const newest = (a: T, b: T) => b.createdAt.getTime() - a.createdAt.getTime() || a.id.localeCompare(b.id);
+
   const lingerieAll = shown.filter((p) => p.category !== "Nightwear");
   const bestSellers = lingerieAll.filter((p) => sold(p) >= SALES_EACH).length >= BEST_SELLERS_NEEDED;
-  const lingerie = lingerieAll
-    .sort((a, b) => (bestSellers ? sold(b) - sold(a) : 0) || ticked(a, b) || pickRank(a) - pickRank(b) || dearest(a, b))
-    .slice(0, HOME_ROW_SIZE);
-  const nightwear = shown
-    .filter((p) => p.category === "Nightwear")
-    .sort((a, b) => ticked(a, b) || dearest(a, b))
-    .slice(0, HOME_ROW_SIZE);
+  const mostSold = bestSellers ? row(lingerieAll, (a, b) => sold(b) - sold(a) || dearest(a, b)) : [];
+  const newArrivals = row(shown, newest, mostSold);
+  const lingerie = bestSellers
+    ? mostSold
+    : row(lingerieAll, (a, b) => ticked(a, b) || pickRank(a) - pickRank(b) || dearest(a, b), newArrivals);
+  const nightwearRow = (pyjamas: boolean) =>
+    row(
+      shown.filter((p) => p.category === "Nightwear" && (p.style === "Pyjama Set") === pyjamas),
+      (a, b) => ticked(a, b) || dearest(a, b),
+      newArrivals
+    );
 
-  return { lingerie, nightwear, bestSellers };
+  return { newArrivals, lingerie, bestSellers, pyjamas: nightwearRow(true), nightwear: nightwearRow(false) };
 }
