@@ -267,11 +267,13 @@ function PictureRow({
   text,
   cta,
   image,
+  imageTall,
   alt,
   position,
   sizes,
   products,
   pictureRight = false,
+  claretButton = false,
 }: {
   eyebrow: string;
   title: string;
@@ -279,6 +281,8 @@ function PictureRow({
   text: string;
   cta: { href: string; label: string };
   image: string;
+  /** For small laptops (1024-1279px), where the picture beside the row is narrow and tall. */
+  imageTall?: string;
   alt: string;
   /** Tailwind object-position classes; `beside` is for the desktop picture next to the row. */
   position: { base: string; beside: string };
@@ -286,6 +290,8 @@ function PictureRow({
   products: ProductCardData[];
   /** Desktop: picture on the right, pieces on the left. */
   pictureRight?: boolean;
+  /** Claret instead of black, for a picture with black clothes. */
+  claretButton?: boolean;
 }) {
   if (products.length === 0) return null;
   const row = products.length >= 3;
@@ -304,8 +310,17 @@ function PictureRow({
               alt={alt}
               fill
               sizes={row ? sizes : "(max-width: 640px) 180vw, (max-width: 1280px) 100vw, 1232px"}
-              className={`object-cover ${position.base} transition duration-[1.2s] ease-out group-hover:scale-[1.02] ${row ? position.beside : ""}`}
+              className={`object-cover ${position.base} transition duration-[1.2s] ease-out group-hover:scale-[1.02] ${row ? position.beside : ""} ${row && imageTall ? "lg:max-xl:hidden" : ""}`}
             />
+            {row && imageTall && (
+              <Image
+                src={imageTall}
+                alt={alt}
+                fill
+                sizes="500px"
+                className="hidden object-cover object-bottom transition duration-[1.2s] ease-out group-hover:scale-[1.02] lg:max-xl:block"
+              />
+            )}
             <PhotoMark />
             <div className="absolute inset-0 flex flex-col items-start p-6 sm:p-10 lg:p-8 xl:p-10">
               <p className="eyebrow">{eyebrow}</p>
@@ -316,7 +331,10 @@ function PictureRow({
               </h2>
               <p className="mt-3 max-w-[9.5rem] text-[15px] leading-relaxed text-ink/80 sm:text-base">{text}</p>
               {/* The button's ::after covers the picture, so all of it opens the collection. */}
-              <Link href={cta.href} className="btn-dark mt-auto px-6 after:absolute after:inset-0 after:content-[''] sm:px-8">
+              <Link
+                href={cta.href}
+                className={`${claretButton ? "btn-primary" : "btn-dark"} mt-auto px-6 after:absolute after:inset-0 after:content-[''] sm:px-8`}
+              >
                 {cta.label}
               </Link>
             </div>
@@ -424,13 +442,15 @@ export default async function HomePage() {
         eyebrow="Nightwear"
         title="Evenings"
         accent="in satin"
-        text="Robes, gowns and pyjama sets."
+        text="Robes, gowns and matching sets."
         cta={{ href: "/shop/nightwear", label: "Shop nightwear" }}
-        image="/editorial/satin-evenings.jpg"
-        alt="Woman in our dusty pink satin pyjama set with black feather cuffs"
-        position={{ base: "object-[60%_14%] sm:object-[60%_5%]", beside: "lg:object-[60%_14%]" }}
+        image="/editorial/satin-set.jpg"
+        imageTall="/editorial/satin-set-tall.jpg"
+        alt="Our black satin 4-piece night set: one woman in the robe over the long nightie, one in the cami and shorts"
+        position={{ base: "object-[100%_100%] sm:object-[100%_4%]", beside: "lg:object-[100%_50%]" }}
         sizes="(max-width: 1024px) 100vw, 520px"
         products={nightwear}
+        claretButton
       />
 
       {/* ————— New arrivals: the newest pieces of any kind (lib/home-picks.ts) ————— */}
