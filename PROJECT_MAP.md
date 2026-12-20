@@ -61,6 +61,7 @@ Stripe + PayFast · Resend email.
   [src/lib/csp.ts](src/lib/csp.ts) `PRIVATE_PAGE_PREFIXES`): strict nonce CSP, auth gate for `/account` + `/admin`, `x-nonce`,
   `/account/wishlist` → `/favourites`. Public pages get a fixed CSP from `next.config.ts` (`publicPageCsp()`: inline scripts allowed
   + the pixel hosts) because a pre-built page can't carry a per-request nonce. *(In Next 16 `proxy.ts` is what `middleware.ts` used to be.)*
+  `next.config.ts` keeps `turbopackFileSystemCacheForBuild: false`: with that cache on, a deploy went live with an old `globals.css` (2026-12-20). After editing `globals.css`, check the live CSS file contains the change.
   `next.config.ts` also 301-redirects `www.rubychoice.com` and `rubychoice.vercel.app` (except `/api/*`, for crons/webhooks) to `https://rubychoice.com`.
 - Who is signed in is fetched in the browser: [src/components/SessionProvider.tsx](src/components/SessionProvider.tsx) (`useSession()`,
   one `api/auth/me` call per page load; `NotForStaff` hides the welcome offer + pixels from owner/staff) → Header account/Admin links, ReviewForm.
