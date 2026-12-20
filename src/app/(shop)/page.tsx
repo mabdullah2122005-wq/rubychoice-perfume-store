@@ -393,7 +393,7 @@ export default async function HomePage() {
         cta={{ href: "/shop/pyjama-sets", label: "Shop pyjama sets" }}
         image="/editorial/pyjama-nights.jpg"
         alt="Woman in our grey printed jersey pyjama set in a bedroom"
-        position={{ base: "object-[61%_50%]", beside: "lg:object-[57%_50%]" }}
+        position={{ base: "object-[61%_50%]", beside: "lg:object-[68%_50%] xl:object-[57%_50%]" }}
         sizes="(max-width: 640px) 180vw, (max-width: 1024px) 100vw, 900px"
         products={pyjamas}
         pictureRight
