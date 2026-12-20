@@ -22,7 +22,13 @@ export type Campaign = {
 };
 
 /** Pixel sizes of the two photo files, and which part shows when the space is a different shape. */
-export type Shape = { wide: [number, number]; tall: [number, number]; position: string };
+export type Shape = {
+  wide: [number, number];
+  tall: [number, number];
+  position: string;
+  /** Screen width from which the wide photo is used (default 640). */
+  wideFrom?: number;
+};
 /**
  * Slider: the photo runs behind the navigation bar, so the files have plain
  * wall above the 2400x1100 / 1080x1800 that shows below it (320 / 220 px,
@@ -36,8 +42,15 @@ export const HERO_SHAPE: Shape = {
 };
 /** Very wide screens trim a little height: keep the top, where the face is. */
 export const BANNER_SHAPE: Shape = { wide: [2400, 900], tall: [1080, 1500], position: "object-[50%_10%]" };
+/** Banner with a product card on it: the model always stays on the right, clear of the card. */
+export const CARD_BANNER_SHAPE: Shape = {
+  wide: [2400, 1100],
+  tall: [1080, 1720],
+  position: "object-right-bottom md:object-[100%_50%]",
+  wideFrom: 768,
+};
 
-/** <picture>: the tall photo on phones, the wide one from 640px up. */
+/** <picture>: the tall photo on phones, the wide one from 640px up (or the shape's `wideFrom`). */
 export function CampaignPhoto({ photo, alt, shape, priority = false }: Pick<Campaign, "photo" | "alt"> & { shape: Shape; priority?: boolean }) {
   const common = { alt, sizes: "100vw" };
   const wide = getImageProps({ ...common, src: `${photo}-desktop.jpg`, width: shape.wide[0], height: shape.wide[1] }).props;
@@ -49,7 +62,7 @@ export function CampaignPhoto({ photo, alt, shape, priority = false }: Pick<Camp
   }).props;
   return (
     <picture>
-      <source media="(min-width: 640px)" srcSet={wide.srcSet} sizes="100vw" />
+      <source media={`(min-width: ${shape.wideFrom ?? 640}px)`} srcSet={wide.srcSet} sizes="100vw" />
       <source srcSet={tall} sizes="100vw" />
       <img
         {...rest}

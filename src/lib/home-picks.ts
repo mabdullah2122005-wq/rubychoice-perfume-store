@@ -4,7 +4,7 @@
 //
 // Six rows: pyjama sets, the lingerie edit (everything except nightwear), the
 // other nightwear, new arrivals, fancy bras, and first layers (first bras and
-// camisoles).
+// camisoles). Plus the one set whose card lies on the leopard banner.
 // In-stock pieces only, so a piece that sells out gives its place to the next
 // one by itself; and no piece shows twice.
 import { parseStringList } from "./catalog";
@@ -34,10 +34,12 @@ const LINGERIE_PICKS = [
 const FANCY_PICKS = [
   "lace-balconette-bra",
   "longline-lace-bralette",
-  "mesh-keyhole-bra-and-panty-set",
   "geometric-lace-bra",
   "lace-front-cotton-bra",
 ];
+
+/** The set the model wears on the leopard banner: its card is on the banner and nowhere else on the page. */
+const BANNER_SET = "mesh-keyhole-bra-and-panty-set";
 
 export const HOME_ROW_SIZE = 8;
 
@@ -70,6 +72,8 @@ type Pick = {
  * - Pyjama sets and the other nightwear: ticked first, then the dearest.
  * - Fancy bras: FANCY_PICKS, then every other bra or set tagged "lace". They
  *   show only here.
+ * - Banner set: BANNER_SET while it is in stock, else null (then the banner
+ *   hides).
  * - First layers: every first bra (tag "teen") and camisole or slip. They show
  *   only here. A sold-out camisole stays, last, with its "Notify me": there are
  *   so few that the row would otherwise lose camisoles altogether.
@@ -81,7 +85,8 @@ export function homeRows<T extends Pick>(products: T[], unitsSold: Record<string
     !isFirstLayer(p) &&
     (FANCY_PICKS.includes(p.slug) ||
       ((p.category === "Bras" || p.category === "Bra & Panty Sets") && parseStringList(p.tags).includes("lace")));
-  const inStockOnly = allowed.filter((p) => p.stock > 0);
+  const bannerSet = allowed.find((p) => p.slug === BANNER_SET && p.stock > 0) ?? null;
+  const inStockOnly = allowed.filter((p) => p.stock > 0 && p !== bannerSet);
   const shown = inStockOnly.filter((p) => !isFirstLayer(p) && !isFancy(p));
   const rankIn = (picks: string[], p: T) => {
     const i = picks.indexOf(p.slug);
@@ -123,6 +128,7 @@ export function homeRows<T extends Pick>(products: T[], unitsSold: Record<string
     pyjamas: nightwearRow(true),
     nightwear: nightwearRow(false),
     fancyBras: row(inStockOnly.filter(isFancy), (a, b) => rankIn(FANCY_PICKS, a) - rankIn(FANCY_PICKS, b) || newest(a, b)),
+    bannerSet,
     firstLayers: layers.some(inStock) ? layers : [],
   };
 }

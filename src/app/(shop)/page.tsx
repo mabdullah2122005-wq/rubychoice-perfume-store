@@ -19,7 +19,7 @@ import PhotoMark from "@/components/PhotoMark";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import FavouritesReminder from "@/components/FavouritesReminder";
 import HeroSlider from "@/components/HeroSlider";
-import { BANNER_SHAPE, CampaignPhoto, CampaignText, type Campaign } from "@/components/Campaign";
+import { BANNER_SHAPE, CARD_BANNER_SHAPE, CampaignPhoto, CampaignText, type Campaign } from "@/components/Campaign";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -158,6 +158,19 @@ const sportsBanner: Campaign = {
   tone: "ink",
 };
 
+// The leopard banner under the fancy bras, with the set's own product card on it
+// (public/editorial/leopard-set-desktop.jpg + -phone.jpg).
+const setBanner: Campaign = {
+  photo: "/editorial/leopard-set",
+  alt: "Woman in our leopard print bra with sheer mesh at the top",
+  eyebrow: "Bra & panty set",
+  title: "Wear your",
+  accent: "wild side.",
+  text: "Leopard and sheer mesh, with the panty to match.",
+  cta: { href: "/shop/bra-panty-sets", label: "Shop sets" },
+  tone: "cream",
+};
+
 // "Shop by category": one centred row of tiles, in the same order as the
 // header menu. Every tile shows a real product from that category (logo-free).
 // A category with nothing in stock is left out until it is restocked,
@@ -214,7 +227,7 @@ const getHomeData = unstable_cache(
     ];
     return { ...homeRows(products, unitsSold), inStockPages, testimonials, rating, verifiedIds };
   },
-  ["home-data-v12"],
+  ["home-data-v13"],
   { revalidate: 3600, tags: ["catalog"] }
 );
 
@@ -380,8 +393,41 @@ function PictureRow({
   );
 }
 
+/**
+ * A campaign photo with the piece the model wears as a normal product card in
+ * the empty space on the left: under the words up to 1023px, beside them from
+ * there. The height follows the card, and on wide screens the photo.
+ */
+function CardBanner({ campaign: { photo, alt, eyebrow, title, accent, text, cta }, product }: { campaign: Campaign; product: ProductCardData }) {
+  return (
+    <section data-photo className="relative overflow-hidden bg-[#8a4f2b]">
+      <Link href={cta.href} tabIndex={-1} aria-hidden="true" className="absolute inset-0 block">
+        <CampaignPhoto photo={photo} alt={alt} shape={CARD_BANNER_SHAPE} />
+        <PhotoMark />
+      </Link>
+      <div className="pointer-events-none relative mx-auto flex max-w-7xl flex-col items-start gap-5 px-3 pb-3 pt-7 text-cream sm:px-6 sm:pb-8 sm:pt-10 lg:min-h-[min(44vw,1120px)] lg:flex-row lg:items-center lg:gap-10 lg:py-11 xl:gap-14">
+        <div className="px-1 sm:px-0 lg:w-[14.5rem] xl:w-[21rem]">
+          <p className="eyebrow text-cream">{eyebrow}</p>
+          <h2 className="mt-2 font-serif text-[length:min(8.2vw,2.25rem)] leading-[1.08] tracking-[-0.015em] lg:text-[length:clamp(2.25rem,3.6vw,3.5rem)]">
+            {title}
+            <br />
+            <em className="font-normal text-champagne-soft">{accent}</em>
+          </h2>
+          <p className="mt-3 hidden text-balance text-base leading-relaxed lg:block xl:text-lg">{text}</p>
+          <Link href={cta.href} className="btn-light pointer-events-auto mt-6 hidden min-h-11 lg:inline-flex">
+            {cta.label}
+          </Link>
+        </div>
+        <div className="pointer-events-auto w-[46vw] max-w-[15rem] rounded-[3px] bg-cream p-2 text-ink shadow-[0_18px_40px_-18px_rgba(40,18,6,0.6)] sm:p-2.5 lg:w-60 lg:max-w-none xl:w-[17.5rem] xl:p-3 min-[106rem]:w-80">
+          <ProductCard product={product} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default async function HomePage() {
-  const [{ newArrivals, pyjamas, lingerie, nightwear, fancyBras, firstLayers, bestSellers, inStockPages, testimonials, rating, verifiedIds }, empty] = await Promise.all([
+  const [{ newArrivals, pyjamas, lingerie, nightwear, fancyBras, bannerSet, firstLayers, bestSellers, inStockPages, testimonials, rating, verifiedIds }, empty] = await Promise.all([
     getHomeData(),
     emptyCollectionSlugs(),
   ]);
@@ -502,14 +548,13 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* ————— Fancy bras: lace and mesh (lib/home-picks.ts) ————— */}
+      {/* ————— Fancy bras: lace (lib/home-picks.ts) ————— */}
       <PictureRow
         eyebrow="Fancy bras"
         title="Pretty"
         accent="in lace"
-        text="Lace, sheer mesh and little bows."
+        text="Soft lace and little bows."
         cta={{ href: "/shop/lace-bras", label: "Shop lace bras" }}
-        secondLink={{ href: "/shop/bra-panty-sets", label: "Matching sets" }}
         image="/editorial/lace-bras.jpg"
         imageTall="/editorial/lace-bras-tall.jpg"
         imageWide="/editorial/lace-bras-wide.jpg"
@@ -519,6 +564,9 @@ export default async function HomePage() {
         products={fancyBras}
         onWhite
       />
+
+      {/* ————— Leopard banner with the set's product card, left out while the set is sold out ————— */}
+      {bannerSet && <CardBanner campaign={setBanner} product={bannerSet} />}
 
       {/* ————— First layers: first bras for teens, camisoles and slips. Pictures of
           the pieces only, never a model, as some of these are made for girls ————— */}
