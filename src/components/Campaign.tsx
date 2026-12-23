@@ -7,7 +7,7 @@ import { getImageProps } from "next/image";
  * plain wall: on the left from 640px up, above the model's head on phones.
  */
 export type Campaign = {
-  /** Public path without its ending: "<photo>-desktop.jpg" (wide) and "<photo>-phone.jpg" (tall) must both exist. */
+  /** Public path without its ending: "<photo>-desktop.jpg" (wide) and "<photo>-phone.jpg" (small screens; tall, except the set banner's) must both exist. */
   photo: string;
   /** What the photo shows, for screen readers. */
   alt: string;
@@ -44,11 +44,16 @@ export const HERO_SHAPE: Shape = {
 };
 /** Very wide screens trim a little height: keep the top, where the face is. */
 export const BANNER_SHAPE: Shape = { wide: [2400, 900], tall: [1080, 1500], position: "object-[50%_10%]" };
-/** Banner with a product card on it: the model always stays on the right, clear of the card. */
+/**
+ * Banner with a product card on it: the model always stays on the right, clear
+ * of the card. Under 768px the "-phone" file is the owner's banner photo as
+ * given (2752x1536 scaled to 2064x1152, not cut or stretched), shown whole in a
+ * box of the same shape, with the piece's card under it.
+ */
 export const CARD_BANNER_SHAPE: Shape = {
   wide: [2400, 1100],
-  tall: [1080, 1720],
-  position: "object-right-bottom md:object-[100%_50%]",
+  tall: [2064, 1152],
+  position: "object-center md:object-[100%_50%]",
   wideFrom: 768,
 };
 
