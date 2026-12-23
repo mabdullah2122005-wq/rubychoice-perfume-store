@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sendDailySummary } from "@/lib/activity";
 import { createRecurringEntries, maybeSendLastMonthReport } from "@/lib/finance-cron";
+import { sendConfirmationReminders } from "@/lib/whatsapp";
 
 // Vercel Cron, every day at 03:00 UTC (08:00 Pakistan time) — see vercel.json.
 // 1) monthly repeating expenses, 2) last month's report (on/after the 1st,
@@ -34,6 +35,8 @@ export async function GET(request: NextRequest) {
     ...(await run("recurring", () => createRecurringEntries(now))),
     ...(await run("monthlyReport", () => maybeSendLastMonthReport(now))),
     ...(await run("dailySummary", () => sendDailySummary(now))),
+    // COD orders nobody answered yet: one WhatsApp reminder (when WhatsApp is set up).
+    ...(await run("whatsappReminders", () => sendConfirmationReminders(now))),
   };
   return NextResponse.json(secret ? { ok: true, at: now.toISOString(), ...results } : { ok: true });
 }

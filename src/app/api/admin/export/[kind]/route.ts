@@ -54,6 +54,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         o.province ?? "",
         o.postalCode,
         o.items.map((i) => `${i.name} x${i.quantity}`).join("; "),
+        o.items.map((i) => (i.sku ? `${i.sku} x${i.quantity}` : "")).filter(Boolean).join("; "),
         o.items.reduce((s, i) => s + i.quantity, 0),
         rupees(subtotal),
         rupees(o.discountCents),
@@ -73,7 +74,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return csvResponse(
       `orders-${stamp()}.csv`,
       toCsv(
-        ["Order", "Date (PKT)", "Status", "Payment", "Name", "Email", "Phone", "Address", "Address 2", "City", "Province", "Postal code", "Items", "Units", "Subtotal (Rs)", "Discount (Rs)", "Coupon", "Shipping (Rs)", "Total (Rs)", "COD amount (Rs)", "Courier", "Tracking", "Automatic discount", "Customer note", "Tags", "Channel", "Campaign"],
+        ["Order", "Date (PKT)", "Status", "Payment", "Name", "Email", "Phone", "Address", "Address 2", "City", "Province", "Postal code", "Items", "SKUs", "Units", "Subtotal (Rs)", "Discount (Rs)", "Coupon", "Shipping (Rs)", "Total (Rs)", "COD amount (Rs)", "Courier", "Tracking", "Automatic discount", "Customer note", "Tags", "Channel", "Campaign"],
         rows
       )
     );
@@ -115,16 +116,33 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (kind === "inventory") {
     const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     const [products, sold, waiting] = await Promise.all([
-      db.product.findMany({ orderBy: [{ published: "desc" }, { stock: "asc" }], select: { id: true, name: true, slug: true, category: true, priceCents: true, stock: true, published: true } }),
+      db.product.findMany({
+        orderBy: [{ published: "desc" }, { stock: "asc" }],
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          sku: true,
+          category: true,
+          priceCents: true,
+          stock: true,
+          published: true,
+          variants: { select: { sku: true, size: true, color: true, stock: true }, orderBy: [{ color: "asc" }, { size: "asc" }] },
+        },
+      }),
       unitsSoldSince(since),
       waitingByProduct(),
     ]);
+    // One row per product, then one indented row per size × colour (its own SKU),
+    // so the file works both as a summary and as a stock-count sheet.
+    const rows: (string | number)[][] = [];
+    for (const p of products) {
+      rows.push([p.sku ?? "", p.name, "", "", p.slug, p.category, rupees(p.priceCents), p.stock, sold.get(p.id) ?? 0, waiting.get(p.id) ?? 0, p.published ? "live" : "hidden"]);
+      for (const v of p.variants) rows.push([v.sku ?? "", `  ${p.name}`, v.color, v.size, "", "", "", v.stock, "", "", ""]);
+    }
     return csvResponse(
       `inventory-${stamp()}.csv`,
-      toCsv(
-        ["Product", "Slug", "Category", "Price (Rs)", "Stock", "Sold last 30 days", "Waiting for restock", "Status"],
-        products.map((p) => [p.name, p.slug, p.category, rupees(p.priceCents), p.stock, sold.get(p.id) ?? 0, waiting.get(p.id) ?? 0, p.published ? "live" : "hidden"])
-      )
+      toCsv(["SKU", "Product", "Colour", "Size", "Slug", "Category", "Price (Rs)", "Stock", "Sold last 30 days", "Waiting for restock", "Status"], rows)
     );
   }
 

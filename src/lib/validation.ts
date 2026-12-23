@@ -273,6 +273,26 @@ export const orderStatusSchema = z.object({
   trackingNumber: z.string().trim().max(80).optional().or(z.literal("")),
 });
 
+// Admin → Orders → "Add tracking numbers": one order per line, e.g.
+// "RC-482917 TCS123456789" (paste from the courier's booking sheet).
+export const bulkShipSchema = z.object({
+  courierName: z.string().trim().min(1, "Choose the courier.").max(60),
+  lines: z.string().max(20_000).refine((s) => s.trim().length > 0, "Paste at least one line."),
+  /** true = only check the lines and show what would happen. */
+  dryRun: z.boolean().optional(),
+});
+
+// Customer's private order page (/order/<token>): confirm or cancel a COD order.
+export const orderResponseSchema = z.object({
+  token: z.string().trim().max(40),
+  action: z.enum(["confirm", "cancel"]),
+});
+
+// Admin order page: send a WhatsApp message again through the API.
+export const orderWhatsAppSchema = z.object({
+  action: z.enum(["confirm-request", "shipped"]),
+});
+
 // Client-side "Apply code" preview — the discount is still recomputed at checkout.
 export const couponPreviewSchema = z.object({
   code: couponCode,

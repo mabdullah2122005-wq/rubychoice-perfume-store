@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { formatPrice, formatDate, formatOrderNumber, estimatedDelivery } from "@/lib/format";
+import { findCourier, courierTrackingUrl } from "@/lib/couriers";
+import { site } from "@/lib/site";
 
 type TrackedOrder = {
   id: string;
@@ -81,7 +83,7 @@ export default function TrackOrderForm() {
             required
             minLength={1}
             maxLength={40}
-            placeholder="e.g. RC-10042"
+            placeholder="e.g. RC-482917"
             value={orderNumber}
             onChange={(e) => setOrderNumber(e.target.value)}
           />
@@ -159,7 +161,9 @@ export default function TrackOrderForm() {
                 {order.status === "PENDING" &&
                   (order.paymentMethod === "BANK"
                     ? "Waiting for your bank transfer — we ship as soon as it clears."
-                    : "Payment is being confirmed.")}
+                    : order.paymentMethod === "COD"
+                      ? "Waiting for your confirmation — tap Confirm in our WhatsApp message or the link in your email."
+                      : "Payment is being confirmed.")}
                 {(order.status === "CONFIRMED" || order.status === "PAID") &&
                   "Confirmed — we're preparing your parcel."}
                 {order.status === "SHIPPED" &&
@@ -173,14 +177,38 @@ export default function TrackOrderForm() {
                 </p>
               )}
 
+              {order.status === "PENDING" && order.paymentMethod === "COD" && (
+                <p className="mt-3 text-center">
+                  <a
+                    href={`https://wa.me/${site.whatsapp.number}?text=${encodeURIComponent(`I confirm my order ${formatOrderNumber(order.orderNumber)}`)}`}
+                    className="btn-outline"
+                  >
+                    Confirm on WhatsApp
+                  </a>
+                </p>
+              )}
+
               {order.status === "SHIPPED" && order.courierName && (
                 <div className="mt-4 rounded-xl border border-parchment bg-cream-dark px-4 py-3 text-center text-sm">
-                  Shipped via <span className="font-medium">{order.courierName}</span>
+                  Shipped via <span className="font-medium">{findCourier(order.courierName)?.name ?? order.courierName}</span>
                   {order.trackingNumber && (
                     <>
                       <br />
-                      Tracking:{" "}
-                      <span className="font-mono text-xs">{order.trackingNumber}</span>
+                      Tracking number:{" "}
+                      <span className="font-mono">{order.trackingNumber}</span>
+                      {courierTrackingUrl(order.courierName, order.trackingNumber) && (
+                        <>
+                          <br />
+                          <a
+                            href={courierTrackingUrl(order.courierName, order.trackingNumber)!}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-2 inline-block text-gold-dark underline"
+                          >
+                            Track on {findCourier(order.courierName)?.name ?? "the courier's site"} ↗
+                          </a>
+                        </>
+                      )}
                     </>
                   )}
                 </div>

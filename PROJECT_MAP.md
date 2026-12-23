@@ -38,8 +38,10 @@ Stripe + PayFast · Resend email.
   list lives in localStorage (`FavouritesProvider`); `FavouritesSync` posts it to `api/wishlist`. Shown as "Customer wishlist"
   on the admin home ([src/lib/favourites.ts](src/lib/favourites.ts) + `WishlistPanel.tsx`) and on the customer page
 - **WishlistItem** — unused (replaced by Favourite)
-- **Order / OrderItem** — `orderNumber` autoincrement (shown as `RC-…`); status `PENDING|CONFIRMED|PAID|SHIPPED|DELIVERED|CANCELLED`; paymentMethod `COD|BANK|CARD|PAYFAST`; OrderItem snapshots name/price at purchase time. `discountCents` = automatic + code discount (`autoDiscountName/Cents` hold the automatic part); `customerNote`, `tags` (JSON list), attribution `utmSource/utmMedium/utmCampaign/utmContent/referrer/landingPage`
-- **OrderEvent** — order timeline: `kind` = `CREATED|STATUS|NOTE|TAGS|PAYMENT`, message, actor (staff email / "customer" / provider)
+- **SKUs** — `Product.sku` (e.g. `BR012`), `ProductVariant.sku` (`BR012-BLK-34B`), both unique, given once by [src/lib/sku.ts](src/lib/sku.ts) `assignSkus()` when a product is saved and never changed; `OrderItem.sku` = the code at purchase time.
+- **Order / OrderItem** — `orderNumber` autoincrement, shown scrambled with a check digit as `RC-413377` (`formatOrderNumber` / `parseOrderNumber` in format.ts: unique, not guessable in sequence, typos rejected); status `PENDING|CONFIRMED|PAID|SHIPPED|DELIVERED|CANCELLED` (COD orders start PENDING until the customer confirms); paymentMethod `COD|BANK|CARD|PAYFAST`; OrderItem snapshots name/price at purchase time. `discountCents` = automatic + code discount (`autoDiscountName/Cents` hold the automatic part); `customerNote`, `tags` (JSON list), attribution `utmSource/utmMedium/utmCampaign/utmContent/referrer/landingPage`
+- **OrderEvent** — order timeline: `kind` = `CREATED|STATUS|NOTE|TAGS|PAYMENT|EMAIL|WHATSAPP`, message, actor (staff email / "customer" / provider)
+- **WhatsAppMessage** — every Cloud API message in/out (`direction` OUT|IN, `kind` CONFIRM|REMINDER|SHIPPED|REPLY|INBOUND, `status` SENT|DELIVERED|READ|FAILED|RECEIVED, Meta's `waId` unique = webhook dedupe)
 - **AutomaticDiscount** — no-code cart discount (`PERCENT|FIXED`, minQuantity / minSubtotalCents, optional dates, `combinesWithCoupons`)
 - **CheckoutDraft** — abandoned-checkout autosave keyed by a random client `token`; `recoveredAt`/`orderId` once ordered, `remindedAt`; deleted after 60 days
 - **EmailCampaign** — history of real (non-test) newsletter sends
@@ -97,8 +99,10 @@ Product photos: real products (added in /admin/products, stored in the DB) use `
 [src/components/CheckoutForm.tsx](src/components/CheckoutForm.tsx) *(513 lines — the biggest file here)* →
 [src/app/api/checkout/route.ts](src/app/api/checkout/route.ts) *(~330 lines, order creation + provider branch)* →
 either `api/webhooks/stripe/route.ts` or `api/payments/payfast/return/route.ts` →
-(stock: [src/lib/inventory.ts](src/lib/inventory.ts) — `takeStock` locks the product rows and takes each size; COD/bank strict at checkout, card/PayFast once paid; `api/admin/orders/[id]` calls `returnStock` on cancel and `takeStock` on reopen) →
-[src/app/(secure)/checkout/success/page.tsx](src/app/(secure)/checkout/success/page.tsx) + `ClearCartOnSuccess.tsx` + `PurchaseTracker.tsx`.
+(stock: [src/lib/inventory.ts](src/lib/inventory.ts) — `takeStock` locks the product rows and takes each size; COD/bank strict at checkout, card/PayFast once paid; `changeOrderStatus()` in order-status.ts calls `returnStock` on cancel and `takeStock` on reopen) →
+[src/app/(secure)/checkout/success/page.tsx](src/app/(secure)/checkout/success/page.tsx) + `ClearCartOnSuccess.tsx` + `PurchaseTracker.tsx`
+(COD: "Order received" + "Confirm your order" box with a pre-filled "I confirm my order RC-…" WhatsApp link).
+Checkout saves each line's SKU (`skuFor`) and, in `after()`, sends the order email + admin alert and, for COD, the WhatsApp confirmation request.
 Payment helpers: [src/lib/payfast.ts](src/lib/payfast.ts), coupons in [src/lib/coupons.ts](src/lib/coupons.ts).
 Discounts: [src/lib/pricing.ts](src/lib/pricing.ts) `priceDiscounts()` (best automatic discount + code; whichever saves more unless the
 automatic one allows codes on top) — used by checkout and the `api/coupons` preview; the pure maths (`bestAuto`, `nextOffer`) is in
@@ -146,7 +150,7 @@ from the first touch until the page is left. It also re-renders once a second on
 forms that copy saved data into state use [useFollow.ts](src/components/admin/useFollow.ts); admin files import `Link` from
 [AdminLink.tsx](src/components/admin/AdminLink.tsx) (loads ahead only the link you point at; the normal one reloads every link on each refresh). Admin never gets the storefront header/footer/cart (those live in the `(shop)/(secure)/(auth)` group layouts only).
 Pages under `src/app/admin/`: `page.tsx` (Home: to-do list + 30-day snapshot) · `orders` (tabs, search, payment filter,
-pagination, CSV) + `orders/[id]` (detail, fulfilment, WhatsApp confirm) + `orders/[id]/invoice` (printable) · `customers`
+pagination, CSV, search by code/SKU/tracking number) + `orders/[id]` (detail, fulfilment, WhatsApp panel, "Customer view") + `orders/[id]/invoice` (printable, with SKUs) + `orders/ship` (bulk tracking numbers) · `customers`
 (segments, search, sort, CSV) + `customers/[email]` · `inventory` (stock, days left, waiting; per-size products link to their stock grid, older ones keep the inline `StockEditor` total) · `analytics`
 (`?range=7|30|90|365`) · `marketing` (ad audiences CSV, UTM link builder, email campaign, pixels status) · `coupons`
 (shown as "Discounts"; codes + automatic discounts) · `checkouts` (abandoned checkouts) · `staff` (owner only) · `reviews` ·
@@ -158,7 +162,7 @@ Pill (tone `soldout` = solid claret), ProductThumb (always the clean photo, no m
 lib/catalog.ts), SearchForm, Pagination, BarList). The Products "Sold out" tab (with count) and Inventory "Out of stock" list
 every product with nothing left OR at least one colour fully sold out (`hasSoldOut()`); fully sold-out rows are tinted. Other admin components: `SalesChart.tsx` (column chart, hover/focus tooltip, table
 view), `StockEditor.tsx`, `UtmBuilder.tsx`, `CampaignComposer.tsx`, `DeleteButton.tsx`, `PrintButton.tsx`,
-`AdminDashboardView.tsx`, `WishlistPanel.tsx` (admin home: hearted products, most customers first; names only with the Customers area; owner/staff hearts never counted; `?wishlist=all`), `SortableList.tsx` (generic drag-to-reorder list: ⠿ handle, pointer events on the window so mouse + touch work, swaps past a neighbour's middle, scrolls near the edges, ↑/↓ keys), `ProductForm.tsx` (wrapper keeps the data it was opened with from the first touch, so a self-refresh can't change the `was` stock numbers it saves against; untouched = follows new data. Shopify-style two columns. Main: title + description · media (upload → `api/admin/media`, resized in the browser; one strip per colour) · pricing (price, cost = owner/finance only, on sale % / Rs off) · sizes, colours & stock (bra band + cup chips / clothing chips / one size; colours — reorder by dragging ⠿ (mouse or finger, ↑/↓ keys) in the Colours list or the Media panel, or "Show first", via `SortableList.tsx`; the saved order is the shop's colour order, first in-stock colour shows first, first colour's first photo = `Product.image`; stock table with separate Band and Cup columns, one column per colour → `variants`; `#stock` anchor; 0/empty cells are red, a colour at 0 gets "Sold out" pills in Media, Colours and the stock table, and a total of 0 shows "Sold out · 0 in stock" in the panel and the save bar — not on older one-total products until their sizes are entered) · more details (short line auto from the description if empty, fabric, features, care) · page link (slug). Side: status (Active/Draft, homepage) · organization (category, type, tags) · live list of pages it shows on via `collectionsFor`), `SettingsForm.tsx`, `CouponForm.tsx`, `OrderManager.tsx`, `OrderStatusSelect.tsx`, `CouponActions.tsx`,
+`AdminDashboardView.tsx`, `WishlistPanel.tsx` (admin home: hearted products, most customers first; names only with the Customers area; owner/staff hearts never counted; `?wishlist=all`), `SortableList.tsx` (generic drag-to-reorder list: ⠿ handle, pointer events on the window so mouse + touch work, swaps past a neighbour's middle, scrolls near the edges, ↑/↓ keys), `ProductForm.tsx` (wrapper keeps the data it was opened with from the first touch, so a self-refresh can't change the `was` stock numbers it saves against; untouched = follows new data. Shopify-style two columns. Main: title + description · media (upload → `api/admin/media`, resized in the browser; one strip per colour) · pricing (price, cost = owner/finance only, on sale % / Rs off) · sizes, colours & stock (bra band + cup chips / clothing chips / one size; colours — reorder by dragging ⠿ (mouse or finger, ↑/↓ keys) in the Colours list or the Media panel, or "Show first", via `SortableList.tsx`; the saved order is the shop's colour order, first in-stock colour shows first, first colour's first photo = `Product.image`; stock table with separate Band and Cup columns, one column per colour → `variants`; `#stock` anchor; 0/empty cells are red, a colour at 0 gets "Sold out" pills in Media, Colours and the stock table, and a total of 0 shows "Sold out · 0 in stock" in the panel and the save bar — not on older one-total products until their sizes are entered) · more details (short line auto from the description if empty, fabric, features, care) · page link (slug). Side: status (Active/Draft, homepage) · organization (category, type, tags) · live list of pages it shows on via `collectionsFor`), `SettingsForm.tsx`, `CouponForm.tsx`, `OrderManager.tsx` (status + courier list + tracking number), `WhatsAppPanel.tsx`, `BulkShipForm.tsx`, `OrderStatusSelect.tsx`, `CouponActions.tsx`,
 `DeleteProductButton.tsx`, `PixelSettingsForm.tsx`, `StaffManager.tsx`, `AutoDiscountForm.tsx`, `ReminderActions.tsx`,
 `OrderTimeline.tsx`, `OrderTags.tsx`.
 Admin data: [src/lib/admin-utils.ts](src/lib/admin-utils.ts) (WhatsApp links, CSV helpers, PKT date ranges, status styles) ·
@@ -189,8 +193,23 @@ ActivityEvent and, unless `quiet`, emails active partners whose preference for i
 Hooks live in the admin order/product/coupon/discount/staff/settings/campaign/review routes, public reviews and contact.
 UI: `NotificationBell.tsx` in the AdminShell top bar (`api/admin/notifications`, loaded again whenever `LiveRefresh` sees a change) and `/admin/activity` (feed).
 
-**Emails** → [src/lib/email.ts](src/lib/email.ts) (all customer templates: order confirmation,
-shipped, reset password, back-in-stock, contact + order alerts; `sendEmail()` for internal mail with attachments). Resend; no key = no-op.
+**Order confirmation, tracking & messages** (how Pakistani COD brands do it) →
+every status change goes through [src/lib/order-status.ts](src/lib/order-status.ts) `changeOrderStatus()` (row lock, `onlyFrom` guard,
+stock back/out, timeline, activity, then the matching email + WhatsApp). Callers: `api/admin/orders/[id]` (OrderManager), `api/admin/orders/bulk-ship`
+(paste "order code + tracking number" lines from the courier's booking sheet: `/admin/orders/ship`, `BulkShipForm.tsx`), the customer's
+`api/orders/respond` (Confirm / Cancel on the order page) and WhatsApp button taps.
+WhatsApp Cloud API: [src/lib/whatsapp.ts](src/lib/whatsapp.ts) (template `order_confirmation` with Confirm/Cancel quick replies, one reminder by
+`api/cron/daily`, `order_shipped` with a Track button; incoming taps, typed "yes"/"no"/"I confirm my order RC-…" from the order's own phone) ←
+`api/webhooks/whatsapp` (GET verify token, POST HMAC-checked with the app secret). Keys optional (`whatsappConfigured()` in `whatsapp-config.ts`):
+without them nothing is sent and staff use the wa.me links. Admin order page: `WhatsAppPanel.tsx` (messages + ticks, resend via
+`api/admin/orders/[id]/whatsapp`). Setup + exact template texts: [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md); status on admin Settings.
+Customer's private order page `(secure)/order/[token]` (signed link from [src/lib/order-link.ts](src/lib/order-link.ts), HMAC with AUTH_SECRET; in every
+email/WhatsApp and the account page): progress, Confirm/Cancel (`OrderActions.tsx`), courier + tracking number + "Track on …" link
+([src/lib/couriers.ts](src/lib/couriers.ts): TCS, Leopards, PostEx, Trax/Sonic, M&P, BlueEx, Pakistan Post, Call Courier — deep links where the courier has one).
+
+**Emails** → [src/lib/email.ts](src/lib/email.ts) (all customer templates: order received / confirmed / paid / shipped (courier + tracking number +
+Track button) / tracking changed / delivered / cancelled — items with photos, totals, address, progress bar, "View your order" link —
+reset password, back-in-stock, contact + order alerts; `sendEmail()` for internal mail with attachments; each sent order email adds an `EMAIL` timeline event). Resend; no key = no-op.
 Partner emails (instant alerts, daily summary, monthly report) use `internalShell()` in activity.ts.
 
 ## Directory reference
@@ -199,13 +218,14 @@ Partner emails (instant alerts, daily summary, monthly report) use `internalShel
 `pricing.ts` + `auto-discount-rules.ts` (discounts) · `attribution.ts` · `checkout-drafts.ts` · `track.ts` (pixel events) ·
 `coupons.ts` · `settings.ts` · `catalog-cache.ts` (cached shop/product data, tag `catalog`) · `csp.ts` (pixel hosts, private-page list, public CSP) · `preview.ts` (owner preview of the closed store) · `site.ts` (site URL/meta, `social` profile URLs → footer icons + JSON-LD sameAs via `socialProfiles()`, shipping, `prepaidLabels()` = the online payment methods really switched on (from `NEXT_PUBLIC_ONLINE_PAYMENTS`, worked out in next.config.ts; pages may only mention these), categories, tags, size presets, colour palette `colorFamilies` + `colorAliases` for the shop colour filter) · `reviews.ts` (verified buyers, store rating) · `validation.ts` (all zod schemas) ·
 `format.ts` (price/date formatting) · `http.ts` (fetch + response helpers; `issueMessage()` turns zod errors into plain words, field names in `FIELD_NAMES`) · `catalog.ts` (variant helpers) · `inventory.ts` (per-size stock: take/return/save, server only) · `collections.ts` (+ `collectionsFor()` = pages a product shows on) · `product-query.ts` · `product-groups.ts` (fabric/season/size pages) · `size-charts.ts` · `guides.ts` ·
+`sku.ts` (SKU codes) · `couriers.ts` (client-safe courier list + tracking links) · `order-link.ts` · `order-status.ts` · `whatsapp.ts` + `whatsapp-config.ts` ·
 `rate-limit.ts` (in-memory limiter) · `finance.ts` / `finance-shared.ts` / `finance-report.ts` / `finance-cron.ts` / `activity.ts` (finance & notifications)
 
 **`src/app/`** — `layout.tsx` (root: fonts, JSON-LD, client providers — no header/footer) · route groups `(shop)`, `(secure)`, `(auth)` (each has `layout.tsx` → `Storefront.tsx` and an `error.tsx` that re-uses `app/error.tsx`; see Request pipeline) ·
 storefront in `(shop)/`: `page.tsx` (homepage, top to bottom: hero slider (`heroSlides` array at the top: four campaign photos with real text) → "Shop by category" one-row slider (`categories`; a category with nothing in stock is left out) → pyjama sets (`PictureRow`: picture on the right, cards on the left) → "The lingerie edit" (8 cards; becomes "Our best sellers" once 8 pieces have 3+ sales each) → "Evenings in satin" (`PictureRow`: the other nightwear; under 3 pieces = picture only) → "New arrivals" (8 newest of any kind) → sports bra banner (`sportsBanner`; hidden while no sports bra is in stock) → "Pretty in lace" (`PictureRow`, label "Fancy bras": lace, picture on the left) → leopard banner (`CardBanner` + `setBanner`: the slider's leopard photo with that set's own product card on it; hidden while the set is sold out) → "Gentle basics" (`PictureRow`: first bras for teens + camisoles/slips, picture on the right; pictures of the pieces only, never a model) → reviews (real ones only) → saved favourites + recently viewed (returning shoppers) → about + popular pages + FAQ. Pictures: `public/hero/<name>-desktop.jpg`/`-phone.jpg`, `public/editorial/` (`pyjama-nights`, `satin-set` + `satin-set-tall` for small laptops, `sports-desktop`/`-phone`, `leopard-set-desktop`/`-phone`, `lace-bras` and `first-layers`, each + `-wide` for tablets + `-tall` for small laptops). Which products: the rules in [src/lib/home-picks.ts](src/lib/home-picks.ts) (in stock only, no piece twice; new arrivals are taken out of the other rows; fancy bras = `FANCY_PICKS` plus any other bra or set tagged `lace`, shown only there; the leopard banner's set (`BANNER_SET`) shows only on the banner; first bras (tag `teen`) and camisoles show only in "Gentle basics", where a sold-out camisole stays last with "Notify me"; ticked "Show on the homepage" first, then a hand-picked order, then dearest; `KEPT_OFF_HOMEPAGE` = photos showing another brand's name, also explained in the admin product form). Spacing and heading size: `.home-section` / `.section-title` in globals.css, one scale for every section; sections with nothing to show hide themselves; the trust strip comes from `Footer.tsx` right below) · `shop` · `product/[slug]` · `cart` ·
 `favourites` · `track` (order tracking) ·
 content pages: `about`, `contact`, `faq`, `shipping`, `returns`, `privacy`, `terms`, `size-guide`, `guides` ·
-`(secure)/`: `checkout` (+`recover/[token]`, `success`), `account` (+`wishlist`) · `(auth)/`: `login`/`register`/`forgot`/`reset` ·
+`(secure)/`: `checkout` (+`recover/[token]`, `success`), `account` (+`wishlist`), `order/[token]` (customer's private order page) · `(auth)/`: `login`/`register`/`forgot`/`reset` ·
 SEO: titles go through `seoTitle()` in site.ts (brand added only when the title stays ≤60 characters) · `sitemap.ts` (every non-empty collection + guide + product with its real photos; dates only where they are true), `robots.ts` (`/api/media/` stays allowed: photos uploaded in the admin), `returnPolicyJsonLd` in site.ts (exchange policy markup for the organisation and every offer), `seo/` folder (audit, keyword map, next steps), `manifest.ts`, `opengraph-image.tsx` (default share card), icons = the logo's "R", ivory on claret: `favicon.ico`, `icon.svg`, `apple-icon.png` in `src/app`, `icon-192.png`/`icon-512.png` in `public` (change all five together),
 `feed/products.xml/route.ts` (Google Merchant / Meta catalogue feed)
 (copy + keywords in `site.seo`; while the store is closed only `/` is indexable) · `not-found.tsx` (404 with the store header via `Storefront`) · `error.tsx` (root error boundary)
@@ -214,8 +234,8 @@ the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 `globals.css` (all custom CSS/theme: ivory/claret/champagne tokens, fonts — `font-logo` = Bodoni Moda for the RUBY CHOICE wordmark only, `font-serif` = the heading class, now Jost too (serif headings were too sharp; heading `<em>` accents are upright, colour only), `font-sans` = Jost (loaded in `app/layout.tsx`), square-cornered `.btn-*`, `.eyebrow`, `.ornament`, `.link-caps`) · `admin/not-found.tsx` for 404s inside admin
 
 **`src/app/api/`** — `products` (+`[slug]`, `[slug]/reviews`, `[slug]/notify`, `by-ids`) ·
-`orders` (+`track`) · `checkout` (+`draft`) · `coupons` · `cart` (POST: today's stock and price for the lines in a bag) · `discounts` (active automatic discounts) · `recommendations` (cart upsell picks, `?ids=`) · `wishlist` (POST: saves a copy of one device's whole hearts list) · `newsletter` (+`unsubscribe`) · `contact` ·
-`auth/*` · `admin/*` (incl. `admin/media` = product photo upload) · `media/[file]` (public product photos, immutable cache) · `cron/daily` · `webhooks/stripe` · `payments/payfast/return` ·
+`orders` (+`track`, `respond`) · `checkout` (+`draft`) · `coupons` · `cart` (POST: today's stock and price for the lines in a bag) · `discounts` (active automatic discounts) · `recommendations` (cart upsell picks, `?ids=`) · `wishlist` (POST: saves a copy of one device's whole hearts list) · `newsletter` (+`unsubscribe`) · `contact` ·
+`auth/*` · `admin/*` (incl. `admin/media` = product photo upload) · `media/[file]` (public product photos, immutable cache) · `cron/daily` · `webhooks/stripe` · `webhooks/whatsapp` · `payments/payfast/return` ·
 `preview` (owner preview on/off, then redirect) · `store/launch-check` (opens the cached store when the countdown ends)
 
 **`src/components/`** — storefront tracking/discounts: `TrackingPixels.tsx`, `PixelRouteEvents.tsx`, `AttributionCapture.tsx`, `PurchaseTracker.tsx`, `CartSavings.tsx`, `CartUpsell.tsx` (drawer rows + cart-page grid), `RestoreCart.tsx` · `PixelLoader.tsx` · `Storefront.tsx` (store chrome / cover / preview banner, server) · `OwnerPreviewHandoff.tsx` · `SessionProvider.tsx` (`useSession`, `NotForStaff`) · `DeliveryEstimate.tsx` · `ShopResults.tsx` ·
@@ -226,7 +246,7 @@ the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 `Carousel.tsx` · `ReviewForm.tsx` · `StarRating.tsx` · `StoreReviews.tsx` · `VerifiedBadge.tsx` ·
 `FavouriteButton.tsx` / `FavouritesProvider.tsx` / `FavouritesSync.tsx` (sends the hearts to the store, in Storefront) / `FavouritesGrid.tsx` / `FavouritesReminder.tsx` ·
 `RecentlyViewed.tsx` · `FreeShippingBar.tsx` · `CartNotices.tsx` (what the bag check changed) · `NewsletterForm.tsx` (sets localStorage `rc-newsletter-joined`) · `BackInStockForm.tsx` ·
-`ContactForm.tsx` · `TrackOrderForm.tsx` (196) · `WhatsAppButton.tsx` ·
+`ContactForm.tsx` · `TrackOrderForm.tsx` · `OrderActions.tsx` (Confirm/Cancel + Copy tracking number on the order page) · `WhatsAppButton.tsx` ·
 `PolicyLayout.tsx` · `Skeleton.tsx` (loading primitives shared by `loading.tsx`) ·
 `ToastProvider.tsx` + `useToast()` (monochrome toast layer wrapped in `app/layout.tsx`)
 
@@ -239,7 +259,8 @@ the three heaviest admin pages (`admin`, `admin/products`, `admin/orders`) ·
 `DATABASE_URL` (pooled Neon URL, runtime) · `DIRECT_DATABASE_URL` (direct URL, for `db push`) ·
 `AUTH_SECRET` · `NEXT_PUBLIC_SITE_URL` · `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` ·
 `PAYFAST_MERCHANT_ID` · `PAYFAST_SECURED_KEY` · `PAYFAST_BASE_URL` ·
-`RESEND_API_KEY` · `EMAIL_FROM` · `ORDER_ALERT_EMAIL` · `SEED_ADMIN_EMAIL` · `SEED_ADMIN_PASSWORD` · `CRON_SECRET` (optional; Vercel sends it to `api/cron/daily`)
+`RESEND_API_KEY` · `EMAIL_FROM` · `ORDER_ALERT_EMAIL` · WhatsApp (all optional): `WHATSAPP_TOKEN` · `WHATSAPP_PHONE_NUMBER_ID` ·
+`WHATSAPP_APP_SECRET` · `WHATSAPP_VERIFY_TOKEN` · `WHATSAPP_TEMPLATE_CONFIRM|SHIPPED|LANGUAGE` · `WHATSAPP_API_VERSION` · `WHATSAPP_API_URL` (tests only) · `SEED_ADMIN_EMAIL` · `SEED_ADMIN_PASSWORD` · `CRON_SECRET` (optional; Vercel sends it to `api/cron/daily`)
 
 ⚠️ [.env.example](.env.example) lists every variable — Neon (pooled + direct
 URLs), Stripe, PayFast, Resend, and seed admin credentials — so trust it

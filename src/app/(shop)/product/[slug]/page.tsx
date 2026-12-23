@@ -113,7 +113,7 @@ export default async function ProductPage({ params }: Props) {
         // A colour without its own photo has an empty image: leave it out.
         image: (colors.length ? colors.map((c) => c.image) : [product.image]).filter(Boolean).map((i) => `${site.url}${i}`),
         url: productUrl,
-        sku: product.slug,
+        sku: product.sku ?? product.slug,
         category: `Apparel & Accessories > Clothing > Underwear & Socks > ${product.category}`,
         brand: { "@type": "Brand", name: site.name },
         audience: { "@type": "PeopleAudience", suggestedGender: "female" },

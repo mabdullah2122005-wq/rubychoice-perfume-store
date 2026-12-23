@@ -37,6 +37,9 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
             { name: { contains: q, mode: "insensitive" } },
             { slug: { contains: q, mode: "insensitive" } },
             { style: { contains: q, mode: "insensitive" } },
+            // "BR012" finds the product, "BR012-BLK-34B" finds it by one of its sizes.
+            { sku: { startsWith: q.trim().toUpperCase() } },
+            { variants: { some: { sku: { startsWith: q.trim().toUpperCase() } } } },
           ],
         }
       : {}),
@@ -96,7 +99,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
           ))}
         </div>
         <div className="flex flex-col gap-3 border-b border-parchment px-5 py-3 lg:flex-row lg:items-center">
-          <SearchForm action="/admin/products" q={q} placeholder="Name, slug or style" hidden={{ view: view === "all" ? undefined : view, category }} />
+          <SearchForm action="/admin/products" q={q} placeholder="Name, SKU, slug or style" hidden={{ view: view === "all" ? undefined : view, category }} />
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             {[undefined, ...site.categories].map((c) => (
               <Link
@@ -142,7 +145,9 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
                       <Link href={`/admin/products/${p.id}/edit`} className="block max-w-[260px] truncate font-medium hover:underline">
                         {p.name}
                       </Link>
-                      <p className="text-xs text-ink-soft">/{p.slug}</p>
+                      <p className="text-xs text-ink-soft">
+                        {p.sku && <span className="mr-2 font-mono text-ink">{p.sku}</span>}/{p.slug}
+                      </p>
                     </div>
                   </div>
                 </td>

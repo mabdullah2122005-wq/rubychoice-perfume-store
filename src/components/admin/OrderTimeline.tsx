@@ -11,6 +11,8 @@ const DOT: Record<string, string> = {
   PAYMENT: "bg-emerald-700",
   NOTE: "bg-champagne ring-1 ring-ink/20",
   TAGS: "bg-parchment ring-1 ring-ink/20",
+  EMAIL: "bg-sky-600",
+  WHATSAPP: "bg-emerald-500",
 };
 
 /** Order history + internal comments (staff only, never shown to customers). */

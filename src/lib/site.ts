@@ -80,7 +80,7 @@ export const site = {
   deliveryNote: "Delivered in 2–4 working days",
   exchangeDays: 7,
   // WhatsApp business number: digits only for wa.me links + a display form.
-  whatsapp: { number: "923395225607", display: "+92 339 5225607" },
+  whatsapp: { number: "923142746439", display: "+92 314 2746439" },
   // Shown to customers who choose bank transfer.
   // TODO before launch: replace with Ruby Choice's real account details.
   bank: {

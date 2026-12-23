@@ -33,6 +33,9 @@ model User {
 model Product {
   id             String              @id @default(cuid())
   slug           String              @unique
+  // Stock code, e.g. "BR012": category letters + running number. Given once by
+  // src/lib/sku.ts and never changed (not even when the category changes).
+  sku            String?             @unique
   name           String
   tagline        String
   description    String
@@ -96,6 +99,9 @@ model ProductVariant {
   size      String // "One Size" when the product has no sizes
   color     String  @default("") // "" when the product has no colours
   stock     Int     @default(0)
+  // Stock code of this exact piece: product SKU + colour + size,
+  // e.g. "BR012-BLK-34B" (src/lib/sku.ts).
+  sku       String? @unique
 
   @@unique([productId, size, color])
 }
@@ -151,8 +157,10 @@ model WishlistItem {
 
 model Order {
   id                String       @id @default(cuid())
-  orderNumber       Int          @unique @default(autoincrement()) // short, human-facing order id (shown as RC-…)
-  status            String       @default("PENDING") // PENDING | CONFIRMED | PAID | SHIPPED | DELIVERED | CANCELLED
+  orderNumber       Int          @unique @default(autoincrement()) // running count; shown scrambled as RC-482917 (formatOrderNumber)
+  // PENDING | CONFIRMED | PAID | SHIPPED | DELIVERED | CANCELLED. COD orders
+  // wait in PENDING until the customer confirms on WhatsApp or staff confirm.
+  status            String       @default("PENDING")
   paymentMethod     String       @default("COD") // COD | BANK | CARD
   email             String
   phone             String       @default("")
@@ -192,6 +200,27 @@ model Order {
   userId            String?
   items             OrderItem[]
   events            OrderEvent[]
+  whatsapp          WhatsAppMessage[]
+}
+
+// Every WhatsApp message sent to or received from a customer through the
+// WhatsApp Cloud API (src/lib/whatsapp.ts), with Meta's delivery receipts.
+model WhatsAppMessage {
+  id        String   @id @default(cuid())
+  order     Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  orderId   String?
+  waId      String?  @unique // Meta's message id ("wamid…")
+  direction String // OUT | IN
+  kind      String // CONFIRM | REMINDER | SHIPPED | REPLY | INBOUND
+  phone     String // customer's number, digits with country code
+  body      String   @default("") // text sent or received (button title for taps)
+  status    String   @default("SENT") // SENT | DELIVERED | READ | FAILED | RECEIVED
+  error     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orderId, createdAt])
+  @@index([phone, createdAt])
 }
 
 // Order timeline: placed, status changes, staff comments, tag edits.
@@ -199,7 +228,7 @@ model OrderEvent {
   id        String   @id @default(cuid())
   order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   orderId   String
-  kind      String // CREATED | STATUS | NOTE | TAGS | PAYMENT
+  kind      String // CREATED | STATUS | NOTE | TAGS | PAYMENT | EMAIL | WHATSAPP
   message   String
   actor     String   @default("") // staff email, "customer" or "system"
   createdAt DateTime @default(now())
@@ -268,6 +297,8 @@ model OrderItem {
   // stock back on cancel; "" on orders placed before stock tracking.
   size       String   @default("")
   color      String   @default("")
+  // Stock code at purchase time (variant SKU, else the product's); "" on older orders.
+  sku        String   @default("")
   // Unit cost (paisa), frozen from Product.costCents when the month's report
   // is closed, so later cost changes don't rewrite past profit.
   costCents  Int?

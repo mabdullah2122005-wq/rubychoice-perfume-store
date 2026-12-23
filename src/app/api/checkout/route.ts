@@ -13,6 +13,8 @@ import { priceDiscounts } from "@/lib/pricing";
 import { getStoreSettings, storefrontClosed } from "@/lib/settings";
 import { isValidVariant, isVariantSoldOut, imageFor, variantLabel } from "@/lib/catalog";
 import { availableFor, takeStock, OutOfStockError, type StockLine } from "@/lib/inventory";
+import { skuFor } from "@/lib/sku";
+import { requestOrderConfirmation } from "@/lib/whatsapp";
 
 class UnavailableLineError extends Error {}
 
@@ -136,6 +138,11 @@ export async function POST(request: NextRequest) {
 
     const attribution = parsed.data.attribution ?? {};
     const note = customer.note?.trim() ?? "";
+    // Stock codes of the pieces bought, kept on the order lines.
+    const skus = await skuFor(
+      db,
+      priced.map((l) => ({ productId: l.product.id, size: l.size, color: l.color }))
+    );
 
     const orderData = {
       paymentMethod,
@@ -166,13 +173,14 @@ export async function POST(request: NextRequest) {
       country: customer.country,
       userId: user?.id ?? null,
       items: {
-        create: priced.map((l) => ({
+        create: priced.map((l, i) => ({
           name: l.label,
           priceCents: l.unitPrice,
           quantity: l.quantity,
           image: l.image,
           size: l.size,
           color: l.color,
+          sku: skus[i] ?? "",
           productId: l.product.id,
         })),
       },
@@ -197,8 +205,9 @@ export async function POST(request: NextRequest) {
     };
 
     // COD and bank transfer: reserve stock now, no payment provider involved.
-    // COD orders are CONFIRMED (payment collected by the rider); bank-transfer
-    // orders stay PENDING until an admin marks them PAID.
+    // Both start PENDING: a COD order until the customer confirms it on
+    // WhatsApp (or staff confirm it by phone), a bank-transfer order until an
+    // admin marks it PAID. The pieces are held for them meanwhile.
     if (paymentMethod === "BANK" && !bankEnabled()) {
       return jsonError("Bank transfer isn't available yet. Please choose Cash on Delivery.", 400);
     }
@@ -210,15 +219,19 @@ export async function POST(request: NextRequest) {
           const created = await tx.order.create({
             data: {
               ...orderData,
-              status: paymentMethod === "COD" ? "CONFIRMED" : "PENDING",
+              status: "PENDING",
               stockHeld: true,
             },
           });
           if (coupon) await redeemCoupon(tx, coupon);
           return created;
         });
-        // Confirmation (COD) / transfer-details (BANK) email + owner alert.
-        after(() => dispatchOrderEmails(order.id, "placed", { alertAdmin: true }));
+        // Full order email (COD) / transfer details (BANK) + owner alert, then
+        // for COD the WhatsApp "Confirm / Cancel" message (when it's set up).
+        after(async () => {
+          await dispatchOrderEmails(order.id, "placed", { alertAdmin: true });
+          if (paymentMethod === "COD") await requestOrderConfirmation(order.id);
+        });
         markDraftRecovered(order.id);
         return NextResponse.json({ orderId: order.id, method: paymentMethod });
       } catch (error) {

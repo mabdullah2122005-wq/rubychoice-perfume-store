@@ -159,7 +159,7 @@ const readProductPage = unstable_cache(
     const verified = [...(await verifiedReviewIds([...product.reviews, ...storeReviewRows]))];
     return { product, related, storeReviewRows, rating, verified };
   },
-  ["product-page-v2"],
+  ["product-page-v3"],
   TAGS
 );
 

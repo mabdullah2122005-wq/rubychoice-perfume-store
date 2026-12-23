@@ -8,6 +8,7 @@ import { formatPrice } from "@/lib/format";
 import { productSchema } from "@/lib/validation";
 import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 import { saveVariantStock } from "@/lib/inventory";
+import { assignSkus } from "@/lib/sku";
 
 export async function GET() {
   const admin = await staffFor("products");
@@ -58,6 +59,7 @@ export async function POST(request: NextRequest) {
         variants ??
         (stock ? [{ size: sizeOptions[0] ?? "One Size", color: colors[0]?.name ?? "", stock }] : []);
       await saveVariantStock(tx, created.id, sizeOptions, colors.map((c) => c.name), grid);
+      await assignSkus(tx, created.id);
       return tx.product.findUniqueOrThrow({ where: { id: created.id } });
     });
     after(() =>

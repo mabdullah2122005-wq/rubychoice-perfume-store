@@ -3,6 +3,7 @@ import Image from "next/image";
 import { db } from "@/lib/db";
 import { formatPrice, formatOrderNumber, estimatedDelivery } from "@/lib/format";
 import { site } from "@/lib/site";
+import { whatsappConfigured } from "@/lib/whatsapp-config";
 import ClearCartOnSuccess from "@/components/ClearCartOnSuccess";
 import PurchaseTracker from "@/components/PurchaseTracker";
 
@@ -40,6 +41,8 @@ export default async function SuccessPage({
   const isCod = order?.paymentMethod === "COD";
   const isBank = order?.paymentMethod === "BANK";
   const cancelled = order?.status === "CANCELLED";
+  // COD orders wait for the customer's yes (WhatsApp or the email link).
+  const awaitingYes = isCod && order?.status === "PENDING";
 
   // A wrong or cut-off link: there is no order to confirm (and the bag stays).
   if (!order) {
@@ -67,7 +70,7 @@ export default async function SuccessPage({
       {!cancelled && <ClearCartOnSuccess orderId={order.id} />}
       {!cancelled && <p className="text-xs uppercase tracking-[0.3em] text-gold-dark">Shukriya · Merci</p>}
       <h1 className="mt-3 font-serif text-5xl">
-        {cancelled ? "Order cancelled" : isBank ? "Order received" : "Order confirmed"}
+        {cancelled ? "Order cancelled" : isBank || awaitingYes ? "Order received" : "Order confirmed"}
       </h1>
 
       <>
@@ -81,7 +84,7 @@ export default async function SuccessPage({
           <p className="mt-4 text-ink-soft">
             {cancelled
               ? "This order was cancelled and will not be delivered. Message us if you have a question."
-              : `A confirmation email is on its way to ${mask(order.email)} — we'll email you again when it ships.`}
+              : `An email with your order details is on its way to ${mask(order.email)} — we'll email you the courier tracking number when it ships.`}
           </p>
           <div className="mx-auto mt-5 flex max-w-md flex-wrap items-stretch justify-center gap-3 text-left text-sm">
             <div className="flex-1 rounded-2xl border border-parchment bg-surface px-4 py-3">
@@ -102,6 +105,25 @@ export default async function SuccessPage({
             <Link href="/track" className="text-gold-dark underline">track your order</Link>{" "}
             with it any time.
           </p>
+
+          {awaitingYes && (
+            <div className="mx-auto mt-6 max-w-md rounded-2xl border-2 border-gold bg-surface p-5 text-sm">
+              <p className="text-xs uppercase tracking-widest text-gold-dark">One last step</p>
+              <p className="mt-1 font-serif text-2xl">Confirm your order</p>
+              <p className="mt-2 text-ink-soft">
+                {whatsappConfigured()
+                  ? <>We&apos;ve sent a WhatsApp message to <span className="font-medium text-ink">{order.phone || "your number"}</span>. Tap <span className="font-medium text-ink">Confirm order</span> in it and we&apos;ll pack your parcel straight away.</>
+                  : <>Before we pack your parcel we confirm every Cash on Delivery order. Send us a quick WhatsApp from <span className="font-medium text-ink">{order.phone || "your number"}</span>, or use the link in your email.</>}
+              </p>
+              <a
+                href={`https://wa.me/${site.whatsapp.number}?text=${encodeURIComponent(`I confirm my order ${formatOrderNumber(order.orderNumber)}`)}`}
+                className="btn-primary mt-4 w-full justify-center"
+              >
+                Confirm on WhatsApp
+              </a>
+              <p className="mt-2 text-center text-xs text-ink-soft">Need to change a size or the address? Write it in the same chat.</p>
+            </div>
+          )}
 
           {isCod && !cancelled && (
             <div className="mx-auto mt-6 max-w-md rounded-2xl border border-gold/40 bg-gold/10 p-4 text-sm">
@@ -187,7 +209,7 @@ export default async function SuccessPage({
               <span>{formatPrice(order.totalCents)}</span>
             </li>
           </ul>
-          {order.status === "PENDING" && !isBank && (
+          {order.status === "PENDING" && !isBank && !isCod && (
             <p className="mt-4 text-xs text-ink-soft">
               Payment is being confirmed — the order will update shortly.
             </p>

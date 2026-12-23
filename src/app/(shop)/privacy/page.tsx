@@ -49,7 +49,9 @@ export default async function PrivacyPolicyPage() {
       <H>How we use it</H>
       <p>
         We use your information to process and deliver your orders, send order and
-        delivery updates, respond to your messages, prevent fraud, and — only if you
+        delivery updates by email and WhatsApp (asking you to confirm a Cash on
+        Delivery order, and sending the courier tracking number), respond to your
+        messages, prevent fraud, and — only if you
         opt in — send occasional news about new arrivals and offers. You can
         unsubscribe from marketing emails at any time.
       </p>
@@ -58,7 +60,8 @@ export default async function PrivacyPolicyPage() {
       <p>
         We share information only with the partners needed to fulfil your order:
         our courier (to deliver your parcel), our payment provider (to process
-        payments), and our email provider (to send order and account emails). These
+        payments), our email provider (to send order and account emails), and
+        WhatsApp (Meta) for order messages to the number you give us. These
         partners may process data outside Pakistan. We never sell your personal
         information.
       </p>

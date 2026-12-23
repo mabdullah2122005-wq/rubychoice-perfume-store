@@ -4,6 +4,9 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { formatPrice, formatDate, formatOrderNumber } from "@/lib/format";
 import SignOutButton from "@/components/SignOutButton";
+import { orderToken } from "@/lib/order-link";
+
+const orderPath = (order: { id: string; orderNumber: number }) => `/order/${orderToken(order)}`;
 
 export const metadata = { title: "My account", robots: { index: false, follow: false } };
 
@@ -15,6 +18,11 @@ const statusStyles: Record<string, string> = {
   DELIVERED: "bg-sage/60 text-ink",
   CANCELLED: "bg-wine/10 text-wine",
 };
+
+function statusLabel(status: string, method: string): string {
+  if (status === "PENDING") return method === "COD" ? "Confirm your order" : method === "BANK" ? "Awaiting transfer" : "Awaiting payment";
+  return { CONFIRMED: "Confirmed", PAID: "Paid", SHIPPED: "Shipped", DELIVERED: "Delivered", CANCELLED: "Cancelled" }[status] ?? status;
+}
 
 const methodLabels: Record<string, string> = {
   COD: "Cash on Delivery",
@@ -77,9 +85,12 @@ export default async function AccountPage() {
                   <span
                     className={`px-2 py-1 text-[10px] uppercase tracking-widest ${statusStyles[order.status] ?? "bg-parchment"}`}
                   >
-                    {order.status}
+                    {statusLabel(order.status, order.paymentMethod)}
                   </span>
                   <span className="text-sm font-medium">{formatPrice(order.totalCents)}</span>
+                  <Link href={orderPath(order)} className="text-xs uppercase tracking-wider text-gold-dark hover:underline">
+                    View order →
+                  </Link>
                 </div>
               </div>
               <ul className="mt-3 space-y-1 border-t border-parchment pt-3 text-sm text-ink-soft">

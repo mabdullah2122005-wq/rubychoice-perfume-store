@@ -40,12 +40,15 @@ export function ordersFilter(p: SearchParams) {
       { email: { contains: q, mode: "insensitive" } },
       { shippingName: { contains: q, mode: "insensitive" } },
       { city: { contains: q, mode: "insensitive" } },
+      // Stock code of a piece in the order ("BR012", "BR012-BLK-34B").
+      ...(/^[a-z]{2}\d{3}/i.test(q) ? [{ items: { some: { sku: { startsWith: q.toUpperCase() } } } }] : []),
+      { trackingNumber: { contains: q.trim(), mode: "insensitive" } },
     ];
     const digits = q.replace(/[\s-]/g, "");
     // Phones are stored as typed ("0300-1234567", "+92 300 1234567"): the
     // last 7 digits are contiguous in the common formats.
     if (/^\+?\d{4,}$/.test(digits)) or.push({ phone: { contains: digits.slice(-7) } });
-    // "RC-10042", "#10042", "10042" — keep inside Postgres int range.
+    // "RC-482917", "#482917", "482917" (parseOrderNumber checks the check digit).
     if (/^(rc-?|#)?\d{1,9}$/i.test(q)) {
       const n = parseOrderNumber(q);
       if (n) or.push({ orderNumber: n });

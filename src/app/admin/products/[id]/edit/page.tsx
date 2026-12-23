@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { parseColors, parseStringList, variantKey } from "@/lib/catalog";
+import { parseColors, parseStringList, variantKey, variantLabel } from "@/lib/catalog";
 import { site, type TagSlug } from "@/lib/site";
 import ProductForm from "@/components/admin/ProductForm";
 import { PageHeader } from "@/components/admin/ui";
@@ -19,7 +19,11 @@ export default async function EditProductPage({
   const { id } = await params;
   const [product, variants] = await Promise.all([
     db.product.findUnique({ where: { id } }),
-    db.productVariant.findMany({ where: { productId: id }, select: { size: true, color: true, stock: true } }),
+    db.productVariant.findMany({
+      where: { productId: id },
+      select: { size: true, color: true, stock: true, sku: true },
+      orderBy: [{ color: "asc" }, { size: "asc" }],
+    }),
   ]);
   if (!product) notFound();
   const canSeeCost = can(user, "finance");
@@ -29,13 +33,31 @@ export default async function EditProductPage({
       <PageHeader
         back={{ href: "/admin/products", label: "Products" }}
         title={product.name}
-        subtitle={`${product.stock} in stock · ${product.published ? "Live" : "Hidden"}`}
+        subtitle={`${product.sku ? `SKU ${product.sku} · ` : ""}${product.stock} in stock · ${product.published ? "Live" : "Hidden"}`}
         actions={
           <a href={`/product/${product.slug}`} target="_blank" rel="noopener noreferrer" className="btn-outline !px-4 !py-2 !text-[10px]">
             View on store ↗
           </a>
         }
       />
+      {variants.some((v) => v.sku) && (
+        <details className="mb-5 rounded-lg border border-parchment bg-surface px-4 py-2.5 text-sm">
+          <summary className="cursor-pointer text-xs uppercase tracking-wider text-ink-soft">
+            SKU of each size and colour ({variants.length})
+          </summary>
+          <ul className="mt-3 grid gap-x-6 gap-y-1 pb-1 sm:grid-cols-2 lg:grid-cols-3">
+            {variants.map((v) => (
+              <li key={`${v.color}|${v.size}`} className="flex justify-between gap-3">
+                <span className="font-mono text-xs">{v.sku ?? "—"}</span>
+                <span className="text-xs text-ink-soft">
+                  {variantLabel(v.color, v.size) || "One size"} · {v.stock} left
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-ink-soft">Codes are given once and never change, so they stay safe to print on labels.</p>
+        </details>
+      )}
       <ProductForm
         productId={product.id}
         canSeeCost={canSeeCost}

@@ -6,6 +6,7 @@ import { NEEDS_ACTION, waLink, orderConfirmMessage, tagsOf } from "@/lib/admin-u
 import { ordersFilter, pageParam, type SearchParams } from "@/lib/admin-data";
 import { PageHeader, Panel, Table, StatusBadge, SearchForm, Pagination, Empty, Pill } from "@/components/admin/ui";
 import { requireArea } from "@/lib/staff";
+import { orderLink } from "@/lib/order-link";
 
 export const metadata = { title: "Orders" };
 
@@ -25,6 +26,21 @@ const tabs = [
 
 const dateTime = (d: Date) =>
   d.toLocaleString("en-PK", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Karachi" });
+
+/** Last WhatsApp message of a waiting order, e.g. "WhatsApp: read". */
+function WaState({ status, last }: { status: string; last?: { direction: string; kind: string; status: string } }) {
+  if (!last) return null;
+  const text =
+    last.direction === "IN"
+      ? "WhatsApp: customer replied"
+      : last.status === "FAILED"
+        ? "WhatsApp: not delivered, call"
+        : status === "PENDING"
+          ? `WhatsApp: ${last.kind === "REMINDER" ? "reminder " : ""}${last.status === "READ" ? "read, no answer yet" : last.status === "DELIVERED" ? "delivered" : "sent"}`
+          : null;
+  if (!text) return null;
+  return <span className={`mt-1 block text-[11px] ${last.status === "FAILED" ? "text-wine" : "text-emerald-800"}`}>{text}</span>;
+}
 
 function OrderFlags({ tags, note }: { tags: string[]; note: boolean }) {
   if (!tags.length && !note) return null;
@@ -50,7 +66,10 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
     db.order.findMany({
       where,
       orderBy: { createdAt: "desc" },
-      include: { items: { select: { quantity: true } } },
+      include: {
+        items: { select: { name: true, quantity: true } },
+        whatsapp: { orderBy: { createdAt: "desc" }, take: 1, select: { direction: true, kind: true, status: true } },
+      },
       skip: (page - 1) * PER_PAGE,
       take: PER_PAGE,
     }),
@@ -82,9 +101,14 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
         title="Orders"
         subtitle={`${countFor("action")} waiting for you · ${countFor("all")} all time`}
         actions={
-          <a href={exportHref} className="btn-outline !px-4 !py-2 !text-[10px]">
-            Export CSV
-          </a>
+          <>
+            <Link href="/admin/orders/ship" className="btn-dark !px-4 !py-2 !text-[10px]">
+              Add tracking numbers
+            </Link>
+            <a href={exportHref} className="btn-outline !px-4 !py-2 !text-[10px]">
+              Export CSV
+            </a>
+          </>
         }
       />
 
@@ -113,7 +137,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
           <SearchForm
             action="/admin/orders"
             q={q}
-            placeholder="Order #, name, email, phone or city"
+            placeholder="Order #, name, phone, city, SKU or tracking no."
             hidden={{ status: q || tag || status !== "action" ? status : undefined, pay, tag }}
           />
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -159,6 +183,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
                   <p className="mt-0.5 text-xs text-ink-soft">
                     {dateTime(o.createdAt)} · {o.paymentMethod}
                   </p>
+                  <WaState status={o.status} last={o.whatsapp[0]} />
                   <OrderFlags tags={tagsOf(o.tags)} note={Boolean(o.customerNote)} />
                 </Link>
               </li>
@@ -168,7 +193,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
           <Table head={["Order", "Date", "Customer", "Payment", "Items", "Total", "Status", ""]}>
             {orders.map((o) => {
               const units = o.items.reduce((s, i) => s + i.quantity, 0);
-              const wa = o.status === "PENDING" || o.status === "CONFIRMED" ? waLink(o.phone, orderConfirmMessage(o)) : null;
+              const wa = o.status === "PENDING" && o.paymentMethod === "COD" && !o.whatsapp[0] ? waLink(o.phone, orderConfirmMessage({ ...o, link: orderLink(o) })) : null;
               return (
                 <tr key={o.id} className="hover:bg-cream/60">
                   <td>
@@ -189,6 +214,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
                   <td className="whitespace-nowrap font-medium tabular-nums">{formatPrice(o.totalCents)}</td>
                   <td>
                     <StatusBadge status={o.status} />
+                    <WaState status={o.status} last={o.whatsapp[0]} />
                   </td>
                   <td className="whitespace-nowrap text-right">
                     {wa && (

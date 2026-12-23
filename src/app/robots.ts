@@ -12,7 +12,8 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   // can never reach (looks like cloaking, hurts rankings over time).
   const closed = storefrontClosed(settings);
 
-  const disallow = ["/admin", "/account", "/api", "/cart", "/checkout"];
+  // /order/… = private order pages opened from emails and WhatsApp.
+  const disallow = ["/admin", "/account", "/api", "/cart", "/checkout", "/order/"];
   if (closed) {
     disallow.push("/shop", "/product/");
   }

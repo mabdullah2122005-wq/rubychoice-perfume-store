@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { can, staffFor } from "@/lib/staff";
 import { saveVariantStock, tracksVariants } from "@/lib/inventory";
+import { assignSkus } from "@/lib/sku";
 import { productSchema } from "@/lib/validation";
 import { csrfGuard, jsonError, readJson, zodErrorResponse } from "@/lib/http";
 import { dispatchBackInStock } from "@/lib/email";
@@ -85,6 +86,8 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
         },
       });
       if (saveGrid) await saveVariantStock(tx, id, nextSizes, nextColors.map((c) => c.name), variants ?? []);
+      // Stock codes for the product and any new size/colour (existing ones never change).
+      await assignSkus(tx, id);
       return tx.product.findUniqueOrThrow({ where: { id } });
     });
 

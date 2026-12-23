@@ -32,7 +32,15 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
     published: view !== "draft",
     ...(view === "low" ? { stock: { lte: LOW } } : {}),
     ...(q
-      ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { slug: { contains: q, mode: "insensitive" } }, { category: { contains: q, mode: "insensitive" } }] }
+      ? {
+          OR: [
+            { name: { contains: q, mode: "insensitive" } },
+            { slug: { contains: q, mode: "insensitive" } },
+            { category: { contains: q, mode: "insensitive" } },
+            { sku: { startsWith: q.trim().toUpperCase() } },
+            { variants: { some: { sku: { startsWith: q.trim().toUpperCase() } } } },
+          ],
+        }
       : {}),
   };
 
@@ -44,6 +52,7 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
         id: true,
         name: true,
         slug: true,
+        sku: true,
         image: true,
         category: true,
         stock: true,
@@ -103,7 +112,7 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
           ))}
         </div>
         <div className="border-b border-parchment px-5 py-3">
-          <SearchForm action="/admin/inventory" q={q} placeholder="Product, slug or category" hidden={{ view: view === "all" ? undefined : view }} />
+          <SearchForm action="/admin/inventory" q={q} placeholder="Product, SKU, slug or category" hidden={{ view: view === "all" ? undefined : view }} />
         </div>
 
         {rows.length === 0 ? (
@@ -124,7 +133,10 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
                         <Link href={`/admin/products/${p.id}/edit`} className="block max-w-[240px] truncate font-medium hover:underline">
                           {p.name}
                         </Link>
-                        <p className="text-xs text-ink-soft">{p.category || "—"}</p>
+                        <p className="text-xs text-ink-soft">
+                          {p.sku && <span className="mr-2 font-mono text-ink">{p.sku}</span>}
+                          {p.category || "—"}
+                        </p>
                       </div>
                     </div>
                   </td>

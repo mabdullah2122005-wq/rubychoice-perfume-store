@@ -35,7 +35,7 @@ export default function AdminDashboardView({
   const vs = "vs previous 30 days";
 
   const tasks = [
-    { show: todo.needsAction > 0, href: "/admin/orders", n: todo.needsAction, text: `order${todo.needsAction === 1 ? "" : "s"} to confirm, pack or ship`, note: todo.pending ? `${todo.pending} still pending` : undefined },
+    { show: todo.needsAction > 0, href: "/admin/orders", n: todo.needsAction, text: `order${todo.needsAction === 1 ? "" : "s"} to confirm, pack or ship`, note: todo.pending ? `${todo.pending} waiting for the customer's yes` : undefined },
     { show: todo.abandoned > 0, href: "/admin/checkouts", n: todo.abandoned, text: `abandoned checkout${todo.abandoned === 1 ? "" : "s"} this week to follow up` },
     { show: todo.outOfStock > 0, href: "/admin/inventory?view=out", n: todo.outOfStock, text: `product${todo.outOfStock === 1 ? " is" : "s are"} sold out` },
     { show: todo.lowStock > 0, href: "/admin/inventory?view=low", n: todo.lowStock, text: `product${todo.lowStock === 1 ? " is" : "s are"} running low` },

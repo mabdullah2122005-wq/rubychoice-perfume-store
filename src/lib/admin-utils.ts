@@ -22,7 +22,10 @@ export function waLink(phone: string | null | undefined, text?: string): string 
   return `https://wa.me/${n}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 }
 
-/** The message an owner sends to confirm a COD order before dispatch. */
+/**
+ * The message staff send from their own WhatsApp to confirm a COD order
+ * (the "Confirm on WhatsApp" link; the automatic version is in whatsapp.ts).
+ */
 export function orderConfirmMessage(order: {
   orderNumber: number;
   shippingName: string;
@@ -30,15 +33,43 @@ export function orderConfirmMessage(order: {
   paymentMethod: string;
   addressLine1: string;
   city: string;
+  items?: { name: string; quantity: number }[];
+  /** Private order page (orderLink), when the caller has it. */
+  link?: string;
 }): string {
   const first = order.shippingName.split(" ")[0] || "";
   const pay = order.paymentMethod === "COD" ? "Cash on Delivery" : order.paymentMethod;
   return [
     `Assalam o Alaikum ${first}! Thank you for your ${site.name} order ${formatOrderNumber(order.orderNumber)}.`,
-    `Total: ${formatPrice(order.totalCents)} (${pay}).`,
-    `Delivery to: ${order.addressLine1}, ${order.city}.`,
-    `Please reply YES to confirm, and we'll dispatch it.`,
+    ...(order.items?.length ? ["", ...order.items.map((i) => `• ${i.name} × ${i.quantity}`), ""] : []),
+    `Total: ${formatPrice(order.totalCents)} (${pay})`,
+    `Delivery to: ${order.addressLine1}, ${order.city}`,
+    ...(order.link ? [`Order details: ${order.link}`] : []),
+    "",
+    `Please reply YES to confirm and we'll pack it, or NO to cancel.`,
   ].join("\n");
+}
+
+/** The tracking message staff can send from their own WhatsApp. */
+export function orderShippedMessage(order: {
+  orderNumber: number;
+  shippingName: string;
+  totalCents: number;
+  paymentMethod: string;
+  courierName: string | null;
+  trackingNumber: string | null;
+  link?: string;
+}): string {
+  const first = order.shippingName.split(" ")[0] || "";
+  return [
+    `Assalam o Alaikum ${first}! Your ${site.name} order ${formatOrderNumber(order.orderNumber)} is on its way 📦`,
+    `Courier: ${order.courierName ?? "-"}`,
+    ...(order.trackingNumber ? [`Tracking number: ${order.trackingNumber}`] : []),
+    ...(order.link ? [`Track it here: ${order.link}`] : []),
+    order.paymentMethod === "COD" ? `Please keep ${formatPrice(order.totalCents)} ready for the rider.` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 // ---- CSV ----

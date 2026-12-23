@@ -2,9 +2,13 @@ import Link from "@/components/admin/AdminLink";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { formatPrice, formatOrderNumber } from "@/lib/format";
-import { waLink, orderConfirmMessage, tagsOf } from "@/lib/admin-utils";
+import { waLink, orderConfirmMessage, orderShippedMessage, tagsOf } from "@/lib/admin-utils";
 import { channelOf } from "@/lib/attribution";
+import { orderLink } from "@/lib/order-link";
+import { courierTrackingUrl } from "@/lib/couriers";
+import { whatsappConfigured } from "@/lib/whatsapp-config";
 import OrderManager from "@/components/admin/OrderManager";
+import WhatsAppPanel from "@/components/admin/WhatsAppPanel";
 import OrderTimeline, { type TimelineEvent } from "@/components/admin/OrderTimeline";
 import OrderTags from "@/components/admin/OrderTags";
 import { PageHeader, Panel, StatusBadge, Pill } from "@/components/admin/ui";
@@ -24,6 +28,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
       items: { include: { product: { select: { id: true, slug: true } } } },
       user: { select: { id: true } },
       events: { orderBy: { createdAt: "desc" }, take: 100 },
+      whatsapp: { orderBy: { createdAt: "asc" }, take: 50 },
     },
   });
   if (!order) notFound();
@@ -38,8 +43,13 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
 
   const subtotal = order.items.reduce((s, i) => s + i.priceCents * i.quantity, 0);
   const units = order.items.reduce((s, i) => s + i.quantity, 0);
-  const confirm = waLink(order.phone, orderConfirmMessage(order));
+  const link = orderLink(order);
+  const pending = order.status === "PENDING";
+  const confirm = pending ? waLink(order.phone, orderConfirmMessage({ ...order, link })) : null;
+  const shippedText = order.status === "SHIPPED" ? waLink(order.phone, orderShippedMessage({ ...order, link })) : null;
   const chat = waLink(order.phone);
+  const courierUrl = order.trackingNumber ? courierTrackingUrl(order.courierName, order.trackingNumber) : null;
+  const waConfigured = whatsappConfigured();
   const customerHref = can(staff, "customers") ? `/admin/customers/${encodeURIComponent(order.email.toLowerCase())}` : null;
   const couponCents = order.discountCents - order.autoDiscountCents;
   const channel = channelOf(order);
@@ -66,11 +76,14 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
         }
         actions={
           <>
-            {confirm && (order.status === "PENDING" || order.status === "CONFIRMED") && (
+            {confirm && !waConfigured && (
               <a href={confirm} target="_blank" rel="noopener noreferrer" className="btn-dark !px-4 !py-2 !text-[10px]">
                 Confirm on WhatsApp
               </a>
             )}
+            <a href={link} target="_blank" rel="noopener noreferrer" className="btn-outline !px-4 !py-2 !text-[10px]" title="The page the customer sees from their emails">
+              Customer view ↗
+            </a>
             <Link href={`/admin/orders/${order.id}/invoice`} className="btn-outline !px-4 !py-2 !text-[10px]">
               Print invoice
             </Link>
@@ -105,6 +118,11 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                     )}
                     <p className="text-xs text-ink-soft">
                       {formatPrice(item.priceCents)} × {item.quantity}
+                      {item.sku && (
+                        <>
+                          {" "}· SKU <span className="font-mono text-ink">{item.sku}</span>
+                        </>
+                      )}
                     </p>
                   </div>
                   <p className="text-sm font-medium tabular-nums">{formatPrice(item.priceCents * item.quantity)}</p>
@@ -143,16 +161,32 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="text-sm">
                 <p className="text-ink-soft">
-                  Change the status as the order moves. Marking it <strong className="text-ink">Shipped</strong> asks for the
-                  courier and tracking number and emails the customer; <strong className="text-ink">Delivered</strong> sends a
-                  thank-you email.
+                  {pending && order.paymentMethod === "COD" ? (
+                    <>
+                      <strong className="text-ink">Waiting for the customer to confirm.</strong>{" "}
+                      {waConfigured
+                        ? "They got a WhatsApp message with Confirm / Cancel buttons; their answer updates this order by itself."
+                        : "Message or call them, then set the status to Confirmed."}{" "}
+                    </>
+                  ) : null}
+                  Every change tells the customer by email: <strong className="text-ink">Confirmed</strong> (full order
+                  details), <strong className="text-ink">Shipped</strong> (courier + tracking number, also when you add or change
+                  the number later), <strong className="text-ink">Delivered</strong> and <strong className="text-ink">Cancelled</strong>.
+                  {waConfigured ? " Shipping is also sent on WhatsApp." : ""}
                 </p>
                 {order.courierName && (
                   <p className="mt-3">
                     Courier: <strong>{order.courierName}</strong>
                     {order.trackingNumber && (
                       <>
-                        {" "}· Tracking <span className="font-mono">{order.trackingNumber}</span>
+                        {" "}· Tracking{" "}
+                        {courierUrl ? (
+                          <a href={courierUrl} target="_blank" rel="noopener noreferrer" className="font-mono hover:underline">
+                            {order.trackingNumber} ↗
+                          </a>
+                        ) : (
+                          <span className="font-mono">{order.trackingNumber}</span>
+                        )}
                       </>
                     )}
                   </p>
@@ -165,6 +199,27 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                 trackingNumber={order.trackingNumber}
               />
             </div>
+          </Panel>
+
+          <Panel title="WhatsApp">
+            <WhatsAppPanel
+              orderId={order.id}
+              configured={waConfigured}
+              messages={order.whatsapp.map((m) => ({
+                id: m.id,
+                direction: m.direction,
+                kind: m.kind,
+                body: m.body,
+                status: m.status,
+                error: m.error,
+                at: dateTime(m.createdAt),
+              }))}
+              canRequestConfirm={pending && order.paymentMethod === "COD"}
+              canSendTracking={order.status === "SHIPPED" && Boolean(order.trackingNumber)}
+              manualConfirmHref={confirm}
+              manualShippedHref={shippedText}
+              chatHref={chat}
+            />
           </Panel>
 
           <Panel title="Timeline">
