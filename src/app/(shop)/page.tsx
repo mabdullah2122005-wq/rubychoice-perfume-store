@@ -5,6 +5,7 @@ import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { site } from "@/lib/site";
 import { formatPrice } from "@/lib/format";
+import { colorsFor, discountPercent } from "@/lib/catalog";
 import { cardSelect } from "@/lib/product-query";
 import { collectionsFor, pageFacts, pageFactsSelect } from "@/lib/collections";
 import { CAMISOLES, homeRows } from "@/lib/home-picks";
@@ -144,7 +145,7 @@ const heroSlides: Campaign[] = [
     eyebrow: "Bralettes",
     title: "Comfort",
     accent: "comes first.",
-    text: "Seamless bralettes with no wires and no hooks.",
+    text: "Seamless bralettes: no wires, no hooks.",
     cta: { href: "/shop/bralettes", label: "Shop bralettes" },
     tone: "ink",
   },
@@ -394,33 +395,70 @@ function PictureRow({
 
 /**
  * A campaign photo with the piece the model wears as a normal product card in
- * the empty space on the left: under the words up to 1023px, beside them from
- * there. The height follows the card, and on wide screens the photo.
+ * the empty space on the left: under the words from 640px, beside them from
+ * 1024px. The height follows the card, and on wide screens the photo.
+ * Phones get the whole photo with the words and a button on its plain wall,
+ * and the piece as one slim line under it, so nothing covers the model.
  */
 function CardBanner({ campaign: { photo, alt, eyebrow, title, accent, text, cta }, product }: { campaign: Campaign; product: ProductCardData }) {
+  const colours = colorsFor(product).filter((c) => c.name).length;
+  const discount = discountPercent(product.priceCents, product.compareAtCents);
   return (
-    <section data-photo className="relative overflow-hidden bg-[#8a4f2b]">
-      <Link href={cta.href} tabIndex={-1} aria-hidden="true" className="absolute inset-0 block">
+    <section data-photo className="relative overflow-hidden bg-[#96572e]">
+      <Link
+        href={cta.href}
+        tabIndex={-1}
+        aria-hidden="true"
+        className="relative block aspect-[1080/1720] sm:absolute sm:inset-0 sm:aspect-auto"
+      >
         <CampaignPhoto photo={photo} alt={alt} shape={CARD_BANNER_SHAPE} />
         <PhotoMark />
       </Link>
-      <div className="pointer-events-none relative mx-auto flex max-w-7xl flex-col items-start gap-5 px-3 pb-3 pt-7 text-cream sm:px-6 sm:pb-8 sm:pt-10 lg:min-h-[min(44vw,1120px)] lg:flex-row lg:items-center lg:gap-10 lg:py-11 xl:gap-14">
-        <div className="px-1 sm:px-0 lg:w-[14.5rem] xl:w-[21rem]">
+      <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto flex max-w-7xl flex-col items-start gap-5 px-5 pt-8 text-cream sm:relative sm:px-6 sm:pb-8 sm:pt-10 lg:min-h-[min(44vw,1120px)] lg:flex-row lg:items-center lg:gap-10 lg:py-11 xl:gap-14">
+        <div className="lg:w-[14.5rem] xl:w-[21rem]">
           <p className="eyebrow text-cream">{eyebrow}</p>
-          <h2 className="mt-2 font-serif text-[length:min(8.2vw,2.25rem)] leading-[1.08] tracking-[-0.015em] lg:text-[length:clamp(2.25rem,3.6vw,3.5rem)]">
+          <h2 className="mt-2.5 font-serif text-[length:min(8.6vw,2.25rem)] leading-[1.08] tracking-[-0.015em] lg:text-[length:clamp(2.25rem,3.6vw,3.5rem)]">
             {title}
             <br />
             <em className="font-normal text-champagne-soft">{accent}</em>
           </h2>
           <p className="mt-3 hidden text-balance text-base leading-relaxed lg:block xl:text-lg">{text}</p>
-          <Link href={cta.href} className="btn-light pointer-events-auto mt-6 hidden min-h-11 lg:inline-flex">
+          <Link href={cta.href} className="btn-light pointer-events-auto mt-6 min-h-11 sm:hidden lg:inline-flex">
             {cta.label}
           </Link>
         </div>
-        <div className="pointer-events-auto w-[46vw] max-w-[15rem] rounded-[3px] bg-cream p-2 text-ink shadow-[0_18px_40px_-18px_rgba(40,18,6,0.6)] sm:p-2.5 lg:w-60 lg:max-w-none xl:w-[17.5rem] xl:p-3 min-[106rem]:w-80">
+        <div className="pointer-events-auto hidden rounded-[3px] bg-cream p-2.5 text-ink shadow-[0_18px_40px_-18px_rgba(40,18,6,0.6)] sm:block sm:w-[15rem] lg:w-60 xl:w-[17.5rem] xl:p-3 min-[106rem]:w-80">
           <ProductCard product={product} />
         </div>
       </div>
+
+      {/* Phones: the piece in the picture, as one line under it */}
+      <Link
+        href={`/product/${product.slug}`}
+        className="group relative mx-3 my-3 flex items-center gap-3.5 rounded-[3px] bg-cream p-2 pr-3 text-ink shadow-[0_14px_30px_-16px_rgba(40,18,6,0.7)] sm:hidden"
+      >
+        <span data-photo className="relative aspect-[4/5] w-[4.5rem] shrink-0 overflow-hidden bg-cream-dark">
+          <Image src={product.image} alt="" fill sizes="72px" className="object-cover" />
+          <PhotoMark />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[9.5px] uppercase tracking-[0.22em] text-ink-soft">In the picture</span>
+          <span className="mt-1 line-clamp-2 font-serif text-[15px] leading-snug">{product.name}</span>
+          <span className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[14px] tracking-wide">
+            {formatPrice(product.priceCents)}
+            {discount > 0 && <s className="text-[11px] text-ink-soft">{formatPrice(product.compareAtCents!)}</s>}
+            {colours > 1 && <span className="text-[11px] tracking-normal text-ink-soft">· {colours} colours</span>}
+          </span>
+        </span>
+        <span
+          aria-hidden="true"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-ink/20 transition group-active:bg-ink group-active:text-cream"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </span>
+      </Link>
     </section>
   );
 }

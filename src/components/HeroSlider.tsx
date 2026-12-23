@@ -17,7 +17,8 @@ function relative(i: number, index: number, count: number) {
  * Full-width hero carousel: slides advance on their own (paused on hover,
  * focus, or with the pause button; off for reduced-motion users), loop
  * seamlessly, and can be swiped or dragged. Each slide is a campaign photo with
- * its words on top (Campaign.tsx); the whole photo opens the slide's page.
+ * its words on top (Campaign.tsx), or on phones in a cream panel under it
+ * (--panel-h) with the progress bars; the whole photo opens the slide's page.
  * The slider starts right under the black notice: its top --nav-h runs behind
  * the see-through navigation bar, so it must be the first thing on its page.
  * `heading` is the page's H1, for screen readers and search engines.
@@ -119,7 +120,7 @@ export default function HeroSlider({ slides, heading }: { slides: Campaign[]; he
       data-tone={slides[index].tone}
       aria-roledescription="carousel"
       aria-label="Featured collections"
-      className={`relative -mt-[var(--nav-h)] box-content aspect-[1080/1800] w-full pt-[var(--nav-h)] [--behind-nav:var(--nav-h)] sm:aspect-[2400/1100] sm:max-h-[1000px] touch-pan-y select-none overflow-hidden bg-cream-dark ${
+      className={`relative -mt-[var(--nav-h)] box-content h-[calc(110vw+var(--panel-h))] w-full pt-[var(--nav-h)] [--behind-nav:var(--nav-h)] [--panel-h:15rem] sm:aspect-[2400/1100] sm:h-auto sm:max-h-[1000px] sm:[--panel-h:0px] touch-pan-y select-none overflow-hidden bg-cream-dark ${
         dragX !== null ? "cursor-grabbing" : "cursor-grab"
       }`}
       onMouseEnter={() => setHovered(true)}
@@ -165,7 +166,7 @@ export default function HeroSlider({ slides, heading }: { slides: Campaign[]; he
               data-slide-link
               draggable={false}
               tabIndex={-1}
-              className="absolute inset-0 block"
+              className="absolute inset-x-0 top-0 bottom-[var(--panel-h)] block"
               onClick={skipAfterSwipe}
             >
               {(i === 0 || ready) && <CampaignPhoto photo={slide.photo} alt={slide.alt} shape={HERO_SHAPE} priority={i === 0} />}
@@ -174,6 +175,7 @@ export default function HeroSlider({ slides, heading }: { slides: Campaign[]; he
               key={isActive ? "on" : "off"}
               campaign={slide}
               large
+              panel
               animate={isActive && moved}
               data-slide-link
               draggable={false}
@@ -203,8 +205,9 @@ export default function HeroSlider({ slides, heading }: { slides: Campaign[]; he
             </button>
           ))}
 
-          {/* Progress bars + pause, on a small cream pill so they stay readable on any photo */}
-          <div className="absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-3 rounded-full bg-cream/80 px-4 text-ink backdrop-blur-sm sm:bottom-4 lg:bottom-5">
+          {/* Progress bars + pause: at the foot of the words panel on phones, so
+              nothing covers the photo; from 640px on a small cream pill over it */}
+          <div className="absolute bottom-1.5 left-5 z-10 flex items-center gap-3 text-ink sm:bottom-4 sm:left-1/2 sm:-translate-x-1/2 sm:rounded-full sm:bg-cream/80 sm:px-4 sm:backdrop-blur-sm lg:bottom-5">
             {slides.map((slide, i) => (
               <button
                 key={slide.photo}
