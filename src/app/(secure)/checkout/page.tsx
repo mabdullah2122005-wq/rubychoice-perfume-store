@@ -1,5 +1,6 @@
 import CheckoutForm from "@/components/CheckoutForm";
 import { bankEnabled } from "@/lib/site";
+import { whatsappConfigured } from "@/lib/whatsapp-config";
 
 export const metadata = { title: "Checkout", robots: { index: false, follow: false } };
 
@@ -15,6 +16,7 @@ export default function CheckoutPage() {
       cardEnabled={cardEnabled}
       payfastEnabled={payfastEnabled}
       bankEnabled={bankEnabled()}
+      whatsappOn={whatsappConfigured()}
     />
   );
 }

@@ -126,8 +126,9 @@ export const checkoutSchema = z.object({
     addressLine2: z.string().trim().max(120).optional().or(z.literal("")),
     city: z.string().trim().min(1).max(80),
     province: z.string().trim().max(60).optional().or(z.literal("")),
-    postalCode: z.string().trim().min(2).max(20),
-    country: z.string().trim().min(2).max(60),
+    // Optional, as on most Pakistani stores: many shoppers don't know theirs.
+    postalCode: z.string().trim().max(20).optional().or(z.literal("")),
+    country: z.string().trim().min(2).max(60).optional().or(z.literal("")),
     // Optional delivery instructions ("call before coming", landmark…).
     note: z.string().trim().max(300).optional().or(z.literal("")),
   }),

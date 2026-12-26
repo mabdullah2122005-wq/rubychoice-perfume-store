@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { formatPrice, formatDate, formatOrderNumber, estimatedDelivery } from "@/lib/format";
 import { findCourier, courierTrackingUrl } from "@/lib/couriers";
-import { site } from "@/lib/site";
 
 type TrackedOrder = {
   id: string;
@@ -162,7 +161,7 @@ export default function TrackOrderForm() {
                   (order.paymentMethod === "BANK"
                     ? "Waiting for your bank transfer — we ship as soon as it clears."
                     : order.paymentMethod === "COD"
-                      ? "Waiting for your confirmation — tap Confirm in our WhatsApp message or the link in your email."
+                      ? "Waiting for your confirmation: tap Confirm order in our WhatsApp message or in your order email."
                       : "Payment is being confirmed.")}
                 {(order.status === "CONFIRMED" || order.status === "PAID") &&
                   "Confirmed — we're preparing your parcel."}
@@ -174,17 +173,6 @@ export default function TrackOrderForm() {
                 <p className="mt-2 text-center text-xs text-ink-soft">
                   Estimated delivery:{" "}
                   <span className="font-medium text-ink">{estimatedDelivery(order.createdAt)}</span>
-                </p>
-              )}
-
-              {order.status === "PENDING" && order.paymentMethod === "COD" && (
-                <p className="mt-3 text-center">
-                  <a
-                    href={`https://wa.me/${site.whatsapp.number}?text=${encodeURIComponent(`I confirm my order ${formatOrderNumber(order.orderNumber)}`)}`}
-                    className="btn-outline"
-                  >
-                    Confirm on WhatsApp
-                  </a>
                 </p>
               )}
 

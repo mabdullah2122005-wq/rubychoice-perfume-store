@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -110,6 +110,40 @@ function getDraftToken(create: boolean): string | undefined {
 
 const looksLikeEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 
+// "Save my details for next time": kept only in this browser, never sent
+// anywhere until the shopper places an order with them.
+const DETAILS_KEY = "rc-checkout-details";
+const SAVED_FIELDS = ["email", "name", "phone", "addressLine1", "addressLine2", "city", "province", "postalCode"] as const;
+
+/** A text box whose label sits inside it and moves up once something is typed. */
+function Field({ label, hint, className = "", ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
+  const id = useId();
+  return (
+    <div className={className}>
+      <div className="relative">
+        <input
+          id={id}
+          {...props}
+          placeholder=" "
+          aria-describedby={hint ? `${id}-hint` : undefined}
+          className="field peer h-[52px] pb-1.5 pt-5 placeholder:text-transparent"
+        />
+        <label
+          htmlFor={id}
+          className="pointer-events-none absolute left-3.5 top-1.5 max-w-[calc(100%-1.75rem)] truncate text-[11px] text-ink-soft transition-all peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:text-base peer-focus:top-1.5 peer-focus:translate-y-0 peer-focus:text-[11px] sm:peer-placeholder-shown:text-sm sm:peer-focus:text-[11px]"
+        >
+          {label}
+        </label>
+      </div>
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1.5 text-xs text-ink-soft">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
 // PayFast requires a form POST to its hosted page, not a plain redirect.
 function submitGatewayForm(action: string, fields: Record<string, string>) {
   const form = document.createElement("form");
@@ -130,10 +164,13 @@ export default function CheckoutForm({
   cardEnabled,
   payfastEnabled,
   bankEnabled = true,
+  whatsappOn = false,
 }: {
   cardEnabled: boolean;
   payfastEnabled: boolean;
   bankEnabled?: boolean;
+  /** The automatic WhatsApp confirmation message is set up. */
+  whatsappOn?: boolean;
 }) {
   const { items, ready, count, subtotalCents, clear } = useCart();
   const { best, hint } = useCartSavings(subtotalCents, count);
@@ -169,6 +206,35 @@ export default function CheckoutForm({
     country: "Pakistan",
     note: "",
   });
+  const [remember, setRemember] = useState(false);
+  const [showNote, setShowNote] = useState(false);
+  const [showCoupon, setShowCoupon] = useState(false);
+
+  // Fill in the details saved on this device last time.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(DETAILS_KEY) ?? "null") as Record<string, unknown> | null;
+      if (!saved || typeof saved !== "object") return;
+      const filled: Partial<Record<(typeof SAVED_FIELDS)[number], string>> = {};
+      for (const key of SAVED_FIELDS) {
+        const value = saved[key];
+        if (typeof value === "string" && value.length <= 254) filled[key] = value;
+      }
+      if (filled.province && !(site.provinces as readonly string[]).includes(filled.province)) delete filled.province;
+      setForm((f) => ({ ...f, ...filled }));
+      setRemember(true);
+    } catch {}
+  }, []);
+
+  function rememberDetails() {
+    try {
+      if (remember) {
+        localStorage.setItem(DETAILS_KEY, JSON.stringify(Object.fromEntries(SAVED_FIELDS.map((k) => [k, form[k].trim()]))));
+      } else {
+        localStorage.removeItem(DETAILS_KEY);
+      }
+    } catch {}
+  }
 
   // Tell the ad pixels a checkout started (once, after the cart loads).
   const checkoutTracked = useRef(false);
@@ -348,6 +414,7 @@ export default function CheckoutForm({
       try {
         localStorage.removeItem(DRAFT_KEY);
       } catch {}
+      rememberDetails();
       if (data.payfast) {
         // Hand the customer to PayFast's hosted payment page.
         submitGatewayForm(data.payfast.action, data.payfast.fields);
@@ -406,10 +473,156 @@ export default function CheckoutForm({
       (o.value !== "PAYFAST" || payfastEnabled)
   );
 
+  const itemCount = items.reduce((s, i) => s + i.quantity, 0);
+  const legend = "mb-3 font-serif text-xl";
+
+  const itemsList = (
+    <ul className="space-y-3">
+      {items.map((item) => (
+        <li key={cartLineId(item)} className="flex items-center gap-3 text-sm">
+          <span className="relative block h-14 w-11 shrink-0 overflow-hidden border border-parchment bg-cream-dark">
+            <Image src={item.image} alt="" fill sizes="44px" className="object-cover" />
+            {item.quantity > 1 && (
+              <span className="absolute right-0.5 top-0.5 rounded-full bg-ink/80 px-1.5 text-[10px] leading-4 text-cream">
+                {item.quantity}
+              </span>
+            )}
+          </span>
+          <span className="flex-1">
+            {item.name}
+            {variantLabel(item.color, item.size) && (
+              <span className="block text-xs text-ink-soft">{variantLabel(item.color, item.size)}</span>
+            )}
+            {item.quantity > 1 && <span className="block text-xs text-ink-soft">Quantity {item.quantity}</span>}
+          </span>
+          <span>{formatPrice(item.priceCents * item.quantity)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+
+  const couponBox = coupon ? (
+    <div className="flex items-center justify-between rounded-[2px] border border-parchment bg-cream-dark px-3 py-2">
+      <span className="text-xs">
+        Code <span className="font-mono font-medium">{coupon.code}</span> applied
+      </span>
+      <button type="button" onClick={removeCoupon} className="text-xs uppercase tracking-widest text-wine hover:underline">
+        Remove
+      </button>
+    </div>
+  ) : !showCoupon && !couponError ? (
+    <button type="button" onClick={() => setShowCoupon(true)} className="flex items-center gap-1.5 text-sm text-gold-dark hover:underline">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+        <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" />
+        <circle cx="7.5" cy="7.5" r="1.3" />
+      </svg>
+      Have a discount code?
+    </button>
+  ) : (
+    <div>
+      <div className="flex gap-2">
+        <input
+          type="text"
+          className="field flex-1 uppercase"
+          placeholder="Discount code"
+          maxLength={40}
+          value={couponInput}
+          onChange={(e) => setCouponInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              applyCoupon();
+            }
+          }}
+          aria-label="Discount code"
+        />
+        <button
+          type="button"
+          onClick={applyCoupon}
+          disabled={couponBusy || couponInput.trim() === ""}
+          className="btn-outline !px-5 !py-2.5"
+        >
+          {couponBusy ? "…" : "Apply"}
+        </button>
+      </div>
+      {couponError && (
+        <p className="mt-2 text-xs text-wine" role="alert">{couponError}</p>
+      )}
+    </div>
+  );
+
+  const totalLines = (
+    <div className="space-y-2 text-sm">
+      <div className="flex justify-between">
+        <span className="text-ink-soft">Subtotal · {itemCount} item{itemCount === 1 ? "" : "s"}</span>
+        <span>{formatPrice(subtotalCents)}</span>
+      </div>
+      {autoLine && autoLine.cents > 0 && (
+        <div className="flex justify-between gap-3 text-gold-dark">
+          <span>{autoLine.name}</span>
+          <span className="shrink-0">−{formatPrice(autoLine.cents)}</span>
+        </div>
+      )}
+      {coupon && coupon.discountCents > 0 && (
+        <div className="flex justify-between">
+          <span className="text-ink-soft">Discount ({coupon.code})</span>
+          <span>−{formatPrice(coupon.discountCents)}</span>
+        </div>
+      )}
+      <div className="flex justify-between">
+        <span className="text-ink-soft">Delivery</span>
+        <span>
+          {shippingCents === 0
+            ? method === "COD"
+              ? "Free"
+              : "Free — prepaid order"
+            : formatPrice(shippingCents)}
+        </span>
+      </div>
+      {method === "COD" && shippingCents > 0 && prepaidLabels().length > 0 && (
+        <p className="text-xs text-ink-soft">
+          Tip: pay in advance ({listWords(prepaidLabels())}) and delivery is free.
+        </p>
+      )}
+      <div className="flex items-baseline justify-between border-t border-parchment pt-3">
+        <span className="text-base font-medium">Total</span>
+        <span className="text-xl font-medium">{formatPrice(totalCents)}</span>
+      </div>
+      {!coupon && <OfferHint hint={hint} />}
+    </div>
+  );
+
   return (
-    <div className="mx-auto grid max-w-5xl gap-12 px-4 py-10 sm:px-6 md:grid-cols-5">
-      <form onSubmit={handleSubmit} className="space-y-6 md:col-span-3">
-        <h1 className="font-serif text-4xl">Checkout</h1>
+    <div className="mx-auto grid max-w-5xl gap-x-12 px-4 pb-12 pt-6 sm:px-6 md:grid-cols-5 md:pt-10">
+      {/* Phones: the bag folds away at the top, with the total always in view. */}
+      <details className="group -mx-4 border-b border-parchment bg-cream-dark/60 px-4 sm:-mx-6 sm:px-6 md:hidden">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3.5 text-sm [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-1.5 text-gold-dark">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <path d="M6 7h12l-1 13H7L6 7z" />
+              <path d="M9 7a3 3 0 0 1 6 0" />
+            </svg>
+            <span className="group-open:hidden">Show order summary</span>
+            <span className="hidden group-open:inline">Hide order summary</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" className="transition group-open:rotate-180" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </span>
+          <span className="text-base font-medium">{formatPrice(totalCents)}</span>
+        </summary>
+        <div className="space-y-4 pb-5 pt-1">
+          {itemsList}
+          {totalLines}
+        </div>
+      </details>
+
+      <form onSubmit={handleSubmit} className="space-y-8 pt-6 md:col-span-3 md:pt-0">
+        <div>
+          <h1 className="font-serif text-4xl">Checkout</h1>
+          <p className="mt-2 text-xs text-ink-soft">
+            Cash on Delivery · Free delivery over {formatPrice(site.freeShippingThresholdCents)} · {site.exchangeDays}-day size exchange
+          </p>
+        </div>
 
         {gatewayNotice && (
           <p className="border border-wine/40 bg-wine/5 px-3 py-2 text-sm text-wine" role="alert">
@@ -418,59 +631,99 @@ export default function CheckoutForm({
         )}
 
         <fieldset className="space-y-3">
-          <legend className="mb-2 text-xs uppercase tracking-widest text-gold-dark">
-            Contact
-          </legend>
-          <input type="email" required maxLength={254} placeholder="Email address" value={form.email} onChange={set("email")} className={inputClass} autoComplete="email" />
-          <input
+          <legend className={legend}>Contact</legend>
+          <Field
+            label="Mobile number (WhatsApp)"
+            hint={
+              whatsappOn
+                ? "Your order confirmation comes to this number on WhatsApp, and the rider calls it before delivery."
+                : "We confirm your order on this number, and the rider calls it before delivery."
+            }
             type="tel"
+            inputMode="tel"
             required
             minLength={10}
             maxLength={17}
             pattern="\+?[0-9][0-9 \-]{8,15}"
-            placeholder="Mobile number (e.g. 0300-1234567)"
+            title="A Pakistani mobile number, e.g. 0300 1234567"
             value={form.phone}
             onChange={set("phone")}
-            className={inputClass}
             autoComplete="tel"
           />
-          <p className="text-xs text-ink-soft">Our courier calls this number before delivery.</p>
-        </fieldset>
-
-        <fieldset className="space-y-3">
-          <legend className="mb-2 text-xs uppercase tracking-widest text-gold-dark">
-            Shipping address
-          </legend>
-          <input type="text" required minLength={2} maxLength={80} placeholder="Full name" value={form.name} onChange={set("name")} className={inputClass} autoComplete="name" />
-          <input type="text" required minLength={3} maxLength={120} placeholder="Address line 1" value={form.addressLine1} onChange={set("addressLine1")} className={inputClass} autoComplete="address-line1" />
-          <input type="text" maxLength={120} placeholder="Address line 2 (optional)" value={form.addressLine2} onChange={set("addressLine2")} className={inputClass} autoComplete="address-line2" />
-          <div className="grid grid-cols-2 gap-3">
-            <input type="text" required maxLength={80} placeholder="City" value={form.city} onChange={set("city")} className={inputClass} autoComplete="address-level2" />
-            <select value={form.province} onChange={set("province")} className={inputClass} aria-label="Province">
-              {site.provinces.map((p) => (
-                <option key={p} value={p}>{p}</option>
-              ))}
-            </select>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <input type="text" required minLength={2} maxLength={20} placeholder="Postal code" value={form.postalCode} onChange={set("postalCode")} className={inputClass} autoComplete="postal-code" />
-            <input type="text" required minLength={2} maxLength={60} placeholder="Country" value={form.country} onChange={set("country")} className={inputClass} autoComplete="country-name" />
-          </div>
-          <textarea
-            maxLength={300}
-            rows={2}
-            placeholder="Delivery instructions (optional): landmark, best time to call…"
-            value={form.note}
-            onChange={set("note")}
-            className={`${inputClass} min-h-[64px]`}
-            aria-label="Delivery instructions (optional)"
+          <Field
+            label="Email (for your receipt and tracking)"
+            type="email"
+            required
+            maxLength={254}
+            value={form.email}
+            onChange={set("email")}
+            autoComplete="email"
           />
         </fieldset>
 
         <fieldset className="space-y-3">
-          <legend className="mb-2 text-xs uppercase tracking-widest text-gold-dark">
-            Payment method
-          </legend>
+          <legend className={legend}>Delivery address</legend>
+          <Field label="Full name" type="text" required minLength={2} maxLength={80} value={form.name} onChange={set("name")} autoComplete="name" />
+          <Field label="House no., street, block / area" type="text" required minLength={3} maxLength={120} value={form.addressLine1} onChange={set("addressLine1")} autoComplete="address-line1" />
+          <Field label="Nearest landmark (optional)" type="text" maxLength={120} value={form.addressLine2} onChange={set("addressLine2")} autoComplete="address-line2" />
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="City" type="text" required maxLength={80} value={form.city} onChange={set("city")} autoComplete="address-level2" />
+            <div className="relative">
+              <select
+                id="checkout-province"
+                value={form.province}
+                onChange={set("province")}
+                className="field h-[52px] appearance-none pb-1.5 pt-5"
+                autoComplete="address-level1"
+              >
+                {site.provinces.map((p) => (
+                  <option key={p} value={p}>{p}</option>
+                ))}
+              </select>
+              <label htmlFor="checkout-province" className="pointer-events-none absolute left-3.5 top-1.5 text-[11px] text-ink-soft">
+                Province
+              </label>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-soft" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </div>
+          </div>
+          <Field label="Postal code (optional)" type="text" inputMode="numeric" maxLength={20} value={form.postalCode} onChange={set("postalCode")} autoComplete="postal-code" />
+          {showNote || form.note ? (
+            <textarea
+              maxLength={300}
+              rows={2}
+              placeholder="Delivery instructions: best time to call, gate colour…"
+              value={form.note}
+              onChange={set("note")}
+              className={`${inputClass} min-h-[64px]`}
+              aria-label="Delivery instructions (optional)"
+              autoFocus={showNote && !form.note}
+            />
+          ) : (
+            <button type="button" onClick={() => setShowNote(true)} className="text-sm text-gold-dark hover:underline">
+              + Add delivery instructions (optional)
+            </button>
+          )}
+          <label className="flex cursor-pointer items-center gap-2.5 pt-1 text-sm">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 accent-black" />
+            Save my details on this device for next time
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend className={legend}>Delivery</legend>
+          <div className="flex items-center justify-between gap-4 rounded-[3px] border border-ink/50 bg-surface px-4 py-3.5 text-sm">
+            <span>
+              <span className="block font-medium">Standard delivery across Pakistan</span>
+              <span className="mt-0.5 block text-xs text-ink-soft">{site.deliveryNote}</span>
+            </span>
+            <span className="shrink-0 font-medium">{shippingCents === 0 ? "Free" : formatPrice(shippingCents)}</span>
+          </div>
+        </fieldset>
+
+        <fieldset className="space-y-3">
+          <legend className={legend}>Payment</legend>
           {visibleOptions.map((option) => (
             <div key={option.value}>
               <label
@@ -568,139 +821,58 @@ export default function CheckoutForm({
           ))}
         </fieldset>
 
-        {error && (
-          <p className="border border-wine/40 bg-wine/5 px-3 py-2 text-sm text-wine" role="alert">
-            {error}
-          </p>
-        )}
+        {/* Phones: the discount code and the total right above the button. */}
+        <div className="space-y-4 border-t border-parchment pt-6 md:hidden">
+          {couponBox}
+          {totalLines}
+        </div>
 
-        <button
-          type="submit"
-          disabled={busy || couponStale}
-          className="btn-primary w-full !py-4"
-        >
-          {busy
-            ? "Placing your order…"
-            : couponStale
-              ? "Updating your total…"
-              : method === "COD"
-                ? `Place order — pay ${formatPrice(totalCents)} on delivery`
-                : method === "BANK"
-                  ? "Place order — get transfer details"
-                  : method === "PAYFAST"
-                    ? `Continue to PayFast — ${formatPrice(totalCents)}`
-                    : `Pay ${formatPrice(totalCents)} securely`}
-        </button>
-        <p className="text-center text-xs text-ink-soft">
-          {method === "CARD"
-            ? "Card payment is handled on a secure, PCI-compliant page. We never see your card number."
-            : method === "PAYFAST"
-              ? "You'll be redirected to PayFast to complete the payment, then brought straight back."
-              : site.deliveryNote + "."}
-        </p>
-      </form>
-
-      <aside className="md:col-span-2">
-        <h2 className="text-xs uppercase tracking-widest text-gold-dark">Order summary</h2>
-        <ul className="mt-4 space-y-3">
-          {items.map((item) => (
-            <li key={cartLineId(item)} className="flex items-center gap-3 text-sm">
-              <span className="relative block h-14 w-11 shrink-0 overflow-hidden bg-cream-dark">
-                <Image src={item.image} alt="" fill sizes="44px" className="object-cover" />
-              </span>
-              <span className="flex-1">
-                {item.name}{" "}
-                <span className="text-ink-soft">
-                  {variantLabel(item.color, item.size) ? `· ${variantLabel(item.color, item.size)} ` : ""}× {item.quantity}
-                </span>
-              </span>
-              <span>{formatPrice(item.priceCents * item.quantity)}</span>
-            </li>
-          ))}
-        </ul>
-        <div className="card-panel mt-6 space-y-3 p-4 text-sm">
-          {coupon ? (
-            <div className="flex items-center justify-between rounded-lg border border-parchment bg-cream-dark px-3 py-2">
-              <span className="text-xs">
-                Code <span className="font-mono font-medium">{coupon.code}</span> applied
-              </span>
-              <button
-                type="button"
-                onClick={removeCoupon}
-                className="text-xs uppercase tracking-widest text-wine hover:underline"
-              >
-                Remove
-              </button>
-            </div>
-          ) : (
-            <div>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  className="field flex-1 uppercase"
-                  placeholder="Discount code"
-                  maxLength={40}
-                  value={couponInput}
-                  onChange={(e) => setCouponInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      applyCoupon();
-                    }
-                  }}
-                  aria-label="Discount code"
-                />
-                <button
-                  type="button"
-                  onClick={applyCoupon}
-                  disabled={couponBusy || couponInput.trim() === ""}
-                  className="btn-outline !px-5 !py-2.5"
-                >
-                  {couponBusy ? "…" : "Apply"}
-                </button>
-              </div>
-              {couponError && (
-                <p className="mt-2 text-xs text-wine" role="alert">{couponError}</p>
-              )}
-            </div>
-          )}
-
-          <div className="flex justify-between">
-            <span className="text-ink-soft">Subtotal</span>
-            <span>{formatPrice(subtotalCents)}</span>
-          </div>
-          {autoLine && autoLine.cents > 0 && (
-            <div className="flex justify-between gap-3 text-gold-dark">
-              <span>{autoLine.name}</span>
-              <span className="shrink-0">−{formatPrice(autoLine.cents)}</span>
-            </div>
-          )}
-          {coupon && coupon.discountCents > 0 && (
-            <div className="flex justify-between">
-              <span className="text-ink-soft">Discount ({coupon.code})</span>
-              <span>−{formatPrice(coupon.discountCents)}</span>
-            </div>
-          )}
-          <div className="flex justify-between">
-            <span className="text-ink-soft">Shipping</span>
-            <span>
-              {shippingCents === 0
-                ? method === "COD"
-                  ? "Free"
-                  : "Free — prepaid order"
-                : formatPrice(shippingCents)}
-            </span>
-          </div>
-          {method === "COD" && shippingCents > 0 && prepaidLabels().length > 0 && (
-            <p className="text-xs text-ink-soft">
-              Tip: pay in advance ({listWords(prepaidLabels())}) and shipping is free.
+        <div className="space-y-3">
+          {error && (
+            <p className="border border-wine/40 bg-wine/5 px-3 py-2 text-sm text-wine" role="alert">
+              {error}
             </p>
           )}
-          <div className="flex justify-between border-t border-parchment pt-2 text-base font-medium">
-            <span>Total</span>
-            <span>{formatPrice(totalCents)}</span>
+
+          <button
+            type="submit"
+            disabled={busy || couponStale}
+            className="btn-primary w-full !py-4 !text-xs"
+          >
+            {busy
+              ? "Placing your order…"
+              : couponStale
+                ? "Updating your total…"
+                : method === "COD"
+                  ? `Place order · ${formatPrice(totalCents)}`
+                  : method === "BANK"
+                    ? "Place order · get transfer details"
+                    : method === "PAYFAST"
+                      ? `Continue to PayFast · ${formatPrice(totalCents)}`
+                      : `Pay ${formatPrice(totalCents)} securely`}
+          </button>
+          <p className="text-center text-xs leading-relaxed text-ink-soft">
+            {method === "CARD"
+              ? "Card payment is handled on a secure, PCI-compliant page. We never see your card number."
+              : method === "PAYFAST"
+                ? "You'll be redirected to PayFast to complete the payment, then brought straight back."
+                : method === "COD"
+                  ? whatsappOn
+                    ? "Pay cash when your parcel arrives. Right after you order, RUBY CHOICE sends you a WhatsApp message to confirm it."
+                    : "Pay cash when your parcel arrives. We confirm every order with you on WhatsApp or a call before sending it."
+                  : `${site.deliveryNote}.`}
+          </p>
+        </div>
+      </form>
+
+      <aside className="hidden md:col-span-2 md:block">
+        <div className="sticky top-28 space-y-5">
+          <h2 className="font-serif text-xl">Order summary</h2>
+          {itemsList}
+          <div className="card-panel space-y-4 p-4">
+            {couponBox}
+            {totalLines}
           </div>
-          {!coupon && <OfferHint hint={hint} />}
         </div>
       </aside>
     </div>

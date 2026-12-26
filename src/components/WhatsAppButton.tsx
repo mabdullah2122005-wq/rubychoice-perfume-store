@@ -1,7 +1,12 @@
+"use client";
+
+import { usePathname } from "next/navigation";
 import { site } from "@/lib/site";
 
 /** Floating WhatsApp chat button — the primary support channel in Pakistan. */
 export default function WhatsAppButton() {
+  // Checkout stays free of distractions (and the button would cover the form).
+  if (usePathname() === "/checkout") return null;
   const href = `https://wa.me/${site.whatsapp.number}?text=${encodeURIComponent(
     `Assalam o Alaikum! I have a question about sizing or an order at ${site.name}.`
   )}`;

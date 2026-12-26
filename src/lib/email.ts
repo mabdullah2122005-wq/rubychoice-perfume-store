@@ -11,7 +11,7 @@ import { whatsappConfigured } from "./whatsapp-config";
 // unconfigured deployments never break — checkout must not depend on email.
 //
 // Order emails, in the order a customer gets them:
-//   placed     full order details (COD: "confirm on WhatsApp"; bank: transfer details)
+//   placed     full order details (COD: "tap Confirm order"; bank: transfer details)
 //   confirmed  the customer (WhatsApp) or staff confirmed it — full details again
 //   paid       online/bank payment received
 //   shipped    courier + tracking number + "Track your parcel"
@@ -322,7 +322,9 @@ function buildOrderEmail(kind: OrderEmailKind, order: EmailOrder): { subject: st
          ${box(next)}
          ${itemsTable(order)}${detailsBlock(order)}${actions(order)}
          ${p(`Not the right size? Unworn pieces with tags can be exchanged within ${site.exchangeDays} days.`, `font-size:12.5px;color:${C.soft};`)}`,
-        cod ? `Order ${code}: ${formatPrice(order.totalCents)}, Cash on Delivery. Please confirm on WhatsApp.` : `Order ${code} received.`
+        cod
+          ? `Order ${code}: ${formatPrice(order.totalCents)}, Cash on Delivery. ${whatsappConfigured() ? "Tap Confirm order in our WhatsApp message." : "Please confirm your order."}`
+          : `Order ${code} received.`
       ),
     };
   }

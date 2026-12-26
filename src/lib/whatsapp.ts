@@ -9,7 +9,8 @@
 //   shipped with a tracking number → template "order_shipped" + "Track order" button
 //
 // Without WHATSAPP_TOKEN + WHATSAPP_PHONE_NUMBER_ID nothing is sent and the
-// store works as before (staff confirm with the "Confirm on WhatsApp" link).
+// store works as before (customers confirm with the link in their email; staff
+// message waiting customers with the admin's "Confirm on WhatsApp" link).
 // Setup and the exact template texts: docs/WHATSAPP_SETUP.md.
 import { Prisma } from "@prisma/client";
 import { db } from "./db";
@@ -329,8 +330,8 @@ async function onMessage(m: WebhookMessage): Promise<void> {
 
   const [action, idFromButton] = tapped.includes(":") ? [tapped.slice(0, tapped.indexOf(":")), tapped.slice(tapped.indexOf(":") + 1)] : ["", null];
   const typed = m.type === "text" ? (m.text?.body ?? "").trim() : "";
-  // "I confirm my order RC-413377" — the message the "Confirm on WhatsApp"
-  // button after checkout pre-fills. Customer-started chats are free.
+  // A typed "I confirm my order RC-413377" (customers who write in themselves;
+  // the site no longer pre-fills it). Customer-started chats are free.
   const named = typed.match(/\bRC[-\s]?(\d{6,8})\b/i);
   const namedNumber = named ? parseOrderNumber(named[1]) : null;
   const namedId = namedNumber

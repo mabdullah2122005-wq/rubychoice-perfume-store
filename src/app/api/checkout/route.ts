@@ -169,8 +169,8 @@ export async function POST(request: NextRequest) {
       addressLine2: customer.addressLine2 || null,
       city: customer.city,
       province: customer.province || null,
-      postalCode: customer.postalCode,
-      country: customer.country,
+      postalCode: customer.postalCode || "",
+      country: customer.country || "Pakistan",
       userId: user?.id ?? null,
       items: {
         create: priced.map((l, i) => ({

@@ -1,9 +1,10 @@
 # WhatsApp order messages — setup
 
 The store already works without this: customers confirm Cash on Delivery orders
-from the link in their email, or by sending the pre-filled WhatsApp from the
-thank-you page, and every waiting order in the admin has a one-tap WhatsApp
-button. Setting up the WhatsApp Business **Cloud API** makes it fully automatic:
+from the link in their email, and every waiting order in the admin has a
+one-tap WhatsApp button for staff. Setting up the WhatsApp Business **Cloud API**
+makes it fully automatic, and the thank-you page then tells the customer to
+look for the message from RUBY CHOICE:
 
 | When | What the customer gets on WhatsApp |
 |---|---|
@@ -35,11 +36,16 @@ Replies inside a chat the customer has just written in are free.
    may offer to connect it as it is, so you keep chatting in the app too. Choose
    that. If it doesn't offer this, the number has to be removed from the app
    first (or use a second number for the automatic messages and keep this one
-   for chats). Customers' "I confirm my order RC-…" messages from the thank-you
-   page go to 0314 2746439, so they are confirmed automatically only when that
-   number is the one connected here; otherwise you confirm those by hand.
-4. Copy the **Phone number ID** (not the phone number itself).
-5. In **WhatsApp Manager → Payment methods**, add a card.
+   for chats). Customers who write "I confirm my order RC-…" themselves are
+   confirmed automatically only when 0314 2746439 is the number connected here;
+   otherwise you confirm those by hand.
+4. Set the **display name** (the name customers see at the top of the chat):
+   `RUBY CHOICE`, as the logo on the website writes it. Meta allows all capitals
+   only when the brand is written that way, so if it is refused, use
+   `Ruby Choice`. The messages below still start with a bold RUBY CHOICE
+   heading either way.
+5. Copy the **Phone number ID** (not the phone number itself).
+6. In **WhatsApp Manager → Payment methods**, add a card.
 
 ## 2. A token that doesn't expire
 
@@ -59,26 +65,35 @@ in by the store.
 
 ### `order_confirmation`
 
+Header → **Text**: `RUBY CHOICE`
+
 Body:
 
 ```
-Hi {{1}}, thank you for shopping with Ruby Choice!
+Assalam o Alaikum {{1}}, thank you for shopping with Ruby Choice!
 
-Please confirm your Cash on Delivery order {{2}}:
-{{3}}
-Total: {{4}}
-Deliver to: {{5}}
+Please confirm your order {{2}}:
+🛍️ {{3}}
+💵 Total: {{4}}
+📍 Deliver to: {{5}}
 
-Tap "Confirm order" and we'll pack it straight away, or "Cancel order" if you no longer need it.
+Tap "Confirm order" and we'll pack it straight away. If you no longer need it, tap "Cancel order".
 ```
+
+Footer: `Cash on Delivery · rubychoice.com`
 
 Buttons → **Quick reply**: `Confirm order`, then a second quick reply:
 `Cancel order` (in this order).
+
+(`node wa-connect.mjs meta` in ruby-choice-backups\whatsapp-connect creates
+both templates exactly like this, so they don't have to be typed by hand.)
 
 Samples for the review: `Ayesha`, `RC-413377`, `Lace Balconette Bra (Black · Band 34 · Cup B) x1`,
 `Rs 2,450 (Cash on Delivery)`, `House 12, Street 4, Lahore`.
 
 ### `order_shipped`
+
+Header → **Text**: `RUBY CHOICE`
 
 Body:
 
