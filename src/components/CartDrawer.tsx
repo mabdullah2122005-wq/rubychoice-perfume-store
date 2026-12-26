@@ -6,7 +6,6 @@ import Image from "next/image";
 import { useCart, cartLineId } from "./CartProvider";
 import FreeShippingBar from "./FreeShippingBar";
 import { OfferHint, SavingsLine, useCartSavings } from "./CartSavings";
-import { CartUpsellRows } from "./CartUpsell";
 import CartNotices from "./CartNotices";
 import { formatPrice } from "@/lib/format";
 import { variantLabel } from "@/lib/catalog";
@@ -162,7 +161,6 @@ export default function CartDrawer() {
                   </li>
                 ))}
               </ul>
-              <CartUpsellRows active={isOpen} />
             </div>
 
             <div className="space-y-3 border-t border-parchment px-5 py-4">

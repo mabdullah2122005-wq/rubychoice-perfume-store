@@ -5,7 +5,6 @@ import Image from "next/image";
 import { useCart, cartLineId } from "@/components/CartProvider";
 import FreeShippingBar from "@/components/FreeShippingBar";
 import { OfferHint, SavingsLine, useCartSavings } from "@/components/CartSavings";
-import { CartUpsellGrid } from "@/components/CartUpsell";
 import CartNotices from "@/components/CartNotices";
 import { formatPrice } from "@/lib/format";
 import { listWords, prepaidLabels, site } from "@/lib/site";
@@ -171,8 +170,6 @@ export default function CartPage() {
           Proceed to checkout
         </Link>
       </div>
-
-      <CartUpsellGrid />
 
       {/* Sticky checkout bar on phones */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-parchment bg-cream/95 px-4 py-3 backdrop-blur md:hidden">
